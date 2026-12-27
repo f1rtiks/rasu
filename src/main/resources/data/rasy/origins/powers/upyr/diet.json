@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:food_restriction",
+  "mode": "whitelist",
+  "item_tag": "#rasy:upyr_food",
+  "name": "power.rasy.upyr.diet.name",
+  "description": "power.rasy.upyr.diet.description"
+}

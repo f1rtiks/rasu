@@ -1,0 +1,1 @@
+cd /home/claude/rasy; timeout 300 gradle runGameTestServer $GA > /tmp/gt.log 2>&1; grep -E "error:|RASY\] ALL|failed at|FAIL:|Exception|rasy.*(ERROR|WARN)|(ERROR|WARN).*rasy" -A2 /tmp/gt.log | cut -c1-260 | head -${1:-30}; grep "\[RASY\] ok" /tmp/gt.log | tail -2

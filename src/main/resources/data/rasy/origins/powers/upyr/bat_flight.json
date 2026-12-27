@@ -1,0 +1,11 @@
+{
+  "type": "neoorigins:creative_flight",
+  "toggleable": false,
+  "hidden": true,
+  "condition": {
+    "type": "neoorigins:power_active",
+    "power": "rasy:upyr/bat_on"
+  },
+  "name": "power.rasy.upyr.bat_flight.name",
+  "description": "power.rasy.upyr.bat_flight.description"
+}

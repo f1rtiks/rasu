@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:rotten_flesh",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:devour"
+  },
+  "name": "power.rasy.upyr.devour.name",
+  "description": "power.rasy.upyr.devour.description"
+}

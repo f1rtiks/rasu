@@ -1,0 +1,1 @@
+package io.redspace.ironsspellbooks.api.spells; public class SpellData { final AbstractSpell s; final int l; public SpellData(AbstractSpell s,int l){this.s=s;this.l=l;} public AbstractSpell getSpell(){return s;} public int getLevel(){return l;} }

@@ -1,0 +1,1 @@
+package io.redspace.ironsspellbooks.api.spells; public enum CastSource { SPELLBOOK, SCROLL, SWORD, MOB, COMMAND, NONE; public boolean consumesMana(){return this==SPELLBOOK;} public boolean respectsCooldown(){return this==SPELLBOOK||this==SWORD;} }

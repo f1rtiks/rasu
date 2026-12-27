@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:glistering_melon_slice",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:blessing_of_life"
+  },
+  "name": "power.rasy.mavka.blessing.name",
+  "description": "power.rasy.mavka.blessing.description"
+}

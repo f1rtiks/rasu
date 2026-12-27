@@ -1,0 +1,451 @@
+package ua.rasy.upyr;
+
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import java.util.*;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.*;
+import net.minecraft.network.chat.*;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.*;
+import net.minecraft.sounds.*;
+import net.minecraft.world.*;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.animal.IronGolem;
+import net.minecraft.world.entity.boss.wither.WitherBoss;
+import net.minecraft.world.entity.monster.*;
+import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.*;
+import net.neoforged.bus.api.*;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.*;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import ua.rasy.*;
+
+import static ua.rasy.Quests.*;
+import static ua.rasy.Rasy.t;
+
+/** П'ять випробувань Упиря; спільне робить {@link Quests}. */
+@EventBusSubscriber(modid = Rasy.ID)
+public final class UpyrQuests {
+    public static final int FIRST = 1, GUEST = 2, DUEL = 3, ROAD = 4, FEAST = 5;
+    private static final String KING = "irons_spellbooks:dead_king";
+    private static final String RAY = "irons_spellbooks:ray_of_siphoning";
+    private static final String DIRTY = "rasy_dirty";
+    static final List<String> ATTEMPT = List.of("running", "bites", "boss", "bossSeen", "tx", "tz", "ambush",
+            "px", "pz", "lost", "kills", "end", "begin", "placed", "ray", "sun", "gaze");
+
+    private static boolean active(ServerPlayer p, int quest) { return Quests.active(p, Upyr.KIN, quest); }
+
+    private static void sound(ServerPlayer p, SoundEvent s, float pitch) {
+        p.playNotifySound(s, SoundSource.PLAYERS, 1, pitch);
+    }
+
+    /** Біти виконаних кроків поточного квесту. */
+    static int steps(CompoundTag d, int q) {
+        return switch (q) {
+            case FIRST -> (d.getBoolean("ray") ? 1 : 0) | (d.getBoolean("sun") ? 2 : 0);
+            case ROAD -> d.getBoolean("placed") ? 3 : 0;
+            case FEAST -> {
+                int m = 0;
+                ListTag kills = d.getList("kills", Tag.TAG_STRING);
+                for (int i = 0; i < 3; i++) if (kills.contains(StringTag.valueOf(menu().get(i)))) m |= 1 << i;
+                yield m;
+            }
+            default -> 0;
+        };
+    }
+
+    static boolean ready(ServerPlayer p, int q) {
+        if (q != FIRST && q != DUEL && p.level().dimension() != Level.OVERWORLD) { note(p, "overworld_only"); return false; }
+        if (q == ROAD && Upyr.inSun(p)) { note(p, "road.start_sun"); return false; }
+        return true;
+    }
+
+    static Component begin(ServerPlayer p, CompoundTag d, int q) {
+        if (q == ROAD && !startRoad(p, d)) return null;
+        return switch (q) {
+            case FIRST -> t("first.go");
+            case DUEL -> t("duel.find");
+            case ROAD -> t("road.go", d.getInt("tx"), d.getInt("tz"));
+            default -> t("wait_dusk");
+        };
+    }
+
+    static void second(ServerPlayer p, CompoundTag d, int q) {
+        switch (q) {
+            case FIRST -> firstSecond(p, d);
+            case GUEST -> guestSecond(p, d);
+            case DUEL -> duelSecond(p, d);
+            case ROAD -> roadSecond(p, d);
+            case FEAST -> feastSecond(p, d);
+        }
+    }
+
+    // ── оверлей квесту ─────────────────────────────────────────────────────
+
+    static void describe(ServerPlayer p, CompoundTag d, int q, Quests.Tale tale) {
+        List<RasyNet.Step> steps = tale.steps;
+        Component time = Component.empty(), hint;
+        int left = -1, x = 0, z = 0;
+        boolean goal = false;
+        ServerLevel ow = p.server.overworld();
+        long clock = ow.getDayTime() % 24000;
+        switch (q) {
+            case FIRST -> {
+                boolean ray = d.getBoolean("ray"), sun = d.getBoolean("sun");
+                steps.add(done("first.ray", ray)); steps.add(done("first.sun", sun));
+                hint = t(ray || !sun && (clock >= DAWN || clock < 1000) ? "hint.first.sun" : "hint.first.ray");
+            }
+            case GUEST -> {
+                boolean run = d.getBoolean("running");
+                steps.add(new RasyNet.Step(t("step.guest"), d.getList("bites", Tag.TAG_LONG).size(), 3, false));
+                time = t(run ? "time.dawn" : "time.dusk");
+                left = (int) (run ? DAWN - clock : Math.floorMod(DUSK - clock, 24000L)) / 20;
+                hint = t(run ? "hint.guest" : "hint.dusk");
+            }
+            case DUEL -> {
+                boolean found = d.hasUUID("boss");
+                steps.add(new RasyNet.Step(name(KING), found ? hurt(duelBoss(p)) : 0, 100, true));
+                hint = t(found ? "hint.duel" : "hint.duel.find");
+            }
+            case ROAD -> {
+                boolean placed = d.getBoolean("placed");
+                int len = RasyConfig.ROAD.get();
+                Vec3 at = Upyr.pos(p);
+                x = d.getInt("tx"); z = d.getInt("tz");
+                double far = Math.hypot(x - at.x, z - at.z);
+                boolean near = far <= 24;
+                goal = !placed;
+                steps.add(new RasyNet.Step(t("step.road.carry"), placed || near ? len : (int) Math.max(0, Math.min(len - 1, len - far)), len, false));
+                steps.add(done("road.place", placed));
+                steps.add(new RasyNet.Step(t("step.road.fight"), placed ? hurt(duelBoss(p)) : 0, 100, true));
+                hint = t(placed ? "hint.road.fight" : !near ? "hint.road.carry" : night(p.level()) ? "hint.road.place" : "hint.road.night");
+            }
+            default -> {
+                ListTag kills = d.getList("kills", Tag.TAG_STRING);
+                boolean run = d.contains("end");
+                Component next = null;
+                for (String b : menu()) {
+                    boolean eaten = kills.contains(StringTag.valueOf(b));
+                    steps.add(new RasyNet.Step(name(b), eaten ? 1 : 0, 1, false));
+                    if (!eaten && next == null) next = name(b);
+                }
+                time = t(run ? "time.feast" : "time.dusk");
+                left = (int) (run ? Math.max(0, d.getLong("end") - ow.getDayTime()) : Math.floorMod(DUSK - clock, 24000L)) / 20;
+                hint = run ? t("hint.feast", next == null ? "" : next) : t("hint.dusk");
+            }
+        }
+        tale.time = time; tale.left = left; tale.hint = hint;
+        if (goal) tale.goal(x, z);
+    }
+
+    private static RasyNet.Step done(String key, boolean done) { return new RasyNet.Step(t("step." + key), done ? 1 : 0, 1, false); }
+
+    /** Чи ще діє хвилина захисту новачка; рахує лише секунди на сонці. */
+    static boolean sunGrace(ServerPlayer p) {
+        int left = data(p).getInt("grace");
+        if (left <= 0) return false;
+        data(p).putInt("grace", left - 1);
+        p.displayClientMessage(t("grace", left).withStyle(ChatFormatting.GOLD), true);
+        return true;
+    }
+
+    // ── I. Перша кров ──────────────────────────────────────────────────────
+
+    private static void firstStep(ServerPlayer p, String what) {
+        CompoundTag d = data(p);
+        d.putBoolean(what, true);
+        if (d.getBoolean("ray") && d.getBoolean("sun")) complete(p);
+        else step(p, "first." + what);
+    }
+
+    /** Під дахом, дивлячись просто на сонце, що сходить, треба протриматися три секунди. */
+    private static void firstSecond(ServerPlayer p, CompoundTag d) {
+        if (d.getBoolean("sun")) return;
+        if (!seesDawn(p)) { d.remove("gaze"); return; }
+        int n = d.getInt("gaze") + 1;
+        d.putInt("gaze", n);
+        if (n >= 3) firstStep(p, "sun");
+        else p.displayClientMessage(t("first.gaze").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    public static boolean seesDawn(ServerPlayer p) {
+        Level l = p.level();
+        long time = l.getDayTime() % 24000;
+        if (l.dimension() != Level.OVERWORLD || l.isRaining() || time > 2000 && time < DAWN) return false;
+        double a = l.getSunAngle(1);
+        Vec3 sun = new Vec3(-Math.sin(a), Math.cos(a), 0), eye = p.getEyePosition();
+        if (sun.y < -.05 || p.getLookAngle().dot(sun) < .94 || l.canSeeSky(BlockPos.containing(Upyr.pos(p).add(0, p.getEyeHeight(), 0)))) return false;
+        return l.clip(new ClipContext(eye, eye.add(sun.scale(48)), ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS;
+    }
+
+    private static boolean castingRay(ServerPlayer p) {
+        MagicData m = MagicData.getPlayerMagicData(p);
+        return m.isCasting() && RAY.equals(m.getCastingSpellId());
+    }
+
+    /** Мобу, якого зачепило щось, крім Променя, у «Першій крові» вже не радіють. */
+    @SubscribeEvent
+    static void onlyRay(LivingDamageEvent.Post e) {
+        if (!(e.getEntity() instanceof Enemy) || e.getNewDamage() <= 0) return;
+        boolean ray = e.getSource().getEntity() instanceof ServerPlayer p && castingRay(p)
+                && !e.getSource().is(net.minecraft.world.damagesource.DamageTypes.PLAYER_ATTACK);
+        if (!ray) e.getEntity().getPersistentData().putBoolean(DIRTY, true);
+    }
+
+    // ── II. Нічний гість ───────────────────────────────────────────────────
+
+    private static void guestSecond(ServerPlayer p, CompoundTag d) {
+        ServerLevel ow = p.server.overworld();
+        boolean night = night(ow);
+        if (!d.getBoolean("running")) {
+            // Почати можна на заході; посеред ночі чекаємо наступної, щоб часу було повна ніч.
+            if (night && ow.getDayTime() % 24000 < DUSK + 1200) {
+                d.putBoolean("running", true);
+                step(p, "guest.go");
+            }
+            return;
+        }
+        if (!night) { fail(p, "dawn"); return; }
+        int n = d.getList("bites", Tag.TAG_LONG).size();
+        bar(p, t("bar.guest", n), (DAWN - ow.getDayTime() % 24000) / (float) (DAWN - DUSK));
+    }
+
+    @SubscribeEvent
+    static void bite(PlayerInteractEvent.EntityInteract e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !(e.getTarget() instanceof Villager v)
+                || e.getHand() != InteractionHand.MAIN_HAND || !p.isShiftKeyDown() || !p.getMainHandItem().isEmpty()
+                || !active(p, GUEST)) return;
+        e.setCanceled(true);
+        e.setCancellationResult(InteractionResult.SUCCESS);
+        tryBite(p, v);
+    }
+
+    public static void tryBite(ServerPlayer p, Villager v) {
+        CompoundTag d = data(p);
+        if (!d.getBoolean("running")) { note(p, "wait_dusk"); return; }
+        ServerLevel l = p.serverLevel();
+        BlockPos here = v.blockPosition();
+        ListTag bites = d.getList("bites", Tag.TAG_LONG);
+        int gap = RasyConfig.VILLAGE_GAP.get();
+        for (Tag b : bites)
+            if (BlockPos.of(((LongTag) b).getAsLong()).distSqr(here) < (double) gap * gap) { note(p, "guest.same"); return; }
+        List<IronGolem> golems = l.getEntitiesOfClass(IronGolem.class, v.getBoundingBox().inflate(64));
+        if (golems.isEmpty()) { note(p, "guest.no_guard"); return; }
+        for (IronGolem g : golems)
+            if (sees(g, p)) { g.setTarget(p); fail(p, "golem"); return; }
+        v.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 1200, 1));
+        v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
+        l.sendParticles(ParticleTypes.DAMAGE_INDICATOR, v.getX(), v.getEyeY(), v.getZ(), 8, .2, .2, .2, .1);
+        l.playSound(null, here, SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, .3f, .6f);
+        bites.add(LongTag.valueOf(here.asLong()));
+        d.put("bites", bites);
+        if (bites.size() >= 3) complete(p);
+        else step(p, "guest.bite", bites.size());
+    }
+
+    /** Голем помічає впритул завжди, а до 24 блоків — якщо дивиться в бік гравця й нема стіни. */
+    public static boolean sees(IronGolem g, ServerPlayer p) {
+        double dist = g.distanceTo(p);
+        if (dist > 24 || !g.hasLineOfSight(p)) return false;
+        if (dist < 4) return true;
+        Vec3 to = p.position().subtract(g.position()).normalize();
+        return Vec3.directionFromRotation(0, g.getYHeadRot()).dot(to) > .3;
+    }
+
+    // ── III. Суд крові ─────────────────────────────────────────────────────
+
+    private static Entity duelBoss(ServerPlayer p) {
+        CompoundTag d = data(p);
+        return d.hasUUID("boss") ? p.serverLevel().getEntity(d.getUUID("boss")) : null;
+    }
+
+    private static void duelSecond(ServerPlayer p, CompoundTag d) {
+        if (!d.hasUUID("boss")) return;
+        Entity b = duelBoss(p);
+        int lost = b == null || b.distanceTo(p) > 64 ? d.getInt("lost") + 1 : 0;
+        d.putInt("lost", lost);
+        if (lost > 20) { fail(p, "fled"); return; }
+        bar(p, t("bar.duel"), p.getHealth() / p.getMaxHealth());
+    }
+
+    @SubscribeEvent
+    static void duelBegins(LivingDamageEvent.Post e) {
+        LivingEntity victim = e.getEntity();
+        Entity attacker = e.getSource().getEntity();
+        ServerPlayer p = null;
+        LivingEntity king = null;
+        if (attacker instanceof ServerPlayer a && is(victim, KING)) { p = a; king = victim; }
+        else if (victim instanceof ServerPlayer v && attacker instanceof LivingEntity k && is(k, KING)) { p = v; king = k; }
+        if (p == null || !p.isAlive() || !active(p, DUEL) || data(p).hasUUID("boss")) return;
+        if (king.getHealth() + (king == victim ? e.getNewDamage() : 0) < king.getMaxHealth() - 1) {
+            note(p, "duel.wounded");   // поранений кимось король не рахується
+            return;
+        }
+        data(p).putUUID("boss", king.getUUID());
+        p.setHealth(Math.min(p.getHealth(), p.getMaxHealth() / 2));
+        p.setAbsorptionAmount(0);
+        step(p, "duel.go");
+    }
+
+    /** Під час дуелі лікує тільки власний Промінь. */
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void duelHeal(LivingHealEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !data(p).hasUUID("boss") || !active(p, DUEL)) return;
+        if (!castingRay(p)) e.setCanceled(true);
+    }
+
+    // ── IV. Дорога без світанку ────────────────────────────────────────────
+
+    private static boolean startRoad(ServerPlayer p, CompoundTag d) {
+        double a = p.getRandom().nextDouble() * Math.PI * 2;
+        int len = RasyConfig.ROAD.get();
+        Vec3 at = Upyr.pos(p);
+        d.putInt("tx", (int) at.x + (int) (Math.cos(a) * len));
+        d.putInt("tz", (int) at.z + (int) (Math.sin(a) * len));
+        d.putDouble("px", at.x); d.putDouble("pz", at.z);
+        d.putInt("ambush", 1);
+        ItemStack c = new ItemStack(Rasy.COFFIN.get());
+        if (!p.getInventory().add(c)) { note(p, "fail.no_space"); return false; }
+        return true;
+    }
+
+    private static void roadSecond(ServerPlayer p, CompoundTag d) {
+        if (d.getBoolean("placed")) {
+            Entity w = duelBoss(p);
+            int lost = w == null || w.distanceTo(p) > 128 ? d.getInt("lost") + 1 : 0;
+            d.putInt("lost", lost);
+            if (lost > 30) fail(p, "fled");
+            return;
+        }
+        if (p.level().dimension() != Level.OVERWORLD) { fail(p, "dimension"); return; }
+        if (!has(p, Rasy.COFFIN.get())) { fail(p, "coffin_lost"); return; }
+        if (Upyr.inSun(p)) { fail(p, "sun"); return; }
+        Vec3 at = Upyr.pos(p);
+        double step = Math.hypot(at.x - d.getDouble("px"), at.z - d.getDouble("pz"));
+        d.putDouble("px", at.x); d.putDouble("pz", at.z);
+        if (step > 60) { fail(p, "teleport"); return; }
+        if (p.isFallFlying()) p.stopFallFlying();
+        p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0, false, false, true));
+        double left = Math.hypot(d.getInt("tx") - at.x, d.getInt("tz") - at.z);
+        int len = RasyConfig.ROAD.get();
+        // П'ять рівних відтинків; на межі кожного чекають мисливці на упирів.
+        int leg = d.getInt("ambush");
+        if (leg < 5 && len - left >= len * leg / 5.0) { d.putInt("ambush", leg + 1); ambush(p, leg); }
+        bar(p, t(left <= 24 ? "bar.road_end" : "bar.road", (int) left, arrow(p, d.getInt("tx") - at.x, d.getInt("tz") - at.z)), 1 - (float) (left / len));
+    }
+
+    public static int ambush(ServerPlayer p, int leg) {
+        ServerLevel l = p.serverLevel();
+        int spawned = 0;
+        for (int i = 0; i < 1 + leg; i++) {
+            double a = p.getRandom().nextDouble() * Math.PI * 2;
+            BlockPos at = l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+                    p.blockPosition().offset((int) (Math.cos(a) * 10), 0, (int) (Math.sin(a) * 10)));
+            if (Math.abs(at.getY() - p.getY()) > 12) at = p.blockPosition();   // під землею — поруч із гравцем
+            EntityType<? extends Mob> type = i == 0 ? EntityType.VINDICATOR : EntityType.PILLAGER;
+            Mob m = type.spawn(l, at, MobSpawnType.EVENT);
+            if (m == null) continue;
+            m.setCustomName(t("hunter"));
+            m.setTarget(p);
+            spawned++;
+        }
+        step(p, "road.ambush");
+        sound(p, SoundEvents.RAID_HORN.value(), 1);
+        return spawned;
+    }
+
+    public static void placeCoffin(ServerPlayer p, BlockPos at) {
+        CompoundTag d = data(p);
+        if (!active(p, ROAD) || d.getBoolean("placed")) { removeQuestItems(p); return; }
+        double left = Math.hypot(d.getInt("tx") - at.getX(), d.getInt("tz") - at.getZ());
+        if (left > 24) { note(p, "road.not_here", (int) left); return; }
+        if (!night(p.level())) { note(p, "road.need_night"); return; }
+        ServerLevel l = p.serverLevel();
+        if (l.getDifficulty() == Difficulty.PEACEFUL) { note(p, "road.peaceful"); return; }
+        removeQuestItems(p);
+        WitherBoss w = EntityType.WITHER.create(l);
+        w.moveTo(at.getX() + .5, at.getY() + 1, at.getZ() + .5, 0, 0);
+        w.setCustomName(t("ancestor"));
+        w.getPersistentData().putUUID(OWNER, p.getUUID());
+        w.makeInvulnerable();
+        l.addFreshEntity(w);
+        d.putBoolean("placed", true);
+        d.putInt("lost", 0);
+        d.putUUID("boss", w.getUUID());
+        bar(p, null, 0);
+        step(p, "road.rise");
+    }
+
+    // ── V. Кривавий бенкет ─────────────────────────────────────────────────
+
+    private static String third;
+
+    /** Маледиктус, якщо стоїть Cataclysm; інакше третім гостем стає Візер. */
+    static String thirdBoss() {
+        if (third == null) third = BuiltInRegistries.ENTITY_TYPE.keySet().stream()
+                .filter(id -> id.getNamespace().equals("cataclysm") && id.getPath().contains("maledictus"))
+                .map(ResourceLocation::toString).min(Comparator.comparingInt(String::length)).orElse("minecraft:wither");
+        return third;
+    }
+
+    static List<String> menu() { return List.of(KING, "minecraft:warden", thirdBoss()); }
+
+    private static void feastSecond(ServerPlayer p, CompoundTag d) {
+        ServerLevel ow = p.server.overworld();
+        long now = ow.getDayTime();
+        if (!d.contains("end")) {
+            if (night(ow) && now % 24000 < DUSK + 1200) {
+                d.putLong("end", now - now % 24000 + 24000L * (RasyConfig.FEAST_NIGHTS.get() - 1) + DAWN);
+                d.putLong("begin", now);
+                step(p, "feast.go", RasyConfig.FEAST_NIGHTS.get());
+            }
+            return;
+        }
+        long end = d.getLong("end");
+        if (now >= end) { fail(p, "time"); return; }
+        MutableComponent left = Component.empty();
+        ListTag kills = d.getList("kills", Tag.TAG_STRING);
+        for (String b : menu())
+            if (!kills.contains(StringTag.valueOf(b))) left.append(left.getSiblings().isEmpty() ? "" : ", ").append(name(b));
+        bar(p, t("bar.feast", left), (end - now) / (float) Math.max(1, end - d.getLong("begin")));
+    }
+
+    @SubscribeEvent
+    static void ate(LivingEntityUseItemEvent.Finish e) {
+        if (e.getEntity() instanceof ServerPlayer p && e.getItem().has(DataComponents.FOOD)
+                && active(p, FEAST) && data(p).contains("end")) fail(p, "ate");
+    }
+
+    // ── смерть ворога ──────────────────────────────────────────────────────
+
+    private static boolean is(Entity e, String id) { return Quests.id(e).equals(id); }
+
+    static void died(ServerPlayer p, CompoundTag d, LivingEntity dead, Entity killer) {
+        boolean mine = d.hasUUID("boss") && d.getUUID("boss").equals(dead.getUUID());
+        if (active(p, FIRST) && !d.getBoolean("ray") && killer == p && dead instanceof Enemy && castingRay(p)
+                && !dead.getPersistentData().getBoolean(DIRTY)) { firstStep(p, "ray"); return; }
+        if (mine && (active(p, DUEL) || active(p, ROAD))) { complete(p); return; }
+        String id = BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()).toString();
+        if (!active(p, FEAST) || !d.contains("end") || killer != p || !menu().contains(id)) return;
+        if (shared(dead)) { note(p, "feast.shared"); return; }
+        ListTag kills = d.getList("kills", Tag.TAG_STRING);
+        if (kills.contains(StringTag.valueOf(id))) return;
+        kills.add(StringTag.valueOf(id));
+        d.put("kills", kills);
+        p.getFoodData().setFoodLevel(20);          // бос — єдина дозволена страва
+        p.getFoodData().setSaturation(20);
+        if (kills.size() >= menu().size()) complete(p);
+        else step(p, "feast.course", dead.getDisplayName(), kills.size());
+    }
+
+    private UpyrQuests() {}
+}

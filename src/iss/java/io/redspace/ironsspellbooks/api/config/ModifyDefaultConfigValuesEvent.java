@@ -1,0 +1,2 @@
+package io.redspace.ironsspellbooks.api.config; import io.redspace.ironsspellbooks.api.spells.AbstractSpell; import net.neoforged.bus.api.Event;
+public class ModifyDefaultConfigValuesEvent extends Event { final AbstractSpell s; final SpellConfigHolder c; public ModifyDefaultConfigValuesEvent(AbstractSpell s,SpellConfigHolder c){this.s=s;this.c=c;} public <T> void setDefaultValue(SpellConfigParameter<T> t,T v){c.setDefaultValue(t,v);} public AbstractSpell getSpell(){return s;} }

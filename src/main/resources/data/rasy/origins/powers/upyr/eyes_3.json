@@ -1,0 +1,17 @@
+{
+  "type": "neoorigins:entity_glow",
+  "hidden": true,
+  "entity_condition": {
+    "type": "neoorigins:living"
+  },
+  "bientity_condition": {
+    "type": "neoorigins:distance",
+    "comparison": "<=",
+    "compare_to": 16.0
+  },
+  "red": 0.85,
+  "green": 0.12,
+  "blue": 0.18,
+  "name": "power.rasy.upyr.eyes_3.name",
+  "description": "power.rasy.upyr.eyes_3.description"
+}

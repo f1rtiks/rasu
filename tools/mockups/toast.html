@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Сповіщення над хотбаром</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'Rasy Body';src:url(/_blob/5c7ffdbcf01292d96b8b7951c0911cef) format('woff2')}
+@font-face{font-family:'Rasy Head';src:url(/_blob/d975c5a6d2abe9edf94b1f98b7f01ea7) format('woff2')}
+body{margin:0;background:#08080d}
+body,button{font-synthesis:none}
+a{color:#fff}a:hover{color:#ffe08a}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</helmet>
+<div style="width: 1600px; height: 1060px; background: #08080d; font-family: 'Rasy Body', monospace; font-size: 24px; line-height: 27px; color: #f2f2f2">
+<div style="position: relative; width: 1600px; height: 900px; overflow: hidden">
+<canvas ref="{{ cv }}" width="800" height="450" role="img" aria-label="Ігровий екран: сповіщення над хотбаром" style="position: absolute; left: 0; top: 0; width: 1600px; height: 900px; image-rendering: pixelated"></canvas>
+<div aria-live="polite" style="position: absolute; left: {{ tx }}; top: 636px; height: 56px; white-space: nowrap; opacity: {{ op }}; transition: opacity .1s linear; text-shadow: 3px 3px 0 #000">
+<div style="color: {{ kInk }}">{{ m.k }}</div>
+<div style="color: #ffffff">{{ m.n }}</div>
+</div>
+</div>
+<div style="height: 80px; box-sizing: border-box; padding: 0 32px; background: #ececf1; color: #1b1b22; display: flex; align-items: center; gap: 12px">
+<span style="white-space: nowrap; margin-right: 6px">Для показу:</span>
+<sc-for list="{{ events }}" as="m" hint-placeholder-count="5"><button onClick="{{ m.go }}" aria-pressed="{{ m.on }}" style="height: 48px; padding: 0 14px; border: 3px solid #1b1b22; background: {{ m.bg }}; color: {{ m.ink }}; font: 400 24px 'Rasy Body', monospace; white-space: nowrap">{{ m.n }}</button></sc-for>
+<span style="white-space: nowrap; margin-left: 14px">Звуки:</span><sc-for list="{{ sets }}" as="m" hint-placeholder-count="2"><button onClick="{{ m.go }}" aria-pressed="{{ m.on }}" style="height: 48px; padding: 0 12px; border: 3px solid #1b1b22; background: {{ m.bg }}; color: {{ m.ink }}; font: 400 24px 'Rasy Body', monospace; white-space: nowrap">{{ m.n }}</button></sc-for><span style="line-height: 22px">{{ snd }}</span>
+</div>
+<div style="height: 80px; box-sizing: border-box; padding: 0 32px; background: #ececf1; color: #1b1b22; display: flex; align-items: center; gap: 8px">
+<span style="white-space: nowrap; margin-right: 6px">Раса:</span>
+<sc-for list="{{ races }}" as="m" hint-placeholder-count="20"><button aria-label="{{ m.n }}" title="{{ m.n }}" onClick="{{ m.pick }}" style="width: 60px; height: 56px; padding: 0; border: 4px solid {{ m.bd }}; background: {{ m.bg }}"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 12 12" shape-rendering="crispEdges" style="display: block; margin: auto; width: 40px; height: 40px"><path d="{{ m.px }}" fill="{{ m.ink }}"></path></svg></button></sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1060}}'>
+//SCRIPT
+</script>
+</body>
+</html>

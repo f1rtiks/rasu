@@ -1,0 +1,110 @@
+package ua.rasy;
+
+import com.mojang.logging.LogUtils;
+import com.mojang.serialization.MapCodec;
+import java.util.List;
+import java.util.stream.Stream;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.*;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockBehaviour;
+import net.minecraft.world.level.material.PushReaction;
+import net.neoforged.bus.api.*;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.attachment.AttachmentType;
+import net.neoforged.neoforge.common.loot.IGlobalLootModifier;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.registries.*;
+import org.slf4j.Logger;
+import ua.rasy.mavka.*;
+
+/** Раси, що еволюціонують. Кожна раса живе у власному пакеті; список готових у Kins. */
+@Mod(Rasy.ID)
+public final class Rasy {
+    public static final String ID = "rasy";
+    public static final Logger LOG = LogUtils.getLogger();
+
+    private static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(ID);
+    private static final DeferredRegister.Blocks BLOCKS = DeferredRegister.createBlocks(ID);
+    private static final DeferredRegister<AttachmentType<?>> ATTACHMENTS =
+            DeferredRegister.create(NeoForgeRegistries.Keys.ATTACHMENT_TYPES, ID);
+    private static final DeferredRegister<MapCodec<? extends IGlobalLootModifier>> LOOT =
+            DeferredRegister.create(NeoForgeRegistries.Keys.GLOBAL_LOOT_MODIFIER_SERIALIZERS, ID);
+
+    public static final DeferredItem<Item> CHRONICLE = ITEMS.register("blood_chronicle",
+            () -> new ChronicleItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    public static final DeferredItem<Item> COFFIN = ITEMS.register("ancestor_coffin",
+            () -> new CoffinItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+
+    public static final DeferredItem<Item> FOREST_CHRONICLE = ITEMS.register("forest_chronicle",
+            () -> new ChronicleItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)));
+    /** Насінина Мавки: у першому квесті звичайна, у п'ятому з неї росте Дерево світу. */
+    public static final DeferredItem<Item> SEED = ITEMS.register("forest_seed",
+            () -> new SeedItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    /** Предмети, які живуть лише в межах квесту: їх не викинути, після спроби вони зникають. */
+    public static final List<DeferredItem<Item>> QUEST_ITEMS = List.of(COFFIN, SEED);
+
+    /** Паросток: вік 0..3, рукою не зламати. */
+    public static final DeferredBlock<SproutBlock> SPROUT = BLOCKS.register("sprout", () -> new SproutBlock(quest().noCollission().sound(SoundType.GRASS).lightLevel(s -> 7)));
+    /** Гілка священного дерева, що горить. Вогонь несправжній: ліс навколо від нього не займається. */
+    public static final DeferredBlock<Block> BURNING = BLOCKS.register("burning_leaves", () -> new Block(quest().sound(SoundType.AZALEA_LEAVES).lightLevel(s -> 13)));
+
+    public static final DeferredItem<Item> HEART = ITEMS.register("heart_of_rebirth",
+            () -> new HeartItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+
+    /** Прогрес раси. Зберігається у файлі гравця й переживає смерть. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> PROGRESS =
+            ATTACHMENTS.register("progress", () -> AttachmentType.builder(() -> new CompoundTag())
+                    .serialize(CompoundTag.CODEC).copyOnDeath().build());
+
+    /** Поступ рас, які гравець залишив: назва раси → копія її прогресу. */
+    public static final DeferredHolder<AttachmentType<?>, AttachmentType<CompoundTag>> PAST_LIVES =
+            ATTACHMENTS.register("past_lives", () -> AttachmentType.builder(() -> new CompoundTag())
+                    .serialize(CompoundTag.CODEC).copyOnDeath().build());
+
+    private static final DeferredRegister<SoundEvent> SOUND = DeferredRegister.create(Registries.SOUND_EVENT, ID);
+    /** Звуки сповіщень у порядку RasyNet.TAKEN … TIER. */
+    public static final List<DeferredHolder<SoundEvent, SoundEvent>> SOUNDS = Stream.of("taken", "step", "done", "fail", "tier")
+            .map(n -> SOUND.register(n, SoundEvent::createVariableRangeEvent)).toList();
+
+    static {
+        LOOT.register("no_racial_spells", () -> NoRacialSpellsModifier.CODEC);
+    }
+
+    public static final ResourceKey<DamageType> SUNLIGHT = ResourceKey.create(Registries.DAMAGE_TYPE, id("sunlight")), WITHERING = ResourceKey.create(Registries.DAMAGE_TYPE, id("withering"));
+
+    private static BlockBehaviour.Properties quest() { return BlockBehaviour.Properties.of().strength(-1, 3600000).noLootTable().noOcclusion().pushReaction(PushReaction.BLOCK); }
+
+    public Rasy(IEventBus bus, ModContainer container) {
+        BLOCKS.register(bus);
+        ITEMS.register(bus);
+        ATTACHMENTS.register(bus);
+        LOOT.register(bus);
+        SOUND.register(bus);
+        RacialSpells.registerCast();
+        container.registerConfig(ModConfig.Type.COMMON, RasyConfig.SPEC);
+        bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) { e.accept(CHRONICLE); e.accept(FOREST_CHRONICLE); e.accept(HEART); }
+        });
+        bus.addListener(EventPriority.LOWEST, (BuildCreativeModeTabContentsEvent e) -> {   // сферу NeoOrigins замінило Серце
+            for (ItemStack i : List.copyOf(e.getParentEntries())) if (RaceChange.orb(i)) e.remove(i, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
+        });
+    }
+
+    public static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(ID, path);
+    }
+
+    public static MutableComponent t(String key, Object... args) {
+        return Component.translatable("rasy." + key, args);
+    }
+
+}

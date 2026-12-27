@@ -1,0 +1,73 @@
+package ua.rasy.mavka;
+
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.server.level.*;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.level.levelgen.Heightmap;
+import ua.rasy.Quests;
+
+/** Істоти квестів: підопічні (лисиця, дух, олень) і нападники, яким потрібен не гравець, а те, що він боронить. */
+final class Raid {
+    /** Нападник: на гравця дивиться, лише коли той його вдарив. */
+    static final String RAIDER = "rasy_raider";
+    /** Підопічний: шкоди від світу не отримує. Значення — хто це. */
+    static final String WARD = "rasy_ward";
+
+    static boolean raider(Entity e) { return e.getPersistentData().getBoolean(RAIDER); }
+    static String ward(Entity e) { return e.getPersistentData().getString(WARD); }
+
+    static BlockPos ground(ServerLevel l, int x, int z) { return l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)); }
+
+    static boolean loaded(ServerLevel l, int x, int z) { return l.isLoaded(new BlockPos(x, l.getMinBuildHeight(), z)) && l.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(x >> 4, z >> 4)); }
+
+    /** Суха місцина на поверхні за min..max блоків від точки й на схожій висоті. */
+    static BlockPos spot(ServerLevel l, BlockPos c, int min, int max, net.minecraft.util.RandomSource r) {
+        BlockPos best = c;
+        for (int i = 0; i < 24; i++) {
+            double a = r.nextDouble() * Math.PI * 2, d = min + r.nextDouble() * (max - min);
+            int x = c.getX() + (int) Math.round(Math.cos(a) * d), z = c.getZ() + (int) Math.round(Math.sin(a) * d);
+            if (!loaded(l, x, z)) continue;
+            BlockPos at = ground(l, x, z);
+            if (Math.abs(at.getY() - c.getY()) > 8 || !l.getFluidState(at).isEmpty() || !l.getFluidState(at.below()).isEmpty()) continue;
+            return at;
+        }
+        return best;
+    }
+
+    /** Нападник за 12–16 блоків від цілі. */
+    static Mob enemy(ServerPlayer p, EntityType<? extends Mob> type, BlockPos target) {
+        ServerLevel l = p.serverLevel();
+        Mob m = type.create(l);
+        if (m == null) return null;
+        BlockPos at = spot(l, target, 12, 16, p.getRandom());
+        m.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, p.getRandom().nextFloat() * 360, 0);
+        m.finalizeSpawn(l, l.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
+        Quests.own(m, p).getPersistentData().putBoolean(RAIDER, true);
+        m.setPersistenceRequired();
+        for (EquipmentSlot s : EquipmentSlot.values()) m.setDropChance(s, 0);
+        l.addFreshEntity(m);
+        return m;
+    }
+
+    static List<Mob> near(ServerPlayer p, BlockPos c, double r) {
+        return p.serverLevel().getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(c).inflate(r), e -> e.isAlive() && raider(e) && Quests.mine(e, p));
+    }
+
+    /** Підопічний, що світиться крізь дерева. */
+    static <T extends Mob> T ward(ServerPlayer p, EntityType<T> type, BlockPos at, String kind) {
+        ServerLevel l = p.serverLevel();
+        T m = type.create(l);
+        if (m == null) return null;
+        m.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, p.getRandom().nextFloat() * 360, 0);
+        Quests.own(m, p).getPersistentData().putString(WARD, kind);
+        m.setPersistenceRequired();
+        m.setCanPickUpLoot(false);
+        m.addEffect(new MobEffectInstance(MobEffects.GLOWING, MobEffectInstance.INFINITE_DURATION, 0, false, false));
+        l.addFreshEntity(m);
+        return m;
+    }
+
+    private Raid() {}
+}

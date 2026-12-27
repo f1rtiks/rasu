@@ -1,0 +1,12 @@
+{
+  "name": "origin.rasy.upyr_1.name",
+  "description": "origin.rasy.upyr_1.description",
+  "icon": "rasy:blood_chronicle",
+  "impact": "low",
+  "order": -10,
+  "powers": [
+    "rasy:upyr/ray",
+    "rasy:upyr/sun",
+    "rasy:upyr/diet"
+  ]
+}

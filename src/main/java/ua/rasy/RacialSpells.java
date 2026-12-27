@@ -1,0 +1,81 @@
+package ua.rasy;
+
+import com.cyberday1.neoorigins.api.NeoOriginsAPI;
+import com.google.gson.JsonObject;
+import com.mojang.serialization.Codec;
+import io.redspace.ironsspellbooks.api.config.*;
+import io.redspace.ironsspellbooks.api.events.*;
+import io.redspace.ironsspellbooks.api.spells.*;
+import java.util.*;
+import java.util.function.Consumer;
+import net.minecraft.ChatFormatting;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
+import net.neoforged.bus.api.*;
+import net.neoforged.fml.common.EventBusSubscriber;
+
+/** Расові закляття: не крафтяться, не випадають, не вписуються в книгу й не читаються з сувою. */
+@EventBusSubscriber(modid = Rasy.ID)
+public final class RacialSpells {
+    /** Закляття → навичка раси, якій воно належить. */
+    private static final Map<String, Skill> SKILLS = new HashMap<>();
+    static { for (Kin k : Kins.ALL) for (Skill s : k.skills) if (!s.spell.isEmpty()) SKILLS.put(s.spell, s); }
+    /** Закляття, яке саме зараз запускає расова здібність; усе інше — чужі джерела. */
+    private static String own;
+
+    /** Дія rasy:cast для JSON здібностей: чари раси рівня, до якого гравець їх прокачав. */
+    static void registerCast() {
+        Map<String, Consumer<ServerPlayer>> ready = new HashMap<>();
+        NeoOriginsAPI.registerEntityAction(Rasy.id("cast"), Codec.STRING.fieldOf("spell").codec(), (p, spell) -> {
+            Skill s = SKILLS.get(spell);
+            if (s == null) return;
+            int level = Quests.level(p, s);
+            if (level == 0) return;
+            own = spell;
+            try {
+                ready.computeIfAbsent(spell + level, k -> {
+                    JsonObject o = new JsonObject();
+                    o.addProperty("type", "neoorigins:cast_iron_spell");
+                    o.addProperty("spell", spell);
+                    o.addProperty("level", level);
+                    o.addProperty("consume_mana", true);
+                    o.addProperty("trigger_cooldown", true);
+                    o.addProperty("mode", "channel");
+                    return NeoOriginsAPI.parseAction(o, "rasy:cast");
+                }).accept(p);
+            } finally { own = null; }
+        });
+    }
+
+    public static boolean isRacial(String spell) { return SKILLS.containsKey(spell); }
+
+    public static boolean holdsRacial(ItemStack stack) {
+        return ISpellContainer.isSpellContainer(stack) && ISpellContainer.get(stack).getActiveSpells().stream()
+                .anyMatch(s -> isRacial(s.getSpell().getSpellId()));
+    }
+
+    @SubscribeEvent
+    static void noCrafting(ModifyDefaultConfigValuesEvent e) {
+        if (isRacial(e.getSpell().getSpellId())) e.setDefaultValue(SpellConfigParameter.ALLOW_CRAFTING, false);
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGH)
+    static void noForeignCast(SpellPreCastEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !isRacial(e.getSpellId())
+                || e.getCastSource() == CastSource.COMMAND) return;
+        if (Quests.level(p, SKILLS.get(e.getSpellId())) == 0 || !e.getSpellId().equals(own)) {
+            e.setCanceled(true);
+            p.displayClientMessage(Rasy.t("spell.locked").withStyle(ChatFormatting.RED), true);
+        }
+    }
+
+    @SubscribeEvent
+    static void noInscribe(InscribeSpellEvent e) {
+        if (isRacial(e.getSpellData().getSpell().getSpellId())) {
+            e.setCanceled(true);
+            e.getEntity().displayClientMessage(Rasy.t("spell.locked").withStyle(ChatFormatting.RED), true);
+        }
+    }
+
+    private RacialSpells() {}
+}
