@@ -37,7 +37,7 @@ final class SeedTrial implements Trial {
 
     @Override
     public Component begin(ServerPlayer p, CompoundTag m) {
-        Fox f = Raid.ward(p, EntityType.FOX, Raid.spot(p.serverLevel(), p.blockPosition(), 7, 11, p.getRandom()), "fox");
+        Fox f = Raid.ward(p, EntityType.FOX, Raid.spot(p.serverLevel(), p.blockPosition(), 18, 30, p.getRandom()), "fox");
         if (f == null) return null;
         f.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Rasy.SEED.get()));
         f.setDropChance(EquipmentSlot.MAINHAND, 0);
@@ -74,6 +74,7 @@ final class SeedTrial implements Trial {
         m.putInt("stage", SPROUT);
         m.putLong("pos", at.asLong());
         m.putInt("hp", 100);
+        look(p, m, List.of());
         step(p, "seed.guard");
         sendState(p, false);
         return true;
@@ -93,6 +94,16 @@ final class SeedTrial implements Trial {
         }
     }
 
+    /** Паросток і вогники в очах тих, хто по нього йде. */
+    private static void look(ServerPlayer p, CompoundTag m, List<Mob> foes) {
+        List<Look> all = new java.util.ArrayList<>(List.of(Look.at(Look.SPROUT, BlockPos.of(m.getLong("pos"))).v(m.getInt("t") / (double) RasyConfig.SPROUT_SECONDS.get(), m.getInt("hp") / 100.0)));
+        for (Mob f : foes) all.add(Look.on(Look.EYES, f));
+        Look.show(p, all);
+    }
+
+    /** Скільки пелюсток лишилося: по одній на третину здоров'я. */
+    private static int petals(int hp) { return hp > 67 ? 3 : hp > 34 ? 2 : 1; }
+
     private static void guard(ServerPlayer p, CompoundTag m) {
         ServerLevel l = p.serverLevel();
         BlockPos at = BlockPos.of(m.getLong("pos"));
@@ -110,14 +121,18 @@ final class SeedTrial implements Trial {
                 hp -= TRAMPLE;
                 z.swing(InteractionHand.MAIN_HAND);
                 l.sendParticles(ParticleTypes.CRIT, at.getX() + .5, at.getY() + .5, at.getZ() + .5, 6, .3, .3, .3, .1);
-                l.playSound(null, at, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, 1, .7f);
+                l.playSound(null, at, SoundEvents.ALLAY_HURT, SoundSource.BLOCKS, .8f, 1.7f);
             } else z.getNavigation().moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 1);
         }
+        if (petals(hp) < petals(m.getInt("hp"))) { Look.show(p, Look.at(Look.PETAL, at)); l.playSound(null, at, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, 1, .6f); }
         m.putInt("hp", hp);
+        look(p, m, raiders);
+        if (time * 4 / all > (time - 1) * 4 / all) l.playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5f, .8f + .2f * (time * 4 / all));
         if (hp <= 0) { fail(p, "sprout"); return; }
         if (time >= all) {
             l.setBlockAndUpdate(at, Blocks.OAK_SAPLING.defaultBlockState());
-            l.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.getX() + .5, at.getY() + .5, at.getZ() + .5, 60, 1, 1, 1, 0);
+            Look.show(p, Look.at(Look.BLOOM, at));
+            for (float f : new float[]{1, 1.26f, 1.5f}) l.playSound(null, at, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.5f, f);
             complete(p);
             return;
         }

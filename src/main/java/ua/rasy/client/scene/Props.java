@@ -1,0 +1,171 @@
+package ua.rasy.client.scene;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import java.util.*;
+import net.minecraft.client.*;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.renderer.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.*;
+import ua.rasy.*;
+
+import static ua.rasy.Look.*;
+
+/** Речі квестів, про які сказав сервер. Сервер повторює їх щосекунди; хто замовк, той ховається. */
+@EventBusSubscriber(modid = Rasy.ID, value = Dist.CLIENT)
+public final class Props {
+    /** Скільки тактів чекати нового слова сервера і скільки річ з'являється чи зникає. */
+    private static final int SILENCE = 70, FADE = 14;
+    private static final double RANGE = 96, NEAR = 48;
+
+    /** Річ або разова подія на клієнті. */
+    static final class Prop {
+        Look now;
+        float a, b, pa, pb, yaw, pyaw;
+        int age, life, gone = -1, heard;
+        boolean fresh;
+        /** Сліди оленя: де й коли ступив. */
+        final Deque<double[]> steps = new ArrayDeque<>();
+        Vec3 last;
+        /** Те, що річ запам'ятала для руху: куди дивиться паросток. */
+        double look, plook;
+
+        Prop(Look l) { now = l; a = pa = l.a(); b = pb = l.b(); yaw = pyaw = l.yaw(); age = l.age(); fresh = l.age() < 40; }
+
+        double a(float pt) { return Mth.lerp(pt, pa, a); }
+        double b(float pt) { return Mth.lerp(pt, pb, b); }
+        double yaw(float pt) { return Mth.rotLerp(pt, pyaw, yaw); }
+        /** Секунди від появи. */
+        double s(float pt) { return (age + pt) / 20.0; }
+        /** 0..1: виростає, коли з'явилася, і ховається, коли сервер про неї забув. */
+        double shown(float pt) {
+            double in = fresh ? (life + pt) / FADE : 1, out = gone < 0 ? 1 : 1 - (gone + pt) / FADE;
+            return Pix.ez(Math.min(in, out));
+        }
+        Entity entity() { return now.entity() < 0 || Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(now.entity()); }
+        Vec3 at(float pt) { Entity e = entity(); return e == null ? now.at() : e.getPosition(pt); }
+        boolean mine() { return Minecraft.getInstance().player != null && now.entity() == Minecraft.getInstance().player.getId(); }
+    }
+
+    static final Map<Long, Prop> ALL = new LinkedHashMap<>();
+    static final List<Prop> CUES = new ArrayList<>();
+    private static int clock;
+    private static ClientLevel world;
+
+    static double time(double pt) { return (clock + pt) / 20; }
+
+    public static void receive(List<Look> all) {
+        for (Look l : all) {
+            if (l.cue()) { Prop p = new Prop(l); CUES.add(p); Upyr.cue(p); Mavka.cue(p); Molfar.cue(p); if (l.kind() == SHAKE) Edge.shake(l.a()); continue; }
+            Prop p = ALL.get(l.key());
+            if (p == null) ALL.put(l.key(), p = new Prop(l));
+            p.now = l;
+            p.heard = clock;
+            p.gone = -1;
+        }
+    }
+
+    /** Річ цього виду на істоті. */
+    static Prop on(int kind, Entity e) {
+        for (Prop p : ALL.values()) if (p.now.kind() == kind && p.now.entity() == e.getId()) return p;
+        return null;
+    }
+
+    static Prop cueOn(int kind, Entity e) {
+        for (Prop p : CUES) if (p.now.kind() == kind && p.now.entity() == e.getId()) return p;
+        return null;
+    }
+
+    private static int lasts(int kind) {
+        return switch (kind) {
+            case SEAL -> 70; case BITE -> 100; case KNOCK, STEAM -> 24; case KNEEL -> 70; case BATS -> 16; case PETAL -> 40; case GIFT -> 70; case FALL -> 30; case SINK -> 50; case BLOOM -> 30; case WAVE -> 60; case FLY -> 36; default -> 1;
+        };
+    }
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.level != world) { ALL.clear(); CUES.clear(); Edge.reset(); world = mc.level; }
+        if (mc.level == null) { Edge.tick(); return; }
+        if (mc.isPaused()) return;
+        clock++;
+        for (Iterator<Prop> i = ALL.values().iterator(); i.hasNext(); ) {
+            Prop p = i.next();
+            p.pa = p.a; p.pb = p.b; p.pyaw = p.yaw; p.plook = p.look;
+            p.a += Mth.clamp((p.now.a() - p.a) * .2f, -.08f, .08f);
+            p.b += Mth.clamp((p.now.b() - p.b) * .2f, -.08f, .08f);
+            p.yaw = Mth.rotLerp(.15f, p.yaw, p.now.yaw());
+            p.age++; p.life++;
+            if (p.gone < 0 && clock - p.heard > SILENCE) p.gone = 0;
+            if (p.gone >= 0 && ++p.gone > FADE) { i.remove(); continue; }
+            Upyr.tick(p); Mavka.tick(p); Molfar.tick(p);
+        }
+        CUES.removeIf(p -> ++p.age > lasts(p.now.kind()));
+        Edge.tick();
+    }
+
+    @SubscribeEvent
+    static void render(RenderLevelStageEvent e) {
+        Minecraft mc = Minecraft.getInstance();
+        if (e.getStage() == RenderLevelStageEvent.Stage.AFTER_SKY) { Upyr.sky(e); return; }
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES || mc.level == null || ALL.isEmpty() && CUES.isEmpty()) return;
+        float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false);
+        Vec3 cam = e.getCamera().getPosition();
+        MultiBufferSource.BufferSource buf = mc.renderBuffers().bufferSource();
+        PoseStack ps = new PoseStack();
+        for (Prop p : ALL.values()) one(mc, p, pt, cam, ps, buf);
+        for (Prop p : CUES) one(mc, p, pt, cam, ps, buf);
+        Molfar.arcs(new Pix(ps, buf, 0, time(pt)), cam, pt);
+        buf.endBatch();
+    }
+
+    private static void one(Minecraft mc, Prop p, float pt, Vec3 cam, PoseStack ps, MultiBufferSource buf) {
+        Vec3 at = p.at(pt);
+        double d = at.distanceTo(cam);
+        if (d > RANGE && p.now.kind() != SONG) return;
+        ps.pushPose();
+        ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
+        ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        Pix x = new Pix(ps, buf, LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x, at.y + .6, at.z)), time(pt));
+        x.far = d > NEAR;
+        Upyr.draw(p, x, pt); Mavka.draw(p, x, pt); Molfar.draw(p, x, pt);
+        ps.popPose();
+    }
+
+    /** Мертвий такт для істот, яких малюємо самі. */
+    @SubscribeEvent
+    static void entity(RenderLivingEvent.Pre<?, ?> e) {
+        if (ALL.isEmpty() && CUES.isEmpty()) return;
+        LivingEntity m = e.getEntity();
+        PoseStack ps = e.getPoseStack();
+        Prop deer = on(DEER, m), wisp = on(WISP, m), old = on(ANCESTOR, m), bite = cueOn(BITE, m);
+        if (bite != null) sway(m, ps, bite.s(e.getPartialTick()));
+        if (deer == null && wisp == null && old == null) return;
+        e.setCanceled(true);
+        ps.pushPose();
+        ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        Pix x = new Pix(ps, e.getMultiBufferSource(), e.getPackedLight(), time(e.getPartialTick()));
+        x.far = m.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > NEAR * NEAR;
+        if (deer != null) Mavka.deer(deer, m, x, e.getPartialTick());
+        else if (wisp != null) Mavka.wisp(wisp, x, e.getPartialTick());
+        else Upyr.ancestor(old, m, x, e.getPartialTick());
+        ps.popPose();
+    }
+
+    /** Укушений хитається, ніби дрімає. Далі гра малює його сама в цій самій позі. */
+    private static void sway(LivingEntity m, PoseStack ps, double s) {
+        double k = Math.min(1, s * 2) * Pix.cl(5 - s), a = Math.toRadians(-Mth.rotLerp(.5f, m.yBodyRotO, m.yBodyRot));
+        ps.mulPose(new org.joml.Quaternionf().rotationAxis((float) (Math.sin(s * 2.4) * .12 * k), (float) Math.sin(a), 0, (float) Math.cos(a)));
+    }
+
+    @SubscribeEvent
+    static void out(ClientPlayerNetworkEvent.LoggingOut e) { ALL.clear(); CUES.clear(); Edge.reset(); }
+
+    private Props() {}
+}

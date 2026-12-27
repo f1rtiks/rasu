@@ -26,6 +26,10 @@ import static ua.rasy.Rasy.t;
 final class HeartTrial implements Trial {
     /** Скільки секунд горить гілка й скільки є на підготовку. */
     static final int BURN = 15, GRACE = 15;
+    /** Скільки з них лише тліє і скільки чорна гілка тримається, поки не впаде. */
+    private static final int SMOULDER = 5, CHAR = 3;
+    /** Секунд дерево виростає і скільки після перемоги вкривається новим листям. */
+    private static final int RISE = 5, RENEW = 5;
     private static final int LEADERS = 3;
     private static final String LEADER = "rasy_leader";
     private static final EntityType<? extends Mob> PYROMANCER = leader();
@@ -62,13 +66,48 @@ final class HeartTrial implements Trial {
             if (r > room) { room = r; best = at; }
         }
         if (best == null || room < .85) { note(p, "heart.glade"); return null; }
-        List<BlockPos> put = Grove.build(l, best, tree);
         m.putLong("pos", best.asLong());
-        m.putLongArray("blocks", put.stream().mapToLong(BlockPos::asLong).toArray());
-        m.putLongArray("leaves", put.stream().filter(b -> l.getBlockState(b).is(BlockTags.LEAVES)).mapToLong(BlockPos::asLong).toArray());
-        l.sendParticles(ParticleTypes.HAPPY_VILLAGER, best.getX() + .5, best.getY() + 5, best.getZ() + .5, 150, 3, 3, 3, 0);
+        m.putInt("grow", RISE);
+        Look.show(p, Look.at(Look.GROW, best).n(0).v(0, RISE));
         l.playSound(null, best, SoundEvents.AZALEA_LEAVES_PLACE, SoundSource.BLOCKS, 2, .6f);
         return t("heart.go");
+    }
+
+    /** Дерево виросло: рухомі блоки стають справжніми. */
+    private static void stand(ServerLevel l, CompoundTag m, BlockPos at) {
+        List<BlockPos> put = Grove.build(l, at, Grove.sacred());
+        m.putLongArray("blocks", put.stream().mapToLong(BlockPos::asLong).toArray());
+        m.putLongArray("leaves", put.stream().filter(b -> l.getBlockState(b).is(BlockTags.LEAVES)).mapToLong(BlockPos::asLong).toArray());
+        l.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.getX() + .5, at.getY() + 5, at.getZ() + .5, 150, 3, 3, 3, 0);
+        l.playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 2, .6f);
+    }
+
+    /** Обличчя дерева дивиться туди, де горить, а як тихо, то на Мавку; стогін чути з боку пожежі. */
+    private static void look(ServerPlayer p, CompoundTag m, ServerLevel l, BlockPos at, List<Mob> foes) {
+        CompoundTag fire = m.getCompound("fire");
+        Vec3 to = p.position();
+        if (!fire.isEmpty()) { to = Vec3.ZERO; for (String k : fire.getAllKeys()) to = to.add(BlockPos.of(Long.parseLong(k)).getCenter().scale(1.0 / fire.size())); }
+        Vec3 d = to.subtract(at.getBottomCenter());
+        List<Look> all = new ArrayList<>(List.of(Look.at(Look.FACE, at).yaw(Math.toDegrees(Math.atan2(-d.x, d.z))).v(Math.min(1, fire.size() / 8.0), 0)));
+        for (Mob f : foes) if (f.getType() == EntityType.HUSK) all.add(Look.on(Look.EYES, f));
+        Look.show(p, all);
+        if (!fire.isEmpty() && m.getInt("t") % 5 == 0) l.playSound(null, at.getX() + d.x, at.getY() + 3, at.getZ() + d.z, SoundEvents.ELDER_GUARDIAN_AMBIENT_LAND, SoundSource.BLOCKS, 1.6f, .5f);
+    }
+
+    /** Перемога: нове листя виростає хвилею згори донизу. */
+    private static void renew(ServerPlayer p, CompoundTag m, ServerLevel l, BlockPos at) {
+        int left = m.getInt("won") - 1, top = RENEW - left;
+        m.putInt("won", left);
+        look(p, m, l, at, List.of());
+        var tree = Grove.sacred();
+        for (long b : m.getLongArray("leaves")) {
+            BlockPos o = BlockPos.of(b);
+            if (o.getY() - at.getY() < 9 - top * 1.4 || l.getBlockState(o).is(BlockTags.LEAVES)) continue;
+            l.setBlockAndUpdate(o, tree.get(o.subtract(at)));
+            l.sendParticles(ParticleTypes.HAPPY_VILLAGER, o.getX() + .5, o.getY() + .5, o.getZ() + .5, 6, .4, .4, .4, 0);
+        }
+        l.playSound(null, at, SoundEvents.AZALEA_LEAVES_PLACE, SoundSource.BLOCKS, 2, .7f + .15f * top);
+        if (left == 0) { Look.show(p, Look.at(Look.BLOOM, at.above(6))); complete(p); }
     }
 
     private static BlockPos pos(CompoundTag m) { return BlockPos.of(m.getLong("pos")); }
@@ -89,11 +128,19 @@ final class HeartTrial implements Trial {
         m.putInt("lost", away ? m.getInt("lost") + 1 : 0);
         if (m.getInt("lost") > 20) { fail(p, "left"); return; }
         if (away) return;
+        if (m.getInt("grow") > 0) {
+            m.putInt("grow", m.getInt("grow") - 1);
+            Look.show(p, Look.at(Look.GROW, at).n(0).v(0, RISE).age((RISE - m.getInt("grow")) * 20));
+            if (m.getInt("grow") == 0) stand(l, m, at);
+            return;
+        }
+        if (m.getInt("won") > 0) { renew(p, m, l, at); return; }
         int time = m.getInt("t") + 1, all = all();
         m.putInt("t", time);
         List<Mob> foes = Raid.near(p, at, 48);
         act(p, m, l, at, foes);
-        burn(l, m);
+        burn(p, l, m);
+        look(p, m, l, at, foes);
         double burnt = burnt(l, m);
         if (burnt >= 1 / 3.0) { fail(p, "crown"); return; }
         bar(p, t("bar.heart", (int) Math.round(burnt * 100)), 1 - (float) (burnt * 3));
@@ -105,7 +152,11 @@ final class HeartTrial implements Trial {
             m.putInt("miss", m.getInt("miss") + 1);
             if (m.getInt("miss") > 15) { m.putInt("miss", 0); leader(p, at); }
         } else m.putInt("miss", 0);
-        if (time >= all && m.getInt("slain") >= LEADERS) complete(p);
+        if (time >= all && m.getInt("slain") >= LEADERS) {
+            m.putInt("won", RENEW);
+            m.remove("fire");
+            foes.forEach(Entity::discard);
+        }
     }
 
     private static void wave(ServerPlayer p, CompoundTag m, BlockPos at, int n, int of, int alive) {
@@ -159,28 +210,33 @@ final class HeartTrial implements Trial {
         CompoundTag fire = m.getCompound("fire");
         fire.putInt(String.valueOf(at.asLong()), BURN);
         m.put("fire", fire);
-        l.setBlockAndUpdate(at, Rasy.BURNING.get().defaultBlockState());
+        l.setBlockAndUpdate(at, heat(0));
         l.playSound(null, at, SoundEvents.FIRECHARGE_USE, SoundSource.BLOCKS, .7f, 1.2f);
         return at;
     }
 
-    private static void burn(ServerLevel l, CompoundTag m) {
+    private static BlockState heat(int h) { return Rasy.BURNING.get().defaultBlockState().setValue(BurningBlock.HEAT, h); }
+
+    /** Гілка тліє, горить, чорніє й падає. */
+    private static void burn(ServerPlayer p, ServerLevel l, CompoundTag m) {
         CompoundTag fire = m.getCompound("fire");
         Set<Long> crown = new HashSet<>();
         for (long b : m.getLongArray("leaves")) crown.add(b);
         for (String k : List.copyOf(fire.getAllKeys())) {
             BlockPos at = BlockPos.of(Long.parseLong(k));
             if (!l.getBlockState(at).is(Rasy.BURNING.get())) { fire.remove(k); continue; }
-            l.sendParticles(ParticleTypes.FLAME, at.getX() + .5, at.getY() + .5, at.getZ() + .5, 6, .4, .4, .4, .01);
-            int left = fire.getInt(k) - 1;
-            if (left <= 0) {
+            int left = fire.getInt(k) - 1, h = left > BURN - SMOULDER ? 0 : left > 0 ? 1 : 2;
+            if (l.getBlockState(at).getValue(BurningBlock.HEAT) != h) l.setBlockAndUpdate(at, heat(h));
+            l.sendParticles(h == 1 ? ParticleTypes.FLAME : ParticleTypes.SMOKE, at.getX() + .5, at.getY() + .5, at.getZ() + .5, h == 1 ? 6 : 3, .4, .4, .4, .01);
+            if (left <= -CHAR) {
                 fire.remove(k);
                 l.removeBlock(at, false);
-                l.sendParticles(ParticleTypes.LARGE_SMOKE, at.getX() + .5, at.getY() + .5, at.getZ() + .5, 8, .3, .3, .3, .02);
+                Look.show(p, Look.at(Look.FALL, at));
+                l.playSound(null, at, SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1, .6f);
                 continue;
             }
             fire.putInt(k, left);
-            if (l.random.nextFloat() >= .05f) continue;
+            if (h != 1 || l.random.nextFloat() >= .07f) continue;
             BlockPos next = at.relative(Direction.getRandom(l.random));
             if (crown.contains(next.asLong()) && l.getBlockState(next).is(BlockTags.LEAVES)) ignite(l, m, next);
         }
@@ -192,11 +248,11 @@ final class HeartTrial implements Trial {
         int n = 0;
         for (String k : List.copyOf(fire.getAllKeys())) {
             BlockPos at = BlockPos.of(Long.parseLong(k));
-            if (at.distToCenterSqr(c) > r * r) continue;
+            if (at.distToCenterSqr(c) > r * r || fire.getInt(k) <= 0) continue;       // чорну вже не врятувати
             fire.remove(k);
             if (!l.getBlockState(at).is(Rasy.BURNING.get())) continue;
+            for (ServerPlayer o : l.players()) if (o.distanceToSqr(at.getCenter()) < 64 * 64) Look.tell(o, List.of(Look.at(Look.STEAM, at)));
             l.setBlockAndUpdate(at, Blocks.AZALEA_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true));
-            l.sendParticles(ParticleTypes.CLOUD, at.getX() + .5, at.getY() + .5, at.getZ() + .5, 5, .3, .3, .3, .02);
             n++;
         }
         if (n > 0) l.playSound(null, BlockPos.containing(c), SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, .7f, 1.2f);
@@ -237,13 +293,14 @@ final class HeartTrial implements Trial {
         t.step(t("step.heart.leaders"), Math.min(LEADERS, m.getInt("slain")), LEADERS);
         t.time = t("time.siege");
         t.left = Math.max(0, all - time);
-        t.hint = t(time < GRACE ? "hint.heart.ready" : !m.getCompound("fire").isEmpty() ? "hint.heart.fire" : m.getBoolean("last") ? "hint.heart.leaders" : "hint.heart.fight");
+        t.hint = t(m.getInt("won") > 0 ? "hint.heart.won" : time < GRACE ? "hint.heart.ready" : !m.getCompound("fire").isEmpty() ? "hint.heart.fire" : m.getBoolean("last") ? "hint.heart.leaders" : "hint.heart.fight");
         if (here && p.distanceToSqr(at.getCenter()) > 20 * 20) t.goal(at.getX(), at.getZ());
     }
 
     @Override
     public void clear(ServerPlayer p, CompoundTag m) {
         ServerLevel l = p.server.overworld();
+        if (p.serverLevel() == l && m.getLongArray("blocks").length > 0) Look.show(p, Look.at(Look.SINK, pos(m)));       // дерево вертається в землю
         Set<Block> ours = Set.of(Blocks.OAK_WOOD, Blocks.VERDANT_FROGLIGHT, Blocks.AZALEA_LEAVES, Blocks.FLOWERING_AZALEA_LEAVES, Rasy.BURNING.get());
         for (long b : m.getLongArray("blocks")) if (ours.contains(l.getBlockState(BlockPos.of(b)).getBlock())) l.setBlock(BlockPos.of(b), Blocks.AIR.defaultBlockState(), Block.UPDATE_CLIENTS);
     }

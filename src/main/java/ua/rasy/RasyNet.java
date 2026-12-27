@@ -74,6 +74,13 @@ public final class RasyNet {
         @Override public Type<Innate> type() { return TYPE; }
     }
 
+    /** Речі квестів навколо гравця. */
+    public record Scene(List<Look> all) implements CustomPacketPayload {
+        public static final Type<Scene> TYPE = new Type<>(Rasy.id("scene"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Scene> CODEC = Look.CODEC.apply(ByteBufCodecs.list()).map(Scene::new, Scene::all);
+        @Override public Type<Scene> type() { return TYPE; }
+    }
+
     /** Крок квесту; percent — показувати у відсотках (здоров'я боса); need 0 — здоров'я підопічного. */
     public record Step(Component name, int have, int need, boolean percent) {}
 
@@ -120,7 +127,7 @@ public final class RasyNet {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("10");
+        var r = e.registrar("11");
         r.playToServer(Action.TYPE, Action.CODEC, (a, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (a.what == WHEEL) { Wheel.set(p, a.arg != 0); return; }
@@ -138,6 +145,7 @@ public final class RasyNet {
             if (ctx.player() instanceof ServerPlayer p) RaceChange.change(p, h.race);
             else ua.rasy.client.RaceScreen.openChange();
         });
+        r.playToClient(Scene.TYPE, Scene.CODEC, (s, ctx) -> ua.rasy.client.scene.Props.receive(s.all));
         r.playToClient(State.TYPE, State.CODEC, (s, ctx) -> ua.rasy.client.EvoScreen.show(s));
         r.playToClient(Toast.TYPE, Toast.CODEC, (t, ctx) -> ua.rasy.client.Toasts.add(t));
         r.playToClient(Quest.TYPE, Quest.CODEC, (q, ctx) -> ua.rasy.client.QuestOverlay.show(q));

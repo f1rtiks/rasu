@@ -67,7 +67,10 @@ public final class Rasy {
     /** Паросток: вік 0..3, рукою не зламати. */
     public static final DeferredBlock<SproutBlock> SPROUT = BLOCKS.register("sprout", () -> new SproutBlock(quest().noCollission().sound(SoundType.GRASS).lightLevel(s -> 7)));
     /** Гілка священного дерева, що горить. Вогонь несправжній: ліс навколо від нього не займається. */
-    public static final DeferredBlock<Block> BURNING = BLOCKS.register("burning_leaves", () -> new Block(quest().sound(SoundType.AZALEA_LEAVES).lightLevel(s -> 13)));
+    public static final DeferredBlock<BurningBlock> BURNING = BLOCKS.register("burning_leaves", () -> new BurningBlock(quest().sound(SoundType.AZALEA_LEAVES).lightLevel(s -> new int[]{6, 13, 0}[s.getValue(BurningBlock.HEAT)])));
+
+    /** Невидима основа речей, які малює клієнт: громовідводів, вівтарів. */
+    public static final DeferredBlock<MarkBlock> MARK = BLOCKS.register("mark", () -> new MarkBlock(quest().lightLevel(s -> 7)));
 
     public static final DeferredItem<Item> HEART = ITEMS.register("heart_of_rebirth",
             () -> new HeartItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));

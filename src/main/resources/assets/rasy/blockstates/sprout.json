@@ -1,16 +1,7 @@
 {
   "variants": {
-    "age=0": {
-      "model": "rasy:block/sprout_0"
-    },
-    "age=1": {
-      "model": "rasy:block/sprout_1"
-    },
-    "age=2": {
-      "model": "rasy:block/sprout_2"
-    },
-    "age=3": {
-      "model": "rasy:block/sprout_3"
+    "": {
+      "model": "minecraft:block/air"
     }
   }
 }

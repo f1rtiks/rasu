@@ -52,17 +52,19 @@ put('data/rasy/tags/worldgen/biome/forest.json', {'values': ['#minecraft:is_fore
 
 # ── моделі ────────────────────────────────────────────────────────────────
 for i in ('forest_chronicle', 'forest_seed'): put(f'assets/rasy/models/item/{i}.json', {'parent': 'minecraft:item/generated', 'textures': {'layer0': f'rasy:item/{i}'}})
-put('assets/rasy/blockstates/sprout.json', {'variants': {f'age={i}': {'model': f'rasy:block/sprout_{i}'} for i in range(4)}})
-for i in range(4): put(f'assets/rasy/models/block/sprout_{i}.json', {'parent': 'minecraft:block/cross', 'render_type': 'minecraft:cutout', 'textures': {'cross': f'rasy:block/sprout_{i}'}})
-put('assets/rasy/blockstates/burning_leaves.json', {'variants': {'': {'model': 'rasy:block/burning_leaves'}}})
+# паросток і основа речей квесту невидимі: їх малює клієнт (client/scene)
+for i in ('sprout', 'mark'): put(f'assets/rasy/blockstates/{i}.json', {'variants': {'': {'model': 'minecraft:block/air'}}})
 sides = ('north', 'south', 'west', 'east')
-put('assets/rasy/models/block/burning_leaves.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'ambientocclusion': False,
-    'textures': {'leaf': 'rasy:block/scorched_leaves', 'fire': 'minecraft:block/fire_0', 'particle': 'rasy:block/scorched_leaves'},
-    'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {s: {'texture': '#leaf', 'uv': [0, 0, 16, 16]} for s in sides + ('up', 'down')}},
-                 {'from': [-.3, 0, -.3], 'to': [16.3, 16, 16.3], 'shade': False, 'faces': {s: {'texture': '#fire', 'uv': [0, 0, 16, 16]} for s in sides}}]})
+LEAVES = ('ember_leaves', 'scorched_leaves', 'charred_leaves')      # тліє, горить, згоріла
+put('assets/rasy/blockstates/burning_leaves.json', {'variants': {f'heat={i}': {'model': f'rasy:block/{n}'} for i, n in enumerate(LEAVES)}})
+for i, n in enumerate(LEAVES):
+    fire = [{'from': [-.3, 0, -.3], 'to': [16.3, 16, 16.3], 'shade': False, 'faces': {s: {'texture': '#fire', 'uv': [0, 0, 16, 16]} for s in sides}}] if i == 1 else []
+    put(f'assets/rasy/models/block/{n}.json', {'parent': 'minecraft:block/block', 'render_type': 'minecraft:cutout', 'ambientocclusion': False,
+        'textures': {'leaf': 'rasy:block/' + n, 'fire': 'minecraft:block/fire_0', 'particle': 'rasy:block/' + n},
+        'elements': [{'from': [0, 0, 0], 'to': [16, 16, 16], 'faces': {s: {'texture': '#leaf', 'uv': [0, 0, 16, 16]} for s in sides + ('up', 'down')}}] + fire})
 
 # ── текстури ──────────────────────────────────────────────────────────────
-C = {'g': '#4fb35a', 'G': '#8fdc6a', 'd': '#2f7a3c', 'D': '#1c4a26', 'b': '#6b4526', 'B': '#4a2e18', 'o': '#a9763e', 'y': '#ffe08a', 'w': '#fff6d0', 'r': '#e07a2c', 'R': '#8a3416', 'k': '#2a1a12', 'f': '#ffb13d'}
+C = {'g': '#4fb35a', 'G': '#8fdc6a', 'd': '#2f7a3c', 'D': '#1c4a26', 'b': '#6b4526', 'B': '#4a2e18', 'o': '#a9763e', 'y': '#ffe08a', 'w': '#fff6d0', 'r': '#e07a2c', 'R': '#8a3416', 'k': '#2a1a12', 'K': '#1a1210', 'f': '#ffb13d'}
 def rgb(h): return tuple(int(h[i:i+2], 16) for i in (1, 3, 5)) + (255,)
 def paint(path, rows):
     im = Image.new('RGBA', (16, 16))
@@ -74,19 +76,15 @@ def paint(path, rows):
 I, K = 'assets/rasy/textures/item/', 'assets/rasy/textures/block/'
 paint(I + 'forest_seed.png', ['................', '.........GG.....', '.......GGgG.....', '......Ggggd.....', '......gdd.......', '.......d........', '.....kkdkk......', '....kobdobk.....',
     '...koyoooobk....', '...koyoooobk....', '...kooooobbk....', '...kooooobbk....', '....kooobbk.....', '.....kobbk......', '......kkk.......', '................'])
-paint(K + 'sprout_0.png', ['.' * 16] * 10 + ['.....GG..GG.....', '.....gGd.gg.....', '......gddg......', '.......dd.......', '.......dd.......', '.......dD.......'])
-paint(K + 'sprout_1.png', ['.' * 16] * 6 + ['.......GG.......', '......GgGg......', '...GG.ggdg......', '...gGG.dd..GG...', '....ggddd.GGg...', '......dddggg....', '.......ddd......', '.......bD.......', '.......bD.......', '.......bB.......'])
-paint(K + 'sprout_2.png', ['.' * 16] * 2 + ['......GGG.......', '.....GggGG......', '..GG.gggdgG.....', '.GggG.gddg.GG...', '.gggdG.dd.GggG..', '..gddgddgGgggd..', '....ddgdddggd...', '..GG..bddd......', '.GggGdbD...GG...', '..gdddbDddGgg...', '......bB..gg....', '......bB........', '......bB........', '.....bbBB.......'])
-paint(K + 'sprout_3.png', ['.....yGGG.......', '...GGgggGGG.....', '..GgggdgggGGG...', '.GgygggddgggGg..', '.ggggdgggdgygg..', 'GgdggGGgggddggG.', 'gggddggygGgggdg.', '.gdDgdddggGgyg..', '..ddgyggdddggd..', '...dDdbdDgddd...', '.....DbbDd......', '......bbB.......', '......bbB.......', '......boB.......', '.....bbbB.......', '....bbbBBB......'])
-seed = 7
-leaf = []
-for y in range(16):
-    row = ''
-    for x in range(16):
-        seed = seed * 1103515245 + 12345 & 0x7fffffff
-        row += 'RrRkRfr.Rkrr'[(seed >> 16) % 12]
-    leaf.append(row)
-paint(K + 'scorched_leaves.png', leaf)
+for n, chars in zip(LEAVES, ('BdBRkrd.BRDr', 'RrRkRfr.Rkrr', 'kKkkK.kKkRk.')):
+    seed, leaf = 7, []
+    for y in range(16):
+        row = ''
+        for x in range(16):
+            seed = seed * 1103515245 + 12345 & 0x7fffffff
+            row += chars[(seed >> 16) % 12]
+        leaf.append(row)
+    paint(K + n + '.png', leaf)
 # літопис лісу: та сама книга, що й в Упиря, лише зелена, з листком замість краплі крові
 im = Image.open(RES + I + 'blood_chronicle.png').convert('RGBA')
 for x in range(im.width):

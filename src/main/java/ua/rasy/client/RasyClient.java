@@ -12,6 +12,7 @@ import ua.rasy.Rasy;
 public final class RasyClient {
     public RasyClient(ModContainer container) {
         container.registerConfig(ModConfig.Type.CLIENT, OverlayConfig.SPEC);
+        container.registerConfig(ModConfig.Type.CLIENT, ua.rasy.client.scene.LookConfig.SPEC, "rasy-look-client.toml");
         container.registerExtensionPoint(IConfigScreenFactory.class, (mod, parent) -> new OverlayScreen(parent));
     }
 }

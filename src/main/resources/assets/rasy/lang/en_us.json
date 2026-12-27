@@ -925,6 +925,7 @@
   "rasy.wheel.on": "Iron's Spells wheel",
   "rasy.wheel.keys": "Wheel: %s, cast: %s. Race keys are off.",
   "rasy.wheel.old": "Race keys, as before. The wheel holds only the book.",
+  "rasy.hint.heart.won": "The tree is growing new leaves.",
   "rasy.guide.buy": "Show the way",
   "rasy.guide.other": "Show another place",
   "rasy.guide.on": "Line: %s",

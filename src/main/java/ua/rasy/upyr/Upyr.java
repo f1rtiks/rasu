@@ -213,6 +213,8 @@ public final class Upyr extends Kin {
         if (batSwitch == null) batSwitch = NeoOriginsAPI.parseAction(com.google.gson.JsonParser.parseString(
                 "{\"type\":\"neoorigins:toggle\",\"power\":\"rasy:upyr/bat_on\"}").getAsJsonObject(), "rasy:bat");
         batSwitch.accept(p);
+        Look.show(p, Look.on(Look.BATS, p));
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BAT_TAKEOFF, SoundSource.PLAYERS, .7f, 1.2f);
     }
 
     /** Політ коштує одиницю голоду за 3 секунди, з прокачуванням — за 4 або 6. */

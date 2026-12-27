@@ -451,6 +451,15 @@
 - `Site.scan`: споруди Сутінкового лісу шукаємо самі, бо `findNearestMapStructure` з `skipKnown` там спиняє сервер більш ніж на хвилину.
 - Тести: `GuideTest` (`RASY_ONLY=guide`; зі справжніми модами в `run-server/mods`: `RASY_ONLY=guide gradle -Preal runServer`, перевіряє споруди всіх босів). Знімки: `gradle runClient -Pguide`, довгі підказки й біг `-Pguide=2`.
 
+## 0.11.0: вигляд квестів Упиря, Мавки, Мольфара
+- Без GeckoLib: моделі це коробки з текстурами ванільних блоків, які малює `client/scene/Pix` (одиниця 1/16 блока). `Upyr`, `Mavka`, `Molfar` там само тримають сцени, `Poses` пози гравця, `Edge` край екрана, спалах, тряску й тишу, `LookConfig` перемикачі (`rasy-look-client.toml`).
+- Сервер надсилає лише `Look` (вид, місце або істота, до трьох чисел) пакетом `RasyNet.Scene`. Речі (вид < 40) квест повторює раз на секунду, клієнт ховає річ після 70 тактів тиші; події (вид ≥ 40) разові. Увесь рух рахує клієнт. Іскри до 48 блоків, усе решта до 96.
+- `MarkBlock` це невидима основа, яку можна клацати; саму річ малює сцена.
+- `Site.near` спершу шукає місце, якого не бачить жоден гравець (`Site.seen`).
+- Макет із рухами: `/mnt/project-files/mekhaniky-vyhliad/`. Решта чотири готові раси поки зі старим виглядом: чекають слова власника.
+- Знімки: `gradle runClient -Plook=upyr|mavka|molfar`, з'являються в `run/screenshots/look_*.png`.
+- Не перевірено: кілька гравців, звуки на слух, шейдери Iris, квести руками.
+
 ## Моди на оптимізацію (перевірено 2026-12-27 з модом 0.7.0 і NeoOrigins 3.0.2)
 - Сервер і гравці: Lithium, FerriteCore, ModernFix, Noisium (Forked), Clumps, Chunky, spark. Їх ставить і `ci/smoke.py`, тож кожна нова версія мода запускається разом із ними.
 - Лише гравці: Sodium 0.8.15, Sodium Extra, Reese's Sodium Options, ImmediatelyFast, Entity Culling, More Culling (з Cloth Config), BadOptimizations, Dynamic FPS.

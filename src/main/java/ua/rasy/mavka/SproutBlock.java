@@ -15,5 +15,7 @@ public class SproutBlock extends Block {
     public SproutBlock(Properties p) { super(p); }
 
     @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(AGE); }
+    /** Живий паросток малює клієнт. */
+    @Override protected RenderShape getRenderShape(BlockState s) { return RenderShape.INVISIBLE; }
     @Override protected VoxelShape getShape(BlockState s, BlockGetter g, BlockPos at, CollisionContext c) { return SHAPE[s.getValue(AGE)]; }
 }
