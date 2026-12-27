@@ -1,0 +1,21 @@
+{
+  "name": "origin.rasy.hryfon_5.name",
+  "description": "origin.rasy.hryfon_5.description",
+  "icon": "rasy:chronicle_hryfon",
+  "impact": "high",
+  "order": 3,
+  "powers": [
+    "rasy:hryfon/plume",
+    "rasy:hryfon/flap",
+    "rasy:hryfon/wings",
+    "rasy:hryfon/dive",
+    "rasy:hryfon/tail",
+    "rasy:hryfon/hunter",
+    "rasy:hryfon/flight",
+    "rasy:hryfon/scream",
+    "rasy:hryfon/crash",
+    "rasy:hryfon/bones",
+    "rasy:hryfon/low"
+  ],
+  "unchoosable": true
+}

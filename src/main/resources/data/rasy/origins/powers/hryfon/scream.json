@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:goat_horn",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "scream"
+  },
+  "name": "power.rasy.hryfon.scream.name",
+  "description": "power.rasy.hryfon.scream.description"
+}

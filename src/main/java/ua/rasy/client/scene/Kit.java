@@ -187,5 +187,25 @@ final class Kit {
         return h > .14 ? lit(s) : m(s);
     }
 
+    /** Ламана блискавка від точки до точки; розгалуження тонші. */
+    static void bolt(Pix x, String c, Vec3 a, Vec3 b, double w, int seed, double k) {
+        if (k < .03) return;
+        int n = 9;
+        double len = Math.min(26, b.subtract(a).length() * .055);
+        Vec3 was = a;
+        for (int i = 1; i <= n; i++) {
+            Vec3 to = a.lerp(b, i / (double) n);
+            if (i < n) to = to.add((rnd(i + seed, 1) - .5) * 2 * len, (rnd(i + seed, 2) - .5) * len, (rnd(i + seed, 3) - .5) * 2 * len);
+            x.line(lit("#ffffff").fade(k), was, to, w); x.line(lit(c).fade(k * .45), was, to, w * 2.6);
+            if (i % 3 == 2) x.line(lit(c).fade(k * .8), to, to.add((rnd(i + seed, 4) - .5) * 6 * len, Math.signum(b.y - a.y) * 4 * len, (rnd(i + seed, 5) - .5) * 6 * len), w * .5);
+            was = to;
+        }
+        x.glow(c, b.x, b.y, b.z, 60 + w * 14, k);
+    }
+    /** Чи це річ самого гравця, коли він дивиться власними очима. */
+    static boolean eyes(Prop p) { return p.mine() && Minecraft.getInstance().options.getCameraType().isFirstPerson(); }
+    /** Точка at речі в пікселях відносно істоти, на якій вона тримається. */
+    static Vec3 rel(Prop p, float pt) { return p.now.at().subtract(p.at(pt)).scale(16); }
+
     private Kit() {}
 }

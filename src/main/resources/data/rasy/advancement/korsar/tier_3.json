@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_korsar"
+    },
+    "title": {
+      "translate": "advancement.rasy.korsar_3.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.korsar_3.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:korsar/tier_2"
+}

@@ -1,0 +1,13 @@
+{
+  "name": "origin.rasy.levitan_2.name",
+  "description": "origin.rasy.levitan_2.description",
+  "icon": "rasy:chronicle_levitan",
+  "impact": "low",
+  "order": 5,
+  "powers": [
+    "rasy:levitan/step",
+    "rasy:levitan/light",
+    "rasy:levitan/adrift"
+  ],
+  "unchoosable": true
+}

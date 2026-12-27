@@ -49,6 +49,9 @@ public final class Guide {
         home("cataclysm:the_prowler", Level.OVERWORLD, "cataclysm:ancient_factory");
         home("cataclysm:the_harbinger", Level.OVERWORLD, "cataclysm:ancient_factory");
         home("cataclysm:netherite_monstrosity", Level.NETHER, "cataclysm:soul_black_smith");
+        home("cataclysm:scylla", Level.OVERWORLD, "cataclysm:acropolis");
+        home("cataclysm:ender_guardian", Level.END, "cataclysm:ruined_citadel");
+        home("twilightforest:ur_ghast", TWILIGHT, "twilightforest:dark_tower");
         home("minecraft:warden", Level.OVERWORLD, "minecraft:ancient_city");
         home("minecraft:elder_guardian", Level.OVERWORLD, "minecraft:monument");
         home("minecraft:evoker", Level.OVERWORLD, "minecraft:mansion");

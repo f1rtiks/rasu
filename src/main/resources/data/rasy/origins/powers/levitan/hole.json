@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:black_dye",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:black_hole"
+  },
+  "name": "power.rasy.levitan.hole.name",
+  "description": "power.rasy.levitan.hole.description"
+}

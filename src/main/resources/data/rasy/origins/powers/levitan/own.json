@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:ender_pearl",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "own"
+  },
+  "name": "power.rasy.levitan.own.name",
+  "description": "power.rasy.levitan.own.description"
+}

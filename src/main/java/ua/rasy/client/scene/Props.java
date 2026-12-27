@@ -67,13 +67,15 @@ public final class Props {
             if (l.cue()) { Prop p = new Prop(l); CUES.add(p); Upyr.cue(p); Mavka.cue(p); Molfar.cue(p); for (Act a : Act.ALL) a.cue(p); if (l.kind() == SHAKE) Edge.shake(l.a()); continue; }
             Prop p = ALL.get(l.key());
             if (p == null) ALL.put(l.key(), p = new Prop(l));
-            if ((l.kind() == DANCE || l.kind() == PRESS || l.kind() == HEARTH || l.kind() == ANVIL) && Math.abs(p.age - l.age()) > 2) p.age = l.age();      // такт рахує сервер
+            if ((l.kind() == DANCE || l.kind() == PRESS || l.kind() == HEARTH || l.kind() == ANVIL || l.kind() == FEATHER || l.kind() == LOAD) && Math.abs(p.age - l.age()) > 2) p.age = l.age();      // такт рахує сервер
             p.now = l;
             p.heard = clock;
             p.gone = -1;
         }
     }
 
+    /** Речі цього виду поряд зникають одразу, не чекаючи, доки сервер про них забуде. */
+    static void drop(int kind, Vec3 at, double d) { for (Prop p : ALL.values()) if (p.now.kind() == kind && p.gone < 0 && p.now.at().distanceTo(at) < d) p.gone = 0; }
     /** Річ цього виду на істоті. */
     static Prop on(int kind, Entity e) {
         for (Prop p : ALL.values()) if (p.now.kind() == kind && p.now.entity() == e.getId()) return p;
@@ -132,7 +134,7 @@ public final class Props {
     private static void one(Minecraft mc, Prop p, float pt, Vec3 cam, PoseStack ps, MultiBufferSource buf) {
         Vec3 at = p.at(pt);
         double d = at.distanceTo(cam);
-        if (d > RANGE && p.now.kind() != SONG) return;
+        if (d > (p.now.kind() >= HOOP && p.now.kind() <= THERMAL ? 220 : RANGE) && p.now.kind() != SONG) return;
         ps.pushPose();
         ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
         ps.scale(1 / 16f, 1 / 16f, 1 / 16f);

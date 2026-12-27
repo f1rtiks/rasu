@@ -71,7 +71,7 @@ public class FolkTest {
       case "Shells"->{ for(int i=0;i<400;i++) ticks(p); click(p,BlockPos.of(c.getLong("p"+c.getInt("ball")))); return; }
       case "Climb"->{ if(!l.dimension().equals(Trials.MOUNTAIN)) throw new GameTestAssertException("не на горі: "+l.dimension()); if(c.getInt("best")==0) told(p); p.setItemInHand(InteractionHand.MAIN_HAND,r.relic("stone")); p.setPos(p.getX(),p.getY()+20,p.getZ()); p.setOnGround(true); sec(p,1); return; }
     }
-    if(Craft.turn(p,r,s,n)) return;
+    if(Craft.turn(p,r,s,n)||Sky.turn(p,r,s,n)) return;
     if(s instanceof Slay){ for(String b:kin(p).bosses()) if(act(p)&&Trail.of(p)!=null&&Trail.of(p).stage()==s&&((List<?>)call(s,"bosses")).contains(b)&&!r.s().getList("kills",8).contains(net.minecraft.nbt.StringTag.valueOf(b))) { @SuppressWarnings("unchecked") var t=(EntityType<? extends LivingEntity>)BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(b)); slay(p,mob(l,t,p,4,0)); } return; }
     if(s instanceof Duel){ if(l.dimension().equals(Trials.MOUNTAIN)){ var w=EntityType.HUSK.create(l); w.setUUID(c.getUUID("foe")); slay(p,w); return; } sec(p,1); if(r.entity("foe") instanceof Mob m){ clear(p,o->o!=m); slay(p,m); } return; }
     if(s instanceof Reach){ c.putLong("to",p.blockPosition().asLong()); sec(p,1); return; }

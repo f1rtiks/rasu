@@ -248,7 +248,10 @@ public final class Run {
         return along > 0 && along < range && to.subtract(p.getLookAngle().scale(along)).length() < slack;
     }
 
-    static double far(ServerPlayer p, BlockPos at) { Vec3 v = Site.pos(p); return Math.hypot(at.getX() + .5 - v.x, at.getZ() + .5 - v.z); }
+    /** Скільки тактів минуло від запам'ятаного p.tickCount; після входу в гру лік починається знову, тоді «давно». */
+    public static int since(ServerPlayer p, CompoundTag c, String k) { int d = p.tickCount - c.getInt(k); return !c.contains(k) || d < 0 ? 1000000 : d; }
+
+    public static double far(ServerPlayer p, BlockPos at) { Vec3 v = Site.pos(p); return Math.hypot(at.getX() + .5 - v.x, at.getZ() + .5 - v.z); }
 
     static int whole(double v) { return Mth.floor(v); }
 

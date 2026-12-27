@@ -51,7 +51,7 @@ public final class Rasy {
             () -> new SeedItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     /** Книги рас, описаних списком ({@link ua.rasy.folk.Folk}): назва раси → книга. */
     public static final Map<String, DeferredItem<Item>> BOOKS = register("chronicle_", () -> new ChronicleItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)),
-            "molfar", "vovkulaka", "chuhaister", "moroznyk", "chort", "avtomat", "hremlin", "domovyk", "koval", "parovyk");
+            "molfar", "vovkulaka", "chuhaister", "moroznyk", "chort", "avtomat", "hremlin", "domovyk", "koval", "parovyk", "korsar", "hryfon", "hromovyk", "levitan");
     /** Речі, які треба донести у квестах цих рас. */
     public static final Map<String, DeferredItem<Item>> RELICS = register("relic_", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()),
             "bell", "ice", "crown", "stone", "loot");

@@ -115,6 +115,8 @@ public abstract class Folk extends Kin {
     public boolean allowed(ServerPlayer p, Skill s) { return true; }
     /** Смертельний удар; true — вижив. */
     public boolean survive(ServerPlayer p, int tier, LivingDeathEvent e) { return false; }
+    /** Гравця відкидає удар. */
+    public void knocked(ServerPlayer p, int tier, LivingKnockBackEvent e) {}
     public void ate(ServerPlayer p, int tier, net.minecraft.world.item.ItemStack s) {}
     /** ПКМ предметом у повітрі чи по блоку; true — подію з'їдено. */
     public boolean item(ServerPlayer p, int tier, net.minecraft.world.item.ItemStack s) { return false; }

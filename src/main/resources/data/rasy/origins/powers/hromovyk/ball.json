@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:end_crystal",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:ball_lightning"
+  },
+  "name": "power.rasy.hromovyk.ball.name",
+  "description": "power.rasy.hromovyk.ball.description"
+}

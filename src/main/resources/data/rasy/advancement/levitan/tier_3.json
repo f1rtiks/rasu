@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_levitan"
+    },
+    "title": {
+      "translate": "advancement.rasy.levitan_3.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.levitan_3.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:levitan/tier_2"
+}

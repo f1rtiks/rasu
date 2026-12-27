@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_levitan"
+    },
+    "title": {
+      "translate": "advancement.rasy.levitan_1.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.levitan_1.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "background": "minecraft:textures/block/stone.png"
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

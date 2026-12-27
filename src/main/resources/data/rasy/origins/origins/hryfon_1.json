@@ -1,0 +1,13 @@
+{
+  "name": "origin.rasy.hryfon_1.name",
+  "description": "origin.rasy.hryfon_1.description",
+  "icon": "rasy:chronicle_hryfon",
+  "impact": "low",
+  "order": 3,
+  "powers": [
+    "rasy:hryfon/plume",
+    "rasy:hryfon/flap",
+    "rasy:hryfon/bones",
+    "rasy:hryfon/low"
+  ]
+}

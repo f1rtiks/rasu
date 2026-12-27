@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:bell",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "aboard"
+  },
+  "name": "power.rasy.korsar.aboard.name",
+  "description": "power.rasy.korsar.aboard.description"
+}

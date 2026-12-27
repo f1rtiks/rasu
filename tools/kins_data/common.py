@@ -28,6 +28,13 @@ TEXT.update({
     'redo.cold': 'Згасло, розпалюємо знову', 'redo.spotted': 'Тривога! Фабрика прокинулася, спочатку', 'redo.late': 'Запізнився, повертаємо на початок', 'redo.too_early': 'Зарано, повертаємо на початок', 'redo.wounded': 'Пораненим зле, їдемо знову',
     'place.ancient_factory': 'давня фабрика', 'place.soul_black_smith': 'кузня душ', 'home.the_prowler': 'давня фабрика під землею', 'home.the_harbinger': 'давня фабрика під землею', 'home.netherite_monstrosity': 'кузня душ у Незері',
 })
+TEXT.update({
+    'side.south': 'на південь', 'side.southwest': 'на південний захід', 'side.west': 'на захід', 'side.northwest': 'на північний захід', 'side.north': 'на північ', 'side.northeast': 'на північний схід', 'side.east': 'на схід', 'side.southeast': 'на південний схід',
+    'rule.no_elytra': 'Зніми елітри', 'redo.rule.no_elytra': 'Елітри зніми, спочатку', 'rule.no_bow': 'Без лука: снаряди не шкодять', 'rule.shield': 'Спершу вибий пластини блискавкою',
+    'fail.k.wrecked': 'Корабель розбито', 'redo.wrecked': 'Корабель розбито, ось новий', 'redo.rings': 'Забагато повз, спочатку', 'fail.k.grounded': 'Задовго на землі', 'redo.egg': 'Яйце розбилося. Ось іще одне, обережніше',
+    'redo.placed': 'Без блоків! Спочатку', 'redo.tipped': 'Плита перекинулася, спочатку', 'redo.off_plate': 'Плита лишилася вгорі, спочатку',
+    'place.acropolis': 'Акрополь', 'place.ruined_citadel': 'зруйнована цитадель', 'place.dark_tower': 'темна вежа', 'home.scylla': 'Акрополь посеред океану', 'home.ender_guardian': 'зруйнована цитадель в Енді', 'home.ur_ghast': 'темна вежа в Сутінковому лісі',
+})
 RELICS = {  # назва, модель, предмет
     'bell': ('Викрадений дзвін', 'minecraft:item/bell'), 'ice': ('Замерзле серце', 'minecraft:block/blue_ice'), 'crown': ('Корона бастіону', 'minecraft:item/golden_helmet'), 'stone': ('Камінь сестри', 'minecraft:block/mossy_cobblestone'),
     'loot': ('Згорток із давнього міста', 'minecraft:item/bundle'),

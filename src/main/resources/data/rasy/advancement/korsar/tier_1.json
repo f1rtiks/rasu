@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_korsar"
+    },
+    "title": {
+      "translate": "advancement.rasy.korsar_1.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.korsar_1.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false,
+    "background": "minecraft:textures/block/stone.png"
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

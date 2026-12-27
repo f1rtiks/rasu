@@ -51,6 +51,18 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public static final int CLANG = 1000, PULL = 1001, SMOKE = 1002, CAW = 1003, MERCY = 1004, ASH = 1005, SNAP = 1006, MORPH = 1007, STOMPED = 1010, DONG = 1011, BEAT = 1012, ROCK = 1013,
             FREEZE = 1020, SHATTER = 1021, TRADE = 1030, HORNS = 1031, SWAP = 1032, OPEN = 1033, ALARM = 1034, BRAND = 1035, SIGN = 1036;
 
+    /** Небо. SHIP a цілий, b швидкість, n див. Sail.style. YARD a скільки зібрано. PUFF — хмарка. PIER. HOOP n 0 наступне, 1 далі, 2 пройдене, 3 повз, вище біта 4 вид: 0 вітрило, 1 вітер. CHART n клапоть. PIRATE a ціла. CAPTAIN. TREASURE — скарб острова. BURNT — розбитий корабель. */
+    public static final int SHIP = 200, YARD = 201, PUFF = 202, PIER = 203, HOOP = 204, CHART = 205, PIRATE = 206, CAPTAIN = 207, TREASURE = 208;
+    /** Грифон. FEATHER n яка. THERMAL n висота стовпа. NEST n 1 порожнє, 2 з пташеням. EGG a тріщини, b переляк. CHICK — пташеня на плечі. WINDY — дух вітру. ALOFT a скільки ще можна стояти. */
+    public static final int FEATHER = 210, THERMAL = 211, NEST = 212, EGG = 213, CHICK = 214, WINDY = 215, ALOFT = 216;
+    /** Громовик. SPARKS n ударів. MARKED — той, що світиться. AIM a скільки до удару, n 1 золоте. PYLON n номер, від'ємний — уже віддано. CHARGE a заряд. GIANT a здоров'я. HEXES n пластин. */
+    public static final int SPARKS = 220, MARKED = 221, AIM = 222, PYLON = 223, CHARGE = 224, GIANT = 225, HEXES = 226;
+    /** Левітан. SCALE n вантажі по два біти, a вага. LEVEL — світна площина. BURDEN n що в руках. PULL n куди тягне, a скільки лишилось. TILT a і b нахил. LOAD a висота, b вага. LOCK n три кільця. ISLE a піднявся, b цілий. */
+    public static final int SCALE = 230, LEVEL = 231, BURDEN = 232, PULLED = 233, TILT = 234, LOAD = 235, LOCK = 236, ISLE = 237;
+    /** Разові рас неба. Постріли: at — куди влучить, n — за скільки тактів. */
+    public static final int SPLINTER = 1060, CANNON = 1061, MAST = 1062, BURST = 1063, PIECE = 1064, WRECK = 1065, HOOKED = 1066, SLAPPED = 1067, HATCH = 1070, CRACKED = 1071, FLAP = 1072, DIVED = 1073, SHRIEK = 1074, ZAP = 1080, RISEN = 1081, PLATED = 1082,
+            FLIP = 1090, CHIME = 1091, FREED = 1092, SHOVE = 1093;
+
     private static final double RANGE = 96;
 
     public static Look at(int kind, Vec3 at) { return new Look(kind, -1, at, 0, 0, 0, 0, 0); }
@@ -64,7 +76,7 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public Look age(int t) { return new Look(kind, entity, at, yaw, a, b, n, t); }
 
     /** Та сама річ щосекунди має той самий ключ. */
-    public long key() { return kind * 1_000_003L ^ (kind == BANDITS ? 3 : entity >= 0 ? entity * 31L + 7 : BlockPos.containing(at).asLong()); }
+    public long key() { return kind * 1_000_003L ^ (kind == LOAD ? (n & 0xfffff) * 131L + 11 : kind == BANDITS || kind == WINDY ? 3 : entity >= 0 ? entity * 31L + 7 : BlockPos.containing(at).asLong()); }
     public boolean cue() { return kind >= 1000 || kind >= SEAL && kind < 100; }
 
     /** Показує всім поруч; сам гравець бачить завжди. */
