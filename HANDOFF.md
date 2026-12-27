@@ -415,3 +415,10 @@
 - Щоб додати расу: клас від `Kin` (зразок `mavka/Mavka.java`), рядок у `Kins.ALL`, книга й предмети в `Rasy`, рядок у `client/Overlay.ACTIVE`; у `races.json` номери й порядок `nodes` як у навичок, `lv`, `labels`, кроки квестів; origins `rasy:<раса>_1..5`, powers, advancement `<раса>/tier_1..5`, `origin_layers/origin.json`; тексти `rasy.<раса>.*`. Усі ресурси Мавки, крім текстів lang, робить `tools/mavka.py`.
 - Тести: `gradle runGameTestServer` (Упир і Мавка на підставці Iron's Spells); `RASY_ONLY=mavka` лише Мавка; `RASY_ONLY=real gradle -Preal runGameTestServer` зі справжніми модами в `run/mods`; `RASY_ONLY=real gradle -Preal runServer` шукає біоми Terralith (моди в `run-server/mods`); знімки: `gradle runClient -Pmavka` або `-Pmavka=siege`.
 - Не перевірено: Twilight Forest (Нага, Ліч, портал, олень), гра кількох людей, квести руками від початку до кінця, складність облоги.
+
+## 0.7.0: чужі закляття в оверлеї навичок
+- Макет: дошка 2.10. Розкладки в `gfx/Hud.java` (гілки `m > 0`), спільні обчислення рядів, сіток і щільного складання монет у `gfx/Rows.java`. Без чужих заклять оверлеї малюються точнісінько як у 0.6.0.
+- `client/Overlay.spells` раз на такт читає `ClientMagicData.getSpellSelectionManager()`: книга, спорядження, зброя. Сувій у руці сюди не входить, бо його немає і в панелі Iron's Spells. Понад 16 заклять показуємо вікно, у якому є вибране.
+- Значки читаються з ресурсів установленого Iron's Spells під час гри. У мод їх не класти: права на них застережено.
+- Перемикач `overlay.spells` (типово ввімкнено); разом із ним ховається шар `irons_spellbooks:spell_bar`.
+- Знімки: `gradle runClient -Phud`, зі справжнім Iron's Spells `-Phud -Preal`.

@@ -16,7 +16,7 @@ import static ua.rasy.client.CanvasScreen.*;
 /** Меню оверлеїв навичок, квесту й часу дії закляття: варіант, місце, розмір. Сам оверлей видно на своєму місці, і його можна тягнути мишкою. */
 final class OverlayScreen extends Screen {
     /** Розміри віконця в одиницях сітки 1600×900; у вкладці закляття воно вужче, щоб не закривати приціл. */
-    private static final int LX = 24, TAB = 66, TOP = 126, LW = 360, ROW = 42, RX = 408, RW = 368, MH = 207, SY = 384, BY = 494, BH = 48;
+    private static final int LX = 24, TAB = 66, TOP = 126, LW = 360, ROW = 42, RX = 408, RW = 368, MH = 207, SY = 384, BY = 494, BH = 48, OY = 474;
     private static final int SKILLS = 0, QUEST = 1, CAST = 2;
     private static final int GOLD = 0xFFFFE08A, TEXT = 0xFFF2F2F2, DIM = 0xFFB4ADB8;
     private static final int COLOR = Races.ALL[0].color;
@@ -49,11 +49,11 @@ final class OverlayScreen extends Screen {
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { if (minecraft.level == null) super.renderBackground(g, mx, my, pt); }
 
     private static int pw() { return tab == CAST ? 560 : 800; }
-    private static int ph() { return tab == CAST ? 444 : 570; }
+    private static int ph() { return tab == CAST ? 444 : tab == SKILLS ? 608 : 570; }
     private static int sizeX() { return tab == CAST ? LX : RX; }
     private static int sizeW() { return tab == CAST ? 512 : RW; }
     private static int sizeY() { return tab == CAST ? 258 : SY; }
-    private static int doneY() { return tab == CAST ? 372 : BY; }
+    private static int doneY() { return tab == CAST ? 372 : tab == SKILLS ? 532 : BY; }
     private static Overlay.Spot spot(int tab) { return tab == SKILLS ? Overlay.spot() : tab == QUEST ? QuestOverlay.spot() : CastOverlay.spot(); }
     private static boolean show() { return SHOW.get(tab).get(); }
     private static Place place() { return tab == SKILLS ? OverlayConfig.place(OverlayConfig.VARIANT.get()) : OverlayConfig.QUEST_PLACE.get(); }
@@ -116,6 +116,10 @@ final class OverlayScreen extends Screen {
         button(g, sx, sy + 32, 60, 44, "–", false, size > OverlayConfig.MIN, true, mx, my);
         button(g, sx + 68, sy + 32, sw - 136, 44, size + "%", false, true, true, mx, my);
         button(g, sx + sw - 60, sy + 32, 60, 44, "+", false, size < OverlayConfig.MAX, true, mx, my);
+        if (tab == SKILLS) {
+            boolean own = OverlayConfig.SPELLS.get();
+            button(g, sx, OY, sw, 44, Rasy.t(own ? "overlay.spells.on" : "overlay.spells.off").getString(), own, true, true, mx, my);
+        }
         button(g, sx, by, half, BH, Rasy.t(show ? "overlay.on" : "overlay.off").getString(), show, true, true, mx, my);
         button(g, sx + half + 8, by, half, BH, Rasy.t("overlay.done").getString(), false, true, true, mx, my);
     }
@@ -172,6 +176,7 @@ final class OverlayScreen extends Screen {
         if (in(x, y, sx, sy + 32, 60, 44)) resize(size - OverlayConfig.STEP);
         if (in(x, y, sx + 68, sy + 32, sw - 136, 44)) resize(100);
         if (in(x, y, sx + sw - 60, sy + 32, 60, 44)) resize(size + OverlayConfig.STEP);
+        if (tab == SKILLS && in(x, y, sx, OY, sw, 44)) { OverlayConfig.SPELLS.set(!OverlayConfig.SPELLS.get()); click(); }
         if (in(x, y, sx, by, half, BH)) { SHOW.get(tab).set(!show()); click(); }
         if (in(x, y, sx + half + 8, by, half, BH)) { click(); onClose(); }
         return true;
