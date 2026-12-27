@@ -132,6 +132,47 @@ final class Pix {
         quad(buf.getBuffer(RenderType.entityCutoutNoCull(ATLAS)), x, y, z, size / 2, m.r, m.g, m.b, s.getU(.3f), s.getV(.3f), s.getU(.4f), s.getV(.4f));
     }
 
+    /** Іскра в просторі іншої матриці: жаринки над купкою. */
+    void ember(Matrix4f root, String c, double x, double y, double z, double size) {
+        ps.pushPose(); ps.last().pose().set(root); Melt was = melt; melt = null; spark(c, x, y, z, size); melt = was; ps.popPose();
+    }
+
+    // ── намальовані моделі ─────────────────────────────────────────────────
+
+    /** Коробка з власною розгорткою (tools/rig.py): по чотири числа на бік, null — боку немає. skin — шар, bright — світиться сам. */
+    void unwrap(RenderType skin, boolean bright, float[][] uv, double x, double y, double z, double w, double h, double d) {
+        if (melt == null) { sides(skin, bright, uv, x, y, z, w, h, d, null, null, 0); return; }
+        if (bright) { if (melt.q() < .3) sides(skin, true, uv, x, y, z, w, h, d, null, null, 0); return; }
+        melt.split(this, x, y, z, w, h, d, (cx, cy, cz, pw, ph, pd, a, b, grey) -> sides(skin, false, uv, cx, cy, cz, pw, ph, pd, a, b, grey));
+    }
+
+    private void sides(RenderType skin, boolean bright, float[][] uv, double x, double y, double z, double w, double h, double d, float[] a, float[] b, double grey) {
+        VertexConsumer v = buf.getBuffer(skin);
+        float x0 = (float) (x - w / 2), x1 = (float) (x + w / 2), y0 = (float) y, y1 = (float) (y + h), z0 = (float) (z - d / 2), z1 = (float) (z + d / 2);
+        int g = Melt.mix(255, 120, grey);
+        side(v, bright, g, uv[0], a, b, 0, false, 1, true, 0, 0, 1, x0, y1, z1, x1, y1, z1, x1, y0, z1, x0, y0, z1);
+        side(v, bright, g, uv[1], a, b, 2, true, 1, true, 1, 0, 0, x1, y1, z1, x1, y1, z0, x1, y0, z0, x1, y0, z1);
+        side(v, bright, g, uv[2], a, b, 0, true, 1, true, 0, 0, -1, x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0);
+        side(v, bright, g, uv[3], a, b, 2, false, 1, true, -1, 0, 0, x0, y1, z0, x0, y1, z1, x0, y0, z1, x0, y0, z0);
+        side(v, bright, g, uv[4], a, b, 0, false, 2, false, 0, 1, 0, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1);
+        side(v, bright, g, uv[5], a, b, 0, false, 2, true, 0, -1, 0, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0);
+    }
+
+    /** Один бік. a, b — частка коробки, коли малюємо шматок; ax, ay — які осі йдуть уздовж u і v, flip — чи навпаки. П'яте число розгортки: повернута на чверть. */
+    private void side(VertexConsumer v, boolean bright, int g, float[] uv, float[] a, float[] b, int ax, boolean fx, int ay, boolean fy, float nx, float ny, float nz, float... p) {
+        if (uv == null) return;
+        float u0 = 0, u1 = 1, v0 = 0, v1 = 1;
+        if (a != null) { u0 = fx ? 1 - b[ax] : a[ax]; u1 = fx ? 1 - a[ax] : b[ax]; v0 = fy ? 1 - b[ay] : a[ay]; v1 = fy ? 1 - a[ay] : b[ay]; }
+        boolean quarter = uv.length > 4;
+        PoseStack.Pose pose = ps.last();
+        for (int i = 0; i < 4; i++) {
+            float s = i == 1 || i == 2 ? u1 : u0, t = i < 2 ? v0 : v1;
+            if (quarter) { float k = s; s = t; t = k; }
+            v.addVertex(pose, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(g, g, g, 255).setUv(Mth.lerp(s, uv[0], uv[2]), Mth.lerp(t, uv[1], uv[3]))
+                    .setOverlay(hurt ? OverlayTexture.pack(0, true) : OverlayTexture.NO_OVERLAY).setLight(bright ? LightTexture.FULL_BRIGHT : light).setNormal(pose, nx, ny, nz);
+        }
+    }
+
     private void quad(VertexConsumer v, double x, double y, double z, double half, int r, int g, int b, float u0, float v0, float u1, float v1) {
         Matrix4f pose = ps.last().pose();
         Vector3f c = pose.transformPosition((float) x, (float) y, (float) z, new Vector3f()), k = pose.getScale(new Vector3f());

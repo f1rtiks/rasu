@@ -94,6 +94,21 @@ public class LookShots {
       add(1,()->{ clean.run(); srv(p->{ look(p,0,0,-5,0,1.4,0); p.serverLevel().setBlockAndUpdate(O,net.minecraft.world.level.block.Blocks.GOLD_BLOCK.defaultBlockState()); mob(p,EntityType.PIGLIN,"a",-3,1,180); mob(p,EntityType.PIGLIN_BRUTE,"b",3,1,180); mob(p,EntityType.PIGLIN,"c",5,1,180); }); }); add(4,()->hold(p->Look.show(p,Look.at(Look.CROWN,O.above()),Look.on(Look.GAZER,E.get("a")).n(0),Look.on(Look.GAZER,E.get("b")).n(1),Look.on(Look.GAZER,E.get("c")).n(2)))); pic(60,"d4_crown"); add(1,()->{ clean.run(); srv(p->{ look(p,0,0,0,-8,1.6,0); Look.show(p,Look.at(Look.ALARM,O)); }); cam(CameraType.THIRD_PERSON_FRONT); hold(p->Look.show(p,Look.on(Look.CROWNED,p).v(.7,0))); }); pic(24,"d4_run");
       add(1,()->{ clean.run(); srv(p->look(p,.5,0,-5,.5,1.8,0)); hold(p->Look.show(p,Look.at(Look.SLAB,O).yaw(0).n(2))); }); pic(70,"d5_slab"); add(1,()->{ hold=p->{}; srv(p->Look.show(p,Look.at(Look.SIGN,O).yaw(0).n(11))); }); pic(16,"d5_sign"); add(60,()->{ srv(p->look(p,0,0,0,-8,1.6,0)); cam(CameraType.THIRD_PERSON_FRONT); hold(p->Look.show(p,Look.on(Look.BRANDS,p).n(11))); }); pic(40,"d5_brands"); add(1,clean);
     }
+    // ── показ: намальовані моделі поруч із мобами гри ──
+    if(only.contains("rig")){
+      Object[][] who={{4,EntityType.ZOMBIE},{4,EntityType.SPIDER},{3,EntityType.VINDICATOR},{11,EntityType.VINDICATOR},{9,EntityType.CREEPER},{9,EntityType.ZOMBIE}};
+      java.util.function.BiConsumer<ServerPlayer,double[]> put=(p,v)->{ int i=(int)v[0]; @SuppressWarnings("unchecked") var ty=(EntityType<? extends Mob>)who[i][1]; Mob m=mob(p,ty,(v[4]>0?"r":"x")+i,v[1],v[2],(float)v[3]); m.setItemSlot(EquipmentSlot.HEAD,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_BUTTON)); };
+      Runnable dress=()->hold(p->{ for(int i=0;i<6;i++) if(E.containsKey("r"+i)) Look.show(p,Look.on(Look.GUISE,E.get("r"+i)).n((int)who[i][0])); });
+      add(40,()->{ srv(p->{ race(p,"molfar",1); time(p,3500); }); mc.options.hideGui=true; mc.options.fov().set(45); }); add(160,()->{});
+      add(1,()->srv(p->{ look(p,0,0,-9,0,1.35,0); for(int i=0;i<3;i++){ put.accept(p,new double[]{i,5.6-i*4,0,195,0}); put.accept(p,new double[]{i,3.8-i*4,0,170,1}); } })); add(4,dress); pic(60,"r_row1");
+      add(1,()->srv(p->{ wipe(p); for(int i=3;i<6;i++){ put.accept(p,new double[]{i,17.6-i*4,0,195,0}); put.accept(p,new double[]{i,15.8-i*4,0,170,1}); } })); add(4,dress); pic(60,"r_row2");
+      for(int i=0;i<6;i++){ int q=i; for(int z=0;z<2;z++){ int b=z; add(1,()->srv(p->{ wipe(p); look(p,0,0.3,q==1?-5.4:-4.6,0,q==0?1.2:q<2||q>3?.75:1.05,0); put.accept(p,new double[]{q,0,0,b==0?205:35,1}); })); add(4,dress); pic(45,"r_c"+i+z); } }
+      add(1,()->srv(p->{ wipe(p); look(p,0,.4,-9.5,0,1.1,0); for(int i=0;i<6;i++){ put.accept(p,new double[]{i,8-i%2*1.6+i/2*2.6,2.4-i%3*1.7,90,1}); Mob m=(Mob)E.get("r"+i); m.setNoAi(false); m.goalSelector.removeAllGoals(g->true); m.targetSelector.removeAllGoals(g->true); } }));
+      add(4,()->hold(p->{ for(int i=0;i<6;i++){ var e=E.get("r"+i); if(e==null) continue; Look.show(p,Look.on(Look.GUISE,e).n((int)who[i][0])); ((Mob)e).getNavigation().moveTo(O.getX()-14,O.getY(),e.getZ(),.75); } })); for(int i=0;i<150;i++){ int n=i; add(i==0?40:1,()->shot("look_rw"+(100+n))); }
+      add(1,()->srv(p->{ wipe(p); look(p,0,.4,-7,0,1.1,0); for(int i=0;i<6;i++) put.accept(p,new double[]{i,4.6-i*1.85,i==0||i==5?-.4:.4,180+(i-2.5)*9,1}); for(int i=2;i<4;i++) ((Mob)E.get("r"+i)).setAggressive(true); })); add(4,dress);
+      for(int i=0;i<40;i++){ int n=i; add(i==0?50:1,()->{ if(n%14==4) srv(p->{ for(int j=0;j<6;j++) ((Mob)E.get("r"+j)).swing(InteractionHand.MAIN_HAND); }); shot("look_rx"+(100+n)); }); }
+      add(1,()->{ hold=p->{}; srv(p->{ Look.show(p,Look.on(Look.GONE,p).v(1,0).n(4)); for(int i=0;i<6;i++) Quests.vanish(p,E.get("r"+i)); }); }); for(int i=0;i<48;i++){ int n=i; add(1,()->shot("look_ry"+(100+n))); } add(1,()->mc.options.fov().set(70));
+    }
     // ── показ: вбрання ворогів і розпад речей ──
     if(only.contains("guise")){
       Object[][] rows={{4,"ch",EntityType.ZOMBIE,EntityType.HUSK,EntityType.PILLAGER,EntityType.VINDICATOR,EntityType.SPIDER},{3,"vo",EntityType.WOLF,EntityType.STRAY,EntityType.PILLAGER,EntityType.VINDICATOR},{9,"do",EntityType.ZOMBIE,EntityType.PILLAGER,EntityType.CREEPER,EntityType.VINDICATOR,EntityType.VILLAGER},

@@ -87,8 +87,13 @@ final class Guise extends Act {
         ALL.put("zorianyn:endermite", (p, m, x, pt) -> crawler(m, x, pt, "#1c2444", "#5a7ac8", "#fff0a0", 1.2));
         ALL.put("selenit:silverfish", (p, m, x, pt) -> crawler(m, x, pt, "moon", "calcite", "#c8dcff", 1.4));
         man("porozhniak:enderman", "#0a0810", "#1a1024", "#0a0810", "#0a0810", "#0a0810", "obsidian", "#ff6af0", "claws", "shards cloak", 1.3, .2);
+        // намальовані моделі (tools/rigs)
+        rig("chuhaister:zombie", "rotwood"); rig("chuhaister:spider", "moss_spider"); rig("vovkulaka:pillager", "hunter"); rig("vovkulaka:vindicator", "hunter"); rig("parovyk:vindicator", "bandit"); rig("parovyk:pillager", "bandit");
+        rig("domovyk:creeper", "keg"); rig("domovyk:zombie", "zlyden");
         ALL.put("hryfon:phantom", (p, m, x, pt) -> flyer(m, x, pt, "membrane#6a3a3a", "#3a1e22", "#ffb03a", 1.25));
     }
+
+    private static void rig(String key, String name) { ALL.put(key, (p, m, x, pt) -> Rig.of(name).draw(m, x, pt)); }
 
     @Override
     boolean replaces(Prop p) { return p.now.kind() == GUISE && find(p) != null; }
