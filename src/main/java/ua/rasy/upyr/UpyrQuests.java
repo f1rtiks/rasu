@@ -40,7 +40,9 @@ public final class UpyrQuests {
     private static final String RAY = "irons_spellbooks:ray_of_siphoning";
     private static final String DIRTY = "rasy_dirty";
     static final List<String> ATTEMPT = List.of("running", "bites", "boss", "bossSeen", "tx", "tz", "ambush",
-            "px", "pz", "len", "lost", "kills", "end", "begin", "placed", "ray", "prey", "night", "sun", "gaze");
+            "px", "pz", "len", "lost", "kills", "end", "begin", "placed", "ray", "prey", "night", "sun", "gaze", "bitten", "scene", "at", "face", "knock");
+    /** Скільки секунд предок виходить із домовини: доти він нікого не чіпає і його не чіпають. */
+    private static final int SCENE = 9;
     /** Кого треба висушити Променем за одну ніч. */
     private static final int PREY = 3;
 
@@ -178,10 +180,17 @@ public final class UpyrQuests {
             step(p, "first.cold");
         }
         if (!d.getBoolean("ray") || d.getBoolean("sun")) return;
-        if (!seesDawn(p)) { d.remove("gaze"); return; }
-        int n = d.getInt("gaze") + 1;
+        boolean sees = seesDawn(p);
+        int n = Math.max(0, d.getInt("gaze") + (sees ? 1 : -1));         // відвів погляд — шкала повільно спадає
         d.putInt("gaze", n);
-        if (n >= 3) firstStep(p, "sun");
+        if (n > 0) Look.show(p, Look.on(Look.GAZE, p).v(n / 3.0, 0));
+        if (!sees) return;
+        p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, .35f, .5f + .35f * n);
+        if (n >= 3) {
+            Look.show(p, Look.on(Look.SEAL, p));
+            p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.5f, .5f);
+            firstStep(p, "sun");
+        }
         else p.displayClientMessage(t("first.gaze").withStyle(ChatFormatting.GOLD), true);
     }
 
@@ -234,6 +243,7 @@ public final class UpyrQuests {
     private static void guestSecond(ServerPlayer p, CompoundTag d) {
         ServerLevel ow = p.server.overworld();
         boolean night = night(ow);
+        marked(p, d);
         if (!d.getBoolean("running")) {
             // Почати можна на заході; посеред ночі чекаємо наступної, щоб часу було повна ніч.
             if (night && ow.getDayTime() % 24000 < DUSK + 1200) {
@@ -243,8 +253,25 @@ public final class UpyrQuests {
             return;
         }
         if (!night) { fail(p, "dawn"); return; }
+        heartbeat(p, d);
         int n = d.getList("bites", Tag.TAG_LONG).size();
         bar(p, t("bar.guest", n), (DAWN - ow.getDayTime() % 24000) / (float) (DAWN - DUSK));
+    }
+
+    /** Дві цятки на шиї кожного вкушеного: їх видно всім поруч. */
+    private static void marked(ServerPlayer p, CompoundTag d) {
+        List<Look> all = new ArrayList<>();
+        for (Tag u : d.getList("bitten", Tag.TAG_INT_ARRAY)) { Entity v = p.serverLevel().getEntity(NbtUtils.loadUUID(u)); if (v != null) all.add(Look.on(Look.BITTEN, v)); }
+        Look.show(p, all);
+    }
+
+    /** Зблизька чути серце жителя; якщо поруч голем, воно б'ється вдвічі частіше: це попередження. */
+    private static void heartbeat(ServerPlayer p, CompoundTag d) {
+        Villager v = p.serverLevel().getNearestEntity(Villager.class, net.minecraft.world.entity.ai.targeting.TargetingConditions.forNonCombat().ignoreLineOfSight(), p, p.getX(), p.getY(), p.getZ(), p.getBoundingBox().inflate(6));
+        if (v == null) return;
+        boolean golem = !p.serverLevel().getEntitiesOfClass(IronGolem.class, p.getBoundingBox().inflate(24)).isEmpty();
+        if (!golem && p.tickCount / 20 % 2 != 0) return;
+        p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.Holder.direct(SoundEvents.WARDEN_HEARTBEAT), SoundSource.NEUTRAL, v.getX(), v.getEyeY(), v.getZ(), golem ? .9f : .5f, golem ? 1.7f : 1.1f, p.getRandom().nextLong()));
     }
 
     @SubscribeEvent
@@ -272,8 +299,13 @@ public final class UpyrQuests {
             if (sees(g, p)) { g.setTarget(p); fail(p, "golem"); return; }
         v.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 1200, 1));
         v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
-        l.sendParticles(ParticleTypes.DAMAGE_INDICATOR, v.getX(), v.getEyeY(), v.getZ(), 8, .2, .2, .2, .1);
-        l.playSound(null, here, SoundEvents.PLAYER_BURP, SoundSource.PLAYERS, .3f, .6f);
+        ListTag bitten = d.getList("bitten", Tag.TAG_INT_ARRAY);
+        bitten.add(NbtUtils.createUUID(v.getUUID()));
+        d.put("bitten", bitten);
+        Look.show(p, Look.on(Look.BITE, v).n(p.getId()), Look.on(Look.BITTEN, v));
+        l.playSound(null, here, SoundEvents.WARDEN_HEARTBEAT, SoundSource.PLAYERS, .8f, 1.2f);
+        l.playSound(null, here, SoundEvents.GENERIC_DRINK, SoundSource.PLAYERS, .5f, .6f);
+        l.playSound(null, here, SoundEvents.VILLAGER_AMBIENT, SoundSource.NEUTRAL, .4f, .5f);
         bites.add(LongTag.valueOf(here.asLong()));
         d.put("bites", bites);
         if (bites.size() >= 3) complete(p);
@@ -373,6 +405,7 @@ public final class UpyrQuests {
     private static void roadSecond(ServerPlayer p, CompoundTag d) {
         if (d.getBoolean("placed")) {
             Entity w = duelBoss(p);
+            rise(p, d, w);
             int lost = w == null || w.distanceTo(p) > 128 ? d.getInt("lost") + 1 : 0;
             d.putInt("lost", lost);
             if (lost > 30) fail(p, "fled");
@@ -387,7 +420,12 @@ public final class UpyrQuests {
         if (step > 60) { fail(p, "teleport"); return; }
         if (p.isFallFlying()) p.stopFallFlying();
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0, false, false, true));
+        long dawn = DAWN - p.level().getDayTime() % 24000;
+        double near = night(p.level()) ? Math.max(0, 1 - dawn / 2400.0) : .6;       // дві останні хвилини ночі щілина розжарюється
+        Look.show(p, Look.on(Look.CARRY, p).v(near, 0));
+        if (night(p.level()) && dawn < 2400 && p.tickCount / 20 % 12 == 0) sound(p, SoundEvents.SOUL_ESCAPE.value(), .6f);
         if (!led(p, d)) return;
+        knock(p, d, d.getInt("tx") - at.x, d.getInt("tz") - at.z);
         double left = Math.hypot(d.getInt("tx") - at.x, d.getInt("tz") - at.z);
         int len = d.getInt("len");
         // П'ять рівних відтинків; на межі кожного чекають мисливці на упирів.
@@ -396,13 +434,44 @@ public final class UpyrQuests {
         bar(p, t(left <= 24 ? "bar.road_end" : "bar.road", (int) left, arrow(p, d.getInt("tx") - at.x, d.getInt("tz") - at.z)), 1 - (float) (left / len));
     }
 
+    /** Раз на хвилину предок стукає зсередини з того боку, куди треба йти. */
+    private static void knock(ServerPlayer p, CompoundTag d, double dx, double dz) {
+        int left = d.getInt("knock") - 1;
+        d.putInt("knock", left > 0 ? left : 60);
+        if (left > 0) return;
+        double yaw = Math.toDegrees(Math.atan2(-dx, dz)), len = Math.max(1, Math.hypot(dx, dz));
+        Look.show(p, Look.on(Look.KNOCK, p).yaw(yaw));
+        p.serverLevel().playSound(null, p.getX() + dx / len * 1.5, p.getY() + 1, p.getZ() + dz / len * 1.5, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.PLAYERS, .7f, .5f);
+    }
+
+    /** Предок виходить дев'ять секунд, а тоді починає бій. */
+    private static void rise(ServerPlayer p, CompoundTag d, Entity w) {
+        int s = d.getInt("scene") + 1;
+        d.putInt("scene", s);
+        ServerLevel l = p.serverLevel();
+        BlockPos at = BlockPos.of(d.getLong("at"));
+        float face = d.getFloat("face");
+        List<Look> all = new ArrayList<>(List.of(Look.at(Look.COFFIN, at).yaw(face).age(s * 20)));
+        if (w instanceof WitherBoss b) {
+            all.add(Look.on(Look.ANCESTOR, b).n(s < SCENE ? 0 : 1).age(s * 20));
+            if (s < SCENE) { b.setYRot(face); b.setYBodyRot(face); b.setYHeadRot(face); }
+            if (s == SCENE) { b.setNoAi(false); b.setInvulnerable(false); b.setTarget(p); }
+        }
+        Look.show(p, all);
+        switch (s) {
+            case 1 -> l.playSound(null, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 1, .5f);
+            case 3 -> { l.playSound(null, at, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 2, .5f); l.playSound(null, at, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.HOSTILE, 3, .5f); }
+            case 4, 6 -> { l.playSound(null, at, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.HOSTILE, 3, s == 4 ? .6f : .5f); l.playSound(null, at, SoundEvents.BAT_TAKEOFF, SoundSource.HOSTILE, 1, .6f); }
+            case SCENE -> l.playSound(null, at, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1, .7f);
+            default -> { }
+        }
+    }
+
     public static int ambush(ServerPlayer p, int leg) {
         ServerLevel l = p.serverLevel();
         int spawned = 0;
         for (int i = 0; i < 1 + leg; i++) {
-            double a = p.getRandom().nextDouble() * Math.PI * 2;
-            BlockPos at = l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
-                    p.blockPosition().offset((int) (Math.cos(a) * 10), 0, (int) (Math.sin(a) * 10)));
+            BlockPos at = ambushSpot(l, p);
             if (Math.abs(at.getY() - p.getY()) > 12) at = p.blockPosition();   // під землею — поруч із гравцем
             EntityType<? extends Mob> type = i == 0 ? EntityType.VINDICATOR : EntityType.PILLAGER;
             Mob m = type.spawn(l, at, MobSpawnType.EVENT);
@@ -416,6 +485,17 @@ public final class UpyrQuests {
         return spawned;
     }
 
+    /** Мисливці виходять звідти, де їх не видно: з-за дерев, пагорба чи спини. */
+    private static BlockPos ambushSpot(ServerLevel l, ServerPlayer p) {
+        BlockPos at = p.blockPosition();
+        for (int i = 0; i < 16; i++) {
+            double a = p.getRandom().nextDouble() * Math.PI * 2, d = 10 + p.getRandom().nextInt(6);
+            at = l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, p.blockPosition().offset((int) (Math.cos(a) * d), 0, (int) (Math.sin(a) * d)));
+            if (!ua.rasy.folk.Site.seen(l, at)) break;
+        }
+        return at;
+    }
+
     public static void placeCoffin(ServerPlayer p, BlockPos at) {
         CompoundTag d = data(p);
         if (!active(p, ROAD) || d.getBoolean("placed")) { removeQuestItems(p); return; }
@@ -427,14 +507,21 @@ public final class UpyrQuests {
         if (l.getDifficulty() == Difficulty.PEACEFUL) { note(p, "road.peaceful"); return; }
         removeQuestItems(p);
         WitherBoss w = EntityType.WITHER.create(l);
-        w.moveTo(at.getX() + .5, at.getY() + 1, at.getZ() + .5, 0, 0);
+        float face = p.getYRot() + 180;
+        Vec3 out = at.getBottomCenter().add(Vec3.directionFromRotation(0, face).scale(1.7));
+        w.moveTo(out.x, at.getY(), out.z, face, 0);
         w.setCustomName(t("ancestor"));
         w.getPersistentData().putUUID(OWNER, p.getUUID());
-        w.makeInvulnerable();
+        w.setNoAi(true);                                   // без makeInvulnerable: той після оживлення вибухає
+        w.setInvulnerable(true);
         l.addFreshEntity(w);
         d.putBoolean("placed", true);
+        d.putLong("at", at.asLong());
+        d.putFloat("face", face);
         d.putInt("lost", 0);
         d.putUUID("boss", w.getUUID());
+        l.playSound(null, at, SoundEvents.WOOD_PLACE, SoundSource.PLAYERS, 1.5f, .5f);
+        Look.show(p, Look.at(Look.COFFIN, at).yaw(face), Look.on(Look.ANCESTOR, w));
         bar(p, null, 0);
         step(p, "road.rise");
     }
@@ -481,12 +568,16 @@ public final class UpyrQuests {
 
     // ── смерть ворога ──────────────────────────────────────────────────────
 
+    /** Земля під істотою, що могла загинути в повітрі. */
+    private static double groundY(Entity e) { BlockPos at = ua.rasy.folk.Site.floor((ServerLevel) e.level(), e.getBlockX(), e.getBlockY(), e.getBlockZ(), 12); return at == null ? e.getY() : at.getY(); }
+
     private static boolean is(Entity e, String id) { return Quests.id(e).equals(id); }
 
     static void died(ServerPlayer p, CompoundTag d, LivingEntity dead, Entity killer) {
         boolean mine = d.hasUUID("boss") && d.getUUID("boss").equals(dead.getUUID());
         if (active(p, FIRST) && !d.getBoolean("ray") && killer == p && dead instanceof Enemy && castingRay(p)
                 && !dead.getPersistentData().getBoolean(DIRTY)) { dried(p, d, dead); return; }
+        if (mine && active(p, ROAD)) { Look.show(p, new Look(Look.KNEEL, -1, new Vec3(dead.getX(), groundY(dead), dead.getZ()), dead.yBodyRot, 0, 0, 0, 0)); p.serverLevel().playSound(null, dead.blockPosition(), SoundEvents.BAT_TAKEOFF, SoundSource.HOSTILE, 2, .5f); }
         if (mine && (active(p, DUEL) || active(p, ROAD))) { complete(p); return; }
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()).toString();
         if (!active(p, FEAST) || !d.contains("end") || killer != p || !menu().contains(id)) return;

@@ -39,7 +39,7 @@ final class EscortTrial implements Trial {
     @Override
     public Component begin(ServerPlayer p, CompoundTag m) {
         ServerLevel l = p.serverLevel();
-        BlockPos at = Raid.spot(l, p.blockPosition(), 3, 6, p.getRandom());
+        BlockPos at = Raid.spot(l, p.blockPosition(), 6, 12, p.getRandom());
         int len = RasyConfig.ESCORT.get(), best = -1;
         for (int i = 0; i < 32; i++) {                 // шукаємо бік, де портал стане в лісі, а не в морі
             double a = p.getRandom().nextDouble() * Math.PI * 2;
@@ -55,6 +55,12 @@ final class EscortTrial implements Trial {
         place(m, "at", at);
         place(m, "camp", at);
         return deer(p, m) == null ? null : t(night(l) ? "escort.go" : "escort.wait");
+    }
+
+    /** Дух: рана на боці блідне зі здоров'ям, на рогах по цвіту за кожну стоянку, від світла блимає, удень спить. */
+    private static void look(ServerPlayer p, CompoundTag m, Mob d, boolean night) {
+        int bloom = m.getInt("stage") + 1;
+        Look.show(p, Look.on(Look.DEER, d).v(d.getHealth() / d.getMaxHealth(), m.getInt("fear") > 0 ? 1 : 0).n(night ? bloom : -bloom));
     }
 
     private static void place(CompoundTag m, String k, BlockPos at) { m.putLong(k, at.asLong()); }
@@ -73,8 +79,8 @@ final class EscortTrial implements Trial {
         d.getAttribute(Attributes.MAX_HEALTH).setBaseValue(24);
         d.setHealth(24);
         d.setCustomName(t("deer"));
-        d.setCustomNameVisible(true);
         m.putUUID("deer", d.getUUID());
+        look(p, m, d, night(l));
         return d;
     }
 
@@ -86,10 +92,11 @@ final class EscortTrial implements Trial {
         place(m, "at", d.blockPosition());
         d.removeFreeWill();
         boolean night = night(l);
+        look(p, m, d, night);
         d.setNoAi(!night);
         if (!night) {                                  // удень дух спить і нікого не цікавить
             Raid.near(p, d.blockPosition(), 48).forEach(Entity::discard);
-            if (p.tickCount % 60 < 20) l.sendParticles(ParticleTypes.CLOUD, d.getX(), d.getY(1), d.getZ(), 2, .2, .1, .2, .01);
+            if (p.tickCount % 60 < 20) l.playSound(null, d.blockPosition(), SoundEvents.HORSE_BREATHE, SoundSource.NEUTRAL, .3f, 1.5f);
             return;
         }
         for (Mob e : Raid.near(p, d.blockPosition(), 40)) if (e.getTarget() == null || !e.getTarget().isAlive()) e.setTarget(d);
@@ -101,6 +108,8 @@ final class EscortTrial implements Trial {
         if (stage > m.getInt("stage")) {
             m.putInt("stage", stage);
             place(m, "camp", d.blockPosition());
+            l.playSound(null, d.blockPosition(), SoundEvents.AMETHYST_CLUSTER_BREAK, SoundSource.NEUTRAL, 1.5f, 1.3f);
+            Look.show(p, Look.at(Look.BLOOM, d.position().add(0, 1.6, 0)));
             hunt(p, m, d, stage);
         }
         if (afraid(p, m, d, l)) return;
@@ -123,7 +132,7 @@ final class EscortTrial implements Trial {
     private static boolean afraid(ServerPlayer p, CompoundTag m, Mob d, ServerLevel l) {
         boolean light = l.getBrightness(LightLayer.BLOCK, d.blockPosition()) >= BRIGHT || d.distanceTo(p) < 16 && (torch(p.getMainHandItem()) || torch(p.getOffhandItem()));
         int fear = light ? 5 : m.getInt("fear") - 1;
-        if (light && m.getInt("fear") <= 0) { step(p, "escort.light"); l.playSound(null, d.blockPosition(), SoundEvents.HORSE_BREATHE, SoundSource.NEUTRAL, 1, 1.4f); }
+        if (light && m.getInt("fear") <= 0) { m.putInt("fear", fear); look(p, m, d, true); step(p, "escort.light"); l.playSound(null, d.blockPosition(), SoundEvents.HORSE_BREATHE, SoundSource.NEUTRAL, 1, 1.4f); }
         m.putInt("fear", Math.max(0, fear));
         if (fear <= 0) return false;
         BlockPos camp = place(m, "camp");
@@ -181,6 +190,7 @@ final class EscortTrial implements Trial {
 
     private static void arrive(ServerPlayer p, Mob d) {
         ServerLevel l = p.serverLevel();
+        Look.show(p, Look.at(Look.BLOOM, d.position().add(0, 1, 0)));
         l.sendParticles(ParticleTypes.END_ROD, d.getX(), d.getY(.5), d.getZ(), 120, .6, 1, .6, .1);
         l.playSound(null, d.blockPosition(), SoundEvents.PORTAL_TRAVEL, SoundSource.NEUTRAL, .4f, 1.6f);
         complete(p);

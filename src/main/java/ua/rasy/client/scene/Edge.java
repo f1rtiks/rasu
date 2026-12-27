@@ -1,0 +1,82 @@
+package ua.rasy.client.scene;
+
+import net.minecraft.client.*;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Mth;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.*;
+import ua.rasy.Rasy;
+
+/** Край екрана, спалахи, тряска камери й тиша. Усе це бачить лише сам гравець. */
+@EventBusSubscriber(modid = Rasy.ID, value = Dist.CLIENT)
+final class Edge {
+    private static final int ROWS = 12;
+    private static int color, flashColor;
+    private static float edge, was, want, flash, shake;
+    /** Поштовхи з боків: ліворуч, праворуч, угорі, внизу. */
+    private static final float[] SIDE = new float[4];
+    private static int hush;
+    private static boolean hushed;
+
+    /** Просить край цього кольору на цей такт. */
+    static void glow(int c, double a) { if (a > want) { want = (float) Math.min(1, a); color = c; } }
+    static void flash(int c, double a) { if (LookConfig.FLASH.get()) { flashColor = c; flash = Math.max(flash, (float) a); } }
+    static void shake(double a) { if (LookConfig.SHAKE.get()) shake = Math.max(shake, (float) a); }
+    static void side(int i) { SIDE[i] = 1; }
+    /** Світ стихає на стільки тактів. */
+    static void hush(int ticks) { hush = Math.max(hush, ticks); }
+
+    static void tick() {
+        was = edge;
+        edge += (want - edge) * .25f;
+        want = 0;
+        flash *= .72f;
+        shake *= .88f;
+        for (int i = 0; i < 4; i++) SIDE[i] *= .86f;
+        if (hush > 0) hush--;
+        if (hush > 0 != hushed) {
+            hushed = hush > 0;
+            Minecraft mc = Minecraft.getInstance();
+            mc.getSoundManager().updateSourceVolume(SoundSource.MASTER, mc.options.getSoundSourceVolume(SoundSource.MASTER) * (hushed ? .15f : 1));
+        }
+    }
+
+    static void reset() { edge = was = want = flash = shake = 0; hush = 0; }
+
+    @SubscribeEvent
+    static void draw(RenderGuiEvent.Pre e) {
+        GuiGraphics g = e.getGuiGraphics();
+        int w = g.guiWidth(), h = g.guiHeight();
+        float pt = e.getPartialTick().getGameTimeDeltaPartialTick(false), a = Mth.lerp(pt, was, edge);
+        if (LookConfig.EDGE.get()) {
+            int cell = Math.max(2, h / 90);
+            if (a > .02) for (int i = 0; i < ROWS; i++) {
+                float k = 1 - i / (float) ROWS;
+                int c = (int) (a * k * k * 190) << 24 | color, d = i * cell;
+                if (d * 2 + cell * 2 > h) break;
+                g.fill(d, d, w - d, d + cell, c); g.fill(d, h - d - cell, w - d, h - d, c);
+                g.fill(d, d + cell, d + cell, h - d - cell, c); g.fill(w - d - cell, d + cell, w - d, h - d - cell, c);
+            }
+            for (int s = 0; s < 4; s++) if (SIDE[s] > .03) for (int i = 0; i < 9; i++) {
+                int c = (int) (SIDE[s] * (1 - i / 9f) * 170) << 24 | 0xd1122b, d = i * cell, x = w / 5 + i * cell * 2, y = h / 5 + i * cell * 2;
+                if (s < 2) { if (y * 2 < h) g.fill(s == 0 ? d : w - d - cell, y, s == 0 ? d + cell : w - d, h - y, c); }
+                else if (x * 2 < w) g.fill(x, s == 2 ? d : h - d - cell, w - x, s == 2 ? d + cell : h - d, c);
+            }
+        }
+        if (flash > .03) g.fill(0, 0, w, h, (int) (Math.min(1, flash) * 150) << 24 | flashColor);
+    }
+
+    @SubscribeEvent
+    static void camera(ViewportEvent.ComputeCameraAngles e) {
+        if (shake < .02) return;
+        double t = Props.time(e.getPartialTick()) * 40;
+        e.setYaw(e.getYaw() + (float) (Math.sin(t) * shake * 1.6));
+        e.setPitch(e.getPitch() + (float) (Math.sin(t * 1.37 + 1) * shake * 1.2));
+        e.setRoll(e.getRoll() + (float) (Math.sin(t * .83 + 2) * shake * 1.4));
+    }
+
+    private Edge() {}
+}

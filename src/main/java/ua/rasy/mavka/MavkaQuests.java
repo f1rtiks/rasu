@@ -25,6 +25,9 @@ public final class MavkaQuests {
     public static final int SEED = 1, WISPS = 2, ESCORT = 3, HEART = 4, SEASONS = 5;
     private static final List<Trial> TRIALS = List.of(new SeedTrial(), new WispTrial(), new EscortTrial(), new HeartTrial(), new SeasonTrial());
 
+    /** Дари духам дерев у порядку загадок rasy.riddle.N: такими їх показує бульбашка. */
+    public static final List<Item> GIFTS = List.of(Items.HONEY_BOTTLE, Items.BONE_MEAL, Items.FEATHER, Items.APPLE, Items.SNOWBALL, Items.GLOW_BERRIES, Items.RED_MUSHROOM, Items.WHITE_WOOL, Items.WATER_BUCKET, Items.LILY_PAD, Items.EGG);
+
     private static Trial trial(int q) { return TRIALS.get(q - 1); }
 
     /** Стан спроби; усе в ньому стирається разом із нею. */
@@ -132,10 +135,10 @@ public final class MavkaQuests {
     @SubscribeEvent
     static void click(PlayerInteractEvent.RightClickBlock e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
-        boolean siege = on(p, HEART), care = on(p, SEASONS) && p.level().getBlockState(e.getPos()).is(Rasy.SPROUT.get());
+        boolean siege = on(p, HEART), care = on(p, SEASONS) && SeasonTrial.part(state(p), e.getPos());
         if (siege && e.getItemStack().is(Items.WATER_BUCKET)) HeartTrial.splash(p, state(p));
         else if (siege && p.level().getBlockState(e.getPos()).is(Rasy.BURNING.get())) HeartTrial.douse(p.serverLevel(), state(p), e.getPos().getCenter(), .5);
-        else if (care) { if (e.getHand() == InteractionHand.MAIN_HAND) SeasonTrial.care(p, state(p), e.getPos(), e.getItemStack()); }
+        else if (care) { if (e.getHand() == InteractionHand.MAIN_HAND) SeasonTrial.care(p, state(p), e.getItemStack()); }
         else return;
         e.setCanceled(true);
         e.setCancellationResult(InteractionResult.SUCCESS);

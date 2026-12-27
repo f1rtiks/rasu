@@ -7,7 +7,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 
 /** Дерева, які вирощує мод: священне для облоги й Дерево світу. Ставляться лише в порожнє місце, чужих блоків не чіпають. */
-final class Grove {
+public final class Grove {
     private static BlockState leaf(Block b) { return b.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true).setValue(LeavesBlock.DISTANCE, 1); }
 
     /** Священне дерево: стовбур 5 блоків, крона радіусом 3–4. Ключі відносно місця посадки. */
@@ -30,6 +30,16 @@ final class Grove {
         });
         return m;
     }
+
+    /** Частина, що росте за один раз: 0 — священне дерево, 1..4 — чверть Дерева світу за порою року; з першою росте й стовбур. */
+    public static Map<BlockPos, BlockState> part(int n) {
+        if (n == 0) return sacred();
+        Map<BlockPos, BlockState> all = world(), m = new LinkedHashMap<>();
+        all.forEach((o, s) -> { if (n == (wood(s) ? 1 : o.getX() >= 0 ? o.getZ() >= 0 ? 1 : 2 : o.getZ() >= 0 ? 3 : 4)) m.put(o, s); });
+        return m;
+    }
+
+    private static boolean wood(BlockState s) { return s.is(Blocks.OAK_WOOD) || s.is(Blocks.VERDANT_FROGLIGHT); }
 
     private interface Pick { BlockState at(int x, int y, int z); }
 

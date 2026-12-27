@@ -26,7 +26,19 @@ public final class Molfar extends Folk {
     public final Skill SHOCK = spell("SHOCK", 1, "electrocute"), BREATH = skill("BREATH", 2, 3), BOLT = spell("BOLT", 3, "lightning_bolt"), LORE = skill("LORE", 3, 3),
             CHAIN = spell("CHAIN", 4, "chain_lightning"), ROD = skill("ROD", 4, 3), STORM = spell("STORM", 5, "thunderstorm"), WEATHER = action("WEATHER", 5, 3), WISDOM = skill("WISDOM", 5, 3);
 
-    private static BlockState rod(boolean lit) { return Blocks.LIGHTNING_ROD.defaultBlockState().setValue(LightningRodBlock.POWERED, lit); }
+    /** Скільки секунд тримає заряд стрижень і скільки є, щоб добігти до наступного. */
+    private static final int KEEP = 20, RUN = 10;
+
+    private static BlockState mark() { return Rasy.MARK.get().defaultBlockState(); }
+
+    /** Громовідводи: заряд показують кільця, а в другому квесті видно, як близько блискавка. */
+    private static void rods(Run r, boolean sky) {
+        double near = sky ? 1 - r.s().getInt("clock") / (double) RUN : 0;
+        Look.show(r.p, Marks.all(r).stream().map(c -> {
+            int lit = c.getInt("lit");
+            return Look.at(Look.ROD, BlockPos.of(c.getLong("p"))).v(sky ? Math.min(1, lit) : lit / (double) KEEP, lit == 0 ? near : 0);
+        }).toList());
+    }
 
     private Molfar() {
         super(2, "molfar");
@@ -42,10 +54,10 @@ public final class Molfar extends Folk {
         String shock = SHOCK.spell;
         trail(1).from(Level.OVERWORLD)
                 .add(0, new Reach(40, 80, "@#minecraft:village"))
-                .add(1, new Marks(3, Marks.How.SPELL, shock, () -> rod(false), () -> rod(true)).spread(8, 22).keep(20));
+                .add(1, new Marks(3, Marks.How.SPELL, shock, Molfar::mark, Molfar::mark).away(44).spread(6, 13).keep(KEEP).glow(ParticleTypes.ELECTRIC_SPARK).drawn(r -> rods(r, false)));
         trail(2).from(Level.OVERWORLD)
                 .add(0, new Need(3, r -> r.p.getY() >= 140 && r.p.onGround() && r.l().canSeeSky(r.p.blockPosition())).count(r -> (int) Math.min(140, Math.max(0, r.p.getY())), r -> 140))
-                .add(1, new Marks(3, Marks.How.STAND, "", () -> rod(false), () -> rod(true)).spread(14, 26).oneByOne().each(10)
+                .add(1, new Marks(3, Marks.How.STAND, "", Molfar::mark, Molfar::mark).spread(14, 26).oneByOne().each(RUN).glow(ParticleTypes.ELECTRIC_SPARK).drawn(r -> rods(r, true))
                         .second(Molfar::thunder).done(Molfar::strike).soft());
         trail(3).add(0, new Slay(Foe.of("Верховного заклинача", "Заклинача", "irons_spellbooks:archevoker", "minecraft:evoker")).deadly().rules(Rule.RACIAL, Rule.NO_ARMOR));
         trail(4).from(Level.OVERWORLD)
@@ -76,6 +88,7 @@ public final class Molfar extends Folk {
         b.setVisualOnly(true);
         b.moveTo(BlockPos.of(Marks.all(r).get(i).getLong("p")).getBottomCenter());
         r.l().addFreshEntity(b);
+        Look.show(r.p, Look.at(Look.FLASH, b.position()));
     }
 
     @Override
@@ -104,6 +117,8 @@ public final class Molfar extends Folk {
                 List.of("terralith:windswept_spires", "minecraft:windswept_hills", "minecraft:windswept_forest", "minecraft:savanna"),
                 List.of("terralith:amethyst_canyon", "minecraft:jagged_peaks", "minecraft:meadow", "minecraft:dark_forest"));
         private static final Map<UUID, CompletableFuture<Optional<BlockPos>>> SEEK = new HashMap<>();
+        /** Нота кожної стихії: правильний порядок складається в мотив. */
+        private static final float[] NOTE = {.75f, 1, 1.25f, 1.5f};
         private static final ParticleOptions[] SIGN = {ParticleTypes.FLAME, ParticleTypes.SNOWFLAKE, ParticleTypes.CLOUD, ParticleTypes.WITCH};
 
         @Override
@@ -119,6 +134,7 @@ public final class Molfar extends Folk {
         @Override
         protected void second(Run r) {
             if (r.l().dimension() != Level.OVERWORLD) return;
+            look(r);
             for (int i = 0; i < 4; i++) if (!r.s().contains("a" + i)) {
                 var f = SEEK.get(r.p.getUUID());
                 if (f == null) SEEK.put(r.p.getUUID(), Site.biome(r.l(), r.p.blockPosition(), RasyConfig.SEARCH.get(), HOMES.get(i)));
@@ -138,10 +154,27 @@ public final class Molfar extends Folk {
                     BlockPos put = Site.near(r.l(), r.p.blockPosition(), 6, 12, r.p.getRandom());
                     r.s().putLong("a" + i, put.asLong());
                     r.s().putBoolean("b" + i, true);
-                    r.place(put, Blocks.LODESTONE.defaultBlockState());
+                    r.place(put, mark());
+                    r.l().playSound(null, put, SoundEvents.DEEPSLATE_BRICKS_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 2, .5f);
+                    look(r);
                 } else r.beacon(SIGN[i], at, 24);
             }
         }
+
+        /** Вівтарі поруч і знаки на небі над найближчим із них: порядок бачить лише той, хто виконує квест. */
+        private static void look(Run r) {
+            List<Look> all = new ArrayList<>();
+            BlockPos best = null;
+            for (int i = 0; i < 4; i++) if (r.s().getBoolean("b" + i) && far(r, at(r, i)) < 90) {
+                all.add(Look.at(Look.ALTAR, at(r, i)).n(i).v(lit(r, i) ? 1 : 0, 0));
+                if (best == null || far(r, at(r, i)) < far(r, best)) best = at(r, i);
+            }
+            Look.show(r.p, all);
+            if (best != null) Look.tell(r.p, List.of(Look.at(Look.SIGNS, best).n(pack(r))));
+        }
+
+        private static boolean lit(Run r, int i) { for (int n = 0; n < r.s().getInt("n"); n++) if (order(r)[n] == i) return true; return false; }
+        private static int pack(Run r) { int[] o = order(r); return o[0] | o[1] << 2 | o[2] << 4 | o[3] << 6 | r.s().getInt("n") << 8; }
 
         private static BlockPos at(Run r, int i) { return BlockPos.of(r.s().getLong("a" + i)); }
         private static double far(Run r, BlockPos at) { return Math.hypot(at.getX() - r.p.getX(), at.getZ() - r.p.getZ()); }
@@ -154,11 +187,22 @@ public final class Molfar extends Folk {
         protected boolean click(Run r, BlockPos at, ItemStack held) {
             for (int i = 0; i < 4; i++) if (r.s().getBoolean("b" + i) && at(r, i).equals(at)) {
                 int n = r.s().getInt("n");
-                if (order(r)[n] != i) { r.s().putInt("n", 0); r.note("wrong_order"); r.sound(SoundEvents.FIRE_EXTINGUISH, .7f); return true; }
+                if (order(r)[n] != i) {
+                    Look.show(r.p, Look.at(Look.WAVE, at).n(pack(r) & 255));
+                    r.s().putInt("n", 0);
+                    r.note("wrong_order");
+                    r.sound(SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), .53f);
+                    r.sound(SoundEvents.SHIELD_BREAK, .6f);
+                    look(r);
+                    return true;
+                }
                 r.s().putInt("n", n + 1);
                 thunder(r);
                 r.puff(SIGN[i], at.getCenter(), 60, .5, .1);
-                r.sound(SoundEvents.BEACON_ACTIVATE, 1);
+                r.sound(SoundEvents.NOTE_BLOCK_BELL.value(), NOTE[i]);
+                r.sound(SoundEvents.GRINDSTONE_USE, .5f);
+                Look.show(r.p, Look.at(Look.FLY, at).n(i));
+                look(r);
                 if (n == 3) r.next();
                 return true;
             }

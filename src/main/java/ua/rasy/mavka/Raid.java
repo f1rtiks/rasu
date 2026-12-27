@@ -25,18 +25,19 @@ final class Raid {
 
     static boolean loaded(ServerLevel l, int x, int z) { return l.isLoaded(new BlockPos(x, l.getMinBuildHeight(), z)) && l.areEntitiesLoaded(net.minecraft.world.level.ChunkPos.asLong(x >> 4, z >> 4)); }
 
-    /** Суха місцина на поверхні за min..max блоків від точки й на схожій висоті. */
+    /** Суха місцина на поверхні за min..max блоків від точки й на схожій висоті; краще така, якої ніхто не бачить. */
     static BlockPos spot(ServerLevel l, BlockPos c, int min, int max, net.minecraft.util.RandomSource r) {
-        BlockPos best = c;
+        BlockPos open = null;
         for (int i = 0; i < 24; i++) {
             double a = r.nextDouble() * Math.PI * 2, d = min + r.nextDouble() * (max - min);
             int x = c.getX() + (int) Math.round(Math.cos(a) * d), z = c.getZ() + (int) Math.round(Math.sin(a) * d);
             if (!loaded(l, x, z)) continue;
             BlockPos at = ground(l, x, z);
             if (Math.abs(at.getY() - c.getY()) > 8 || !l.getFluidState(at).isEmpty() || !l.getFluidState(at.below()).isEmpty()) continue;
-            return at;
+            if (!ua.rasy.folk.Site.seen(l, at)) return at;
+            if (open == null) open = at;
         }
-        return best;
+        return open == null ? c : open;
     }
 
     /** Нападник за 12–16 блоків від цілі. */
@@ -71,7 +72,7 @@ final class Raid {
         return p.serverLevel().getEntitiesOfClass(Mob.class, new net.minecraft.world.phys.AABB(c).inflate(r), e -> e.isAlive() && raider(e) && Quests.mine(e, p));
     }
 
-    /** Підопічний, що світиться крізь дерева. */
+    /** Підопічний. Лисиця світиться крізь дерева, а духів малює клієнт. */
     static <T extends Mob> T ward(ServerPlayer p, EntityType<T> type, BlockPos at, String kind) {
         ServerLevel l = p.serverLevel();
         T m = type.create(l);
@@ -80,7 +81,7 @@ final class Raid {
         Quests.own(m, p).getPersistentData().putString(WARD, kind);
         m.setPersistenceRequired();
         m.setCanPickUpLoot(false);
-        m.addEffect(new MobEffectInstance(MobEffects.GLOWING, MobEffectInstance.INFINITE_DURATION, 0, false, false));
+        if (kind.equals("fox")) m.addEffect(new MobEffectInstance(MobEffects.GLOWING, MobEffectInstance.INFINITE_DURATION, 0, false, false));
         l.addFreshEntity(m);
         return m;
     }

@@ -35,8 +35,8 @@ final class WispTrial implements Trial {
     /** Дари; номер = номер загадки rasy.riddle.N. */
     static final List<Predicate<ItemStack>> GIFTS = List.of(is(Items.HONEY_BOTTLE), is(Items.BONE_MEAL), is(Items.FEATHER), is(Items.APPLE), is(Items.SNOWBALL),
             is(Items.GLOW_BERRIES), s -> s.is(Items.RED_MUSHROOM) || s.is(Items.BROWN_MUSHROOM), s -> s.is(ItemTags.WOOL), is(Items.WATER_BUCKET), is(Items.LILY_PAD), is(Items.EGG));
-    /** Мелодія пісні: висота ноти за кроком. */
-    private static final float[] SONG = {1, 1.26f, 1.5f, 1.26f, 1.68f, 1.5f, 1.12f, 1};
+    /** У кожного духа своя мелодія з чотирьох нот. */
+    private static final float[][] SONG = {{1, 1.26f, 1.5f, 1.26f}, {.75f, .89f, 1.12f, 1}, {1.5f, 1.33f, 1.12f, .84f}};
     private static final Map<UUID, CompletableFuture<Optional<BlockPos>>> SEEK = new HashMap<>();
 
     private static Predicate<ItemStack> is(Item i) { return s -> s.is(i); }
@@ -98,8 +98,12 @@ final class WispTrial implements Trial {
         }
         for (CompoundTag w : all) if (w.contains("x") && !w.getBoolean("done") && !hidden(p, w)) appear(p, w);
         CompoundTag w = next(p, m);
-        if (w != null) sing(p, w);
+        if (w != null) sing(p, w, all.indexOf(w));
+        for (CompoundTag q : all) if (q.hasUUID("id") && !q.getBoolean("done")) { Entity e = l.getEntity(q.getUUID("id")); if (e != null) look(p, q, e); }
     }
+
+    /** Дух сумує, доки з ним не заговорили, а тоді показує в бульбашці силует того, що хоче. */
+    private static void look(ServerPlayer p, CompoundTag w, Entity e) { boolean heard = w.getBoolean("heard"); Look.show(p, Look.on(Look.WISP, e).n(heard ? w.getInt("gift") : -1).v(heard ? 0 : -1, 0)); }
 
     /** Ображений дух ховається до наступної ночі. */
     private static boolean hidden(ServerPlayer p, CompoundTag w) { return w.getLong("wait") > p.server.overworld().getDayTime(); }
@@ -121,9 +125,9 @@ final class WispTrial implements Trial {
         a.setNoAi(true);
         a.setInvulnerable(true);
         a.setCustomName(t("wisp"));
-        a.setCustomNameVisible(true);
         w.putUUID("id", a.getUUID());
         w.putInt("x", at.getX()); w.putInt("z", at.getZ());
+        look(p, w, a);
     }
 
     /** Місце біля стовбура якнайближче до точки, а без дерев просто суха земля. */
@@ -141,16 +145,17 @@ final class WispTrial implements Trial {
         return best != null ? best : dry != null ? dry : Raid.ground(l, x, z);
     }
 
-    /** Пісня: ноти пливуть у бік духа, а дзвін чути звідти ж. */
-    private static void sing(ServerPlayer p, CompoundTag w) {
+    /** Пісня: ноти летять у бік духа, а дзвін чути звідти ж. Хто йде не туди, чує її фальшивою. */
+    private static void sing(ServerPlayer p, CompoundTag w, int i) {
         double far = far(p, w);
         if (far < 6) return;
         ServerLevel l = p.serverLevel();
         Vec3 dir = new Vec3(w.getInt("x") + .5 - p.getX(), 0, w.getInt("z") + .5 - p.getZ()).normalize(), eye = p.getEyePosition();
-        for (int i = 3; i < 8; i++) l.sendParticles(p, ParticleTypes.NOTE, true, eye.x + dir.x * i, eye.y + .2 * Math.sin(p.tickCount * .1 + i), eye.z + dir.z * i, 1, .1, .1, .1, 1);
+        Look.tell(p, List.of(Look.at(Look.SONG, new Vec3(w.getInt("x") + .5, p.getY(), w.getInt("z") + .5))));
+        double right = dir.dot(p.getLookAngle().multiply(1, 0, 1).normalize());
         Vec3 at = eye.add(dir.scale(8));
         p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(SoundEvents.NOTE_BLOCK_CHIME, SoundSource.NEUTRAL, at.x, at.y, at.z,
-                far < 200 ? .9f : .5f, SONG[p.tickCount / 20 % SONG.length], l.random.nextLong()));
+                far < 200 ? .9f : .5f, SONG[i][p.tickCount / 20 % 4] * (right > .5 ? 1 : .94f), l.random.nextLong()));
     }
 
     /** ПКМ по духу: порожня рука слухає загадку, предмет — спроба вгадати. */
@@ -161,7 +166,8 @@ final class WispTrial implements Trial {
         boolean heard = w.getBoolean("heard");
         w.putBoolean("heard", true);
         if (gift.isEmpty() || !heard) {
-            p.sendSystemMessage(t("wisp.says", t("riddle." + w.getInt("gift"))).withStyle(ChatFormatting.AQUA));
+            p.displayClientMessage(t("riddle." + w.getInt("gift")).withStyle(ChatFormatting.AQUA), true);
+            look(p, w, hit);
             p.playNotifySound(SoundEvents.ALLAY_AMBIENT_WITHOUT_ITEM, SoundSource.NEUTRAL, 1, 1);
             return;
         }
@@ -170,6 +176,7 @@ final class WispTrial implements Trial {
             w.putLong("wait", now - now % 24000 + DUSK + (now % 24000 >= DUSK ? 24000 : 0));
             w.remove("id");
             l.sendParticles(ParticleTypes.POOF, hit.getX(), hit.getY(.5), hit.getZ(), 20, .3, .3, .3, .02);
+            l.playSound(null, hit.blockPosition(), SoundEvents.ALLAY_HURT, SoundSource.NEUTRAL, 1, .6f);
             hit.discard();
             step(p, "wisp.wrong");
             return;
@@ -177,7 +184,8 @@ final class WispTrial implements Trial {
         if (gift.is(Items.WATER_BUCKET)) p.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
         else gift.shrink(1);
         w.putBoolean("done", true);
-        l.sendParticles(ParticleTypes.END_ROD, hit.getX(), hit.getY(.5), hit.getZ(), 50, .3, .6, .3, .08);
+        Look.show(p, Look.at(Look.GIFT, hit.position()).n(w.getInt("gift")).yaw(hit.getYRot()));
+        for (float f : SONG[wisps(m).indexOf(w)]) l.playSound(null, hit.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.NEUTRAL, .8f, f);
         l.playSound(null, hit.blockPosition(), SoundEvents.ALLAY_ITEM_GIVEN, SoundSource.NEUTRAL, 1.5f, 1);
         hit.discard();
         int n = (int) wisps(m).stream().filter(q -> q.getBoolean("done")).count();

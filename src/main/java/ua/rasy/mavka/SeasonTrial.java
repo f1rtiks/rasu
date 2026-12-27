@@ -30,6 +30,8 @@ final class SeasonTrial implements Trial {
     private static final List<Predicate<ItemStack>> CARE = List.of(s -> s.is(Items.WATER_BUCKET), s -> s.is(Items.BONE_MEAL), s -> s.is(ItemTags.LEAVES), s -> s.is(Items.SNOWBALL));
     /** Секунд росту після кожного догляду. */
     static final int REST = 45;
+    /** Секунд росте одна чверть дерева і скільки воно світиться, коли все готове. */
+    private static final int RISE = 6, SHINE = 6;
     private static List<String> bosses;
 
     static List<String> bosses() {
@@ -82,39 +84,76 @@ final class SeasonTrial implements Trial {
         return true;
     }
 
+    /** Паросток або стовбур, що виріс на його місці. */
+    static boolean part(CompoundTag m, BlockPos at) {
+        if (m.getInt("stage") != GROW) return false;
+        BlockPos d = at.subtract(BlockPos.of(m.getLong("pos")));
+        return d.equals(BlockPos.ZERO) || m.getInt("age") > 0 && Math.abs(d.getX()) <= 2 && Math.abs(d.getZ()) <= 2 && d.getY() >= 0 && d.getY() < 5;
+    }
+
+    private static void look(ServerPlayer p, CompoundTag m, BlockPos at) {
+        int age = m.getInt("age"), grow = m.getInt("grow");
+        List<Look> all = new ArrayList<>(List.of(Look.at(Look.VEINS, at).n(age)));
+        if (p.serverLevel().getBlockState(at).is(Rasy.SPROUT.get())) all.add(Look.at(Look.SPROUT, at).v(.25, 1));
+        if (grow > 0) all.add(Look.at(Look.GROW, at).n(age).v(0, RISE).age((RISE - grow) * 20));
+        Look.show(p, all);
+    }
+
+    /** Чверть доросла: рухомі блоки стають справжніми. */
+    private static void stand(ServerPlayer p, CompoundTag m, ServerLevel l, BlockPos at) {
+        int age = m.getInt("age");
+        if (age == 1) l.removeBlock(at, false);
+        long[] was = m.getLongArray("blocks"), now = Grove.build(l, at, Grove.part(age)).stream().mapToLong(BlockPos::asLong).toArray();
+        long[] all = Arrays.copyOf(was, was.length + now.length);
+        System.arraycopy(now, 0, all, was.length, now.length);
+        m.putLongArray("blocks", all);
+        l.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + 14, at.getZ() + .5, 120, 6, 6, 6, .1);
+        // кожна пора додає свій інструмент, під кінець грають усі чотири
+        var tune = List.of(SoundEvents.NOTE_BLOCK_FLUTE, SoundEvents.NOTE_BLOCK_GUITAR, SoundEvents.NOTE_BLOCK_HARP, SoundEvents.NOTE_BLOCK_BELL);
+        float[] pitch = {1, 1.26f, 1.5f, 2};
+        for (int i = 0; i < age; i++) l.playSound(null, at, tune.get(i).value(), SoundSource.BLOCKS, 3, pitch[i]);
+        if (p.distanceToSqr(at.getCenter()) < 9) p.teleportTo(at.getX() + 4.5, Raid.ground(l, at.getX() + 4, at.getZ()).getY() > at.getY() + 4 ? at.getY() + 1 : at.getY(), at.getZ() + .5);
+    }
+
     private static ServerLevel level(ServerPlayer p, CompoundTag m) { return p.server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(m.getString("dim")))); }
 
     /** ПКМ по паростку: чотири пори, чотири потреби. */
-    static void care(ServerPlayer p, CompoundTag m, BlockPos at, ItemStack s) {
-        if (m.getInt("stage") != GROW || at.asLong() != m.getLong("pos") || p.serverLevel() != level(p, m)) return;
+    static void care(ServerPlayer p, CompoundTag m, ItemStack s) {
+        if (p.serverLevel() != level(p, m)) return;
+        BlockPos at = BlockPos.of(m.getLong("pos"));
         int age = m.getInt("age");
         if (age > 3 || m.getInt("wait") > 0) { note(p, "season.wait"); return; }
         if (!CARE.get(age).test(s)) { note(p, "season.want." + age); return; }
         if (s.is(Items.WATER_BUCKET) && !p.isCreative()) p.setItemInHand(InteractionHand.MAIN_HAND, new ItemStack(Items.BUCKET));
         else s.consume(1, p);
         m.putInt("age", age + 1);
-        m.putInt("wait", REST);
+        m.putInt("wait", age < 3 ? REST : RISE + SHINE);
+        m.putInt("grow", RISE);
         ServerLevel l = p.serverLevel();
-        if (age < 3) l.setBlockAndUpdate(at, Rasy.SPROUT.get().defaultBlockState().setValue(SproutBlock.AGE, age + 1));
         l.sendParticles(ParticleTypes.HAPPY_VILLAGER, at.getX() + .5, at.getY() + .6, at.getZ() + .5, 30, .5, .5, .5, 0);
         l.playSound(null, at, SoundEvents.BONE_MEAL_USE, SoundSource.BLOCKS, 1, 1);
+        look(p, m, at);
         step(p, "season.cared", age + 1);
     }
 
     @Override
     public void second(ServerPlayer p, CompoundTag m) {
         if (m.getInt("stage") == SEED && !has(p, Rasy.SEED.get())) p.getInventory().add(new ItemStack(Rasy.SEED.get()));
-        if (m.getInt("stage") != GROW || m.getInt("wait") == 0) return;
+        if (m.getInt("stage") != GROW) return;
         ServerLevel l = level(p, m);
         BlockPos at = BlockPos.of(m.getLong("pos"));
         if (p.serverLevel() != l || p.distanceToSqr(at.getCenter()) > 64 * 64) return;       // дерево росте, поки Мавка поруч
+        look(p, m, at);
+        if (m.getInt("wait") == 0) return;
+        if (m.getInt("grow") > 0) {
+            m.putInt("grow", m.getInt("grow") - 1);
+            if (m.getInt("grow") == 0) stand(p, m, l, at);
+        }
         m.putInt("wait", m.getInt("wait") - 1);
         if (m.getInt("wait") > 0 || m.getInt("age") < 4) return;
-        l.removeBlock(at, false);
-        Grove.build(l, at, Grove.world());
+        m.remove("blocks");                                // дерево лишається у світі назавжди
         l.sendParticles(ParticleTypes.END_ROD, at.getX() + .5, at.getY() + 14, at.getZ() + .5, 400, 6, 6, 6, .1);
         l.playSound(null, at, SoundEvents.TOTEM_USE, SoundSource.BLOCKS, 2, .6f);
-        if (p.distanceToSqr(at.getCenter()) < 9) p.teleportTo(at.getX() + 4.5, Raid.ground(l, at.getX() + 4, at.getZ()).getY() > at.getY() + 4 ? at.getY() + 1 : at.getY(), at.getZ() + .5);
         complete(p);
     }
 
@@ -149,5 +188,9 @@ final class SeasonTrial implements Trial {
     public void clear(ServerPlayer p, CompoundTag m) {
         ServerLevel l = m.contains("dim") ? level(p, m) : null;
         if (l != null && l.getBlockState(BlockPos.of(m.getLong("pos"))).is(Rasy.SPROUT.get())) l.removeBlock(BlockPos.of(m.getLong("pos")), false);
+        if (l == null || !m.contains("blocks")) return;
+        var tree = Grove.world();
+        BlockPos base = BlockPos.of(m.getLong("pos"));
+        for (long b : m.getLongArray("blocks")) { var s = tree.get(BlockPos.of(b).subtract(base)); if (s != null && l.getBlockState(BlockPos.of(b)).is(s.getBlock())) l.setBlock(BlockPos.of(b), net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2); }
     }
 }

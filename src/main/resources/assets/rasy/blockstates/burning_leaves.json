@@ -1,7 +1,13 @@
 {
   "variants": {
-    "": {
-      "model": "rasy:block/burning_leaves"
+    "heat=0": {
+      "model": "rasy:block/ember_leaves"
+    },
+    "heat=1": {
+      "model": "rasy:block/scorched_leaves"
+    },
+    "heat=2": {
+      "model": "rasy:block/charred_leaves"
     }
   }
 }

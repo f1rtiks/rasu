@@ -15,6 +15,7 @@ import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.phys.*;
 
 /** Пошук місця: де стати, де поставити, де найближчий біом чи споруда. */
 public final class Site {
@@ -39,17 +40,36 @@ public final class Site {
         return null;
     }
 
-    /** Місце за min..max блоків від точки; якщо не знайшлося, сама точка. */
+    /** Чи бачить це місце хтось із гравців: воно перед очима й нічим не заступлене. */
+    public static boolean seen(ServerLevel l, BlockPos at) {
+        Vec3 to = at.getCenter().add(0, .6, 0);
+        for (ServerPlayer p : l.players()) {
+            Vec3 eye = p.getEyePosition(), d = to.subtract(eye);
+            double far = d.length();
+            if (far > 96 || p.isSpectator() || far > 3 && d.scale(1 / far).dot(p.getLookAngle()) < .4) continue;
+            if (l.clip(new ClipContext(eye, to, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS) return true;
+        }
+        return false;
+    }
+
+    /** Місце за min..max блоків від точки, якого ніхто не бачить; як усе навколо на видноті, то будь-яке, а якщо не знайшлося, сама точка. Просто неба шукає спершу просто неба, а не в печері. */
     public static BlockPos near(ServerLevel l, BlockPos c, double min, double max, RandomSource r) {
+        BlockPos open = null, cave = null;
+        boolean sky = outside(l, c);
         for (int i = 0; i < 40; i++) {
             double a = r.nextDouble() * Mth.TWO_PI, d = min + r.nextDouble() * (max - min);
             int x = c.getX() + (int) Math.round(Math.cos(a) * d), z = c.getZ() + (int) Math.round(Math.sin(a) * d);
             if (!loaded(l, x, z)) continue;
             BlockPos at = floor(l, x, c.getY(), z, i < 20 ? 10 : 24);
-            if (at != null) return at;
+            if (at == null) continue;
+            if (sky && !outside(l, at)) { if (cave == null) cave = at; continue; }
+            if (!seen(l, at)) return at;
+            if (open == null) open = at;
         }
-        return c;
+        return open != null ? open : cave != null ? cave : c;
     }
+
+    private static boolean outside(ServerLevel l, BlockPos at) { return at.getY() >= top(l, at.getX(), at.getZ()).getY(); }
 
     /** Чи гравець зараз у біомі з цією назвою; «#тег» теж можна. */
     public static boolean in(ServerLevel l, BlockPos at, String biome) {

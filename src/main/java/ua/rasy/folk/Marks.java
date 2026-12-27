@@ -30,11 +30,17 @@ public class Marks extends Stage {
     private BiConsumer<Run, BlockPos> dress = (r, at) -> {};
     private ParticleOptions glow = ParticleTypes.END_ROD;
     private boolean lure = true;
+    private double away;
+    private Consumer<Run> drawn = r -> {};
 
     /** what — id закляття чи назва навички для SPELL і SKILL. */
     public Marks(int n, How how, String what, Supplier<BlockState> cold, Supplier<BlockState> warm) { this.n = n; this.how = how; this.what = what; this.cold = cold; this.warm = warm; }
 
     public Marks spread(double min, double max) { this.min = min; this.max = max; return this; }
+    /** Усі мітки гуртом, за стільки блоків від гравця; spread тоді міряє від середини гурту. */
+    public Marks away(double blocks) { away = blocks; return this; }
+    /** Що показати клієнтам: щосекунди й щойно щось змінилося. */
+    public Marks drawn(Consumer<Run> f) { drawn = f; return this; }
     /** Мітки з'являються одна по одній, кожна за min..max блоків від гравця. */
     public Marks oneByOne() { single = true; return this; }
     /** Порядок має значення; помилка гасить усі. */
@@ -64,13 +70,14 @@ public class Marks extends Stage {
     @Override
     protected void begin(Run r) {
         r.s().put("marks", new ListTag());
+        if (away > 0) r.s().putLong("mid", Site.near(r.l(), r.p.blockPosition(), away * .7, away, r.p.getRandom()).asLong());
         for (int i = 0; i < (single ? 1 : n) && r.s().contains("marks"); i++) show(r);
     }
 
     protected BlockPos find(Run r, int i) {
         BlockPos best = null;
         for (int t = 0; t < 24; t++) {
-            BlockPos at = Site.near(r.l(), r.p.blockPosition(), min, max, r.p.getRandom());
+            BlockPos at = Site.near(r.l(), r.s().contains("mid") ? BlockPos.of(r.s().getLong("mid")) : r.p.blockPosition(), min, max, r.p.getRandom());
             if (best == null && all(r).stream().noneMatch(c -> at(c).equals(at))) best = at;
             if (!at.equals(r.p.blockPosition()) && all(r).stream().allMatch(c -> at(c).distSqr(at) > 16)) return at;
         }
@@ -88,6 +95,7 @@ public class Marks extends Stage {
         dress.accept(r, at);
         r.place(at, cold.get());
         shown.accept(r, i);
+        drawn.accept(r);
     }
 
     @Override
@@ -108,6 +116,7 @@ public class Marks extends Stage {
         if (how == How.STAND) for (CompoundTag c : all) if (!lit(c) && r.p.position().distanceToSqr(at(c).getBottomCenter()) < 4) { light(r, c); return; }
         if (lure) for (CompoundTag c : all) if (!lit(c)) { r.thread(glow, at(c)); break; }
         second.accept(r);
+        drawn.accept(r);
     }
 
     /** Гравець зробив із міткою те, що треба. */
@@ -126,6 +135,7 @@ public class Marks extends Stage {
         r.place(at, warm.get());
         r.puff(glow, at.getCenter(), 30, .4, .08);
         r.l().playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 2, .8f + .1f * have(r));
+        drawn.accept(r);
         done.accept(r, all.indexOf(c));
         if (!Quests.data(r.p).getBoolean("active") || r.stage() != this || !r.s().contains("marks")) return;      // done міг закінчити сходинку
         if (have(r) >= n) r.next();
