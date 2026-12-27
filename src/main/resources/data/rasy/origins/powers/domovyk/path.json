@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:oak_door",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "path"
+  },
+  "name": "power.rasy.domovyk.path.name",
+  "description": "power.rasy.domovyk.path.description"
+}

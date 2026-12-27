@@ -75,6 +75,21 @@ public final class Site {
         return open != null ? open : cave != null ? cave : c;
     }
 
+    /** Рівне вільне місце w×d×h поруч: кут із найменшими x і z. Немає такого, то високо над головою. */
+    public static BlockPos room(ServerLevel l, BlockPos c, int w, int h, int d, RandomSource r) {
+        for (int t = 0; t < 60; t++) {
+            BlockPos at = near(l, c, 2, 6 + t / 4, r).offset(-w / 2, 0, -d / 2);
+            if (clear(l, at, w, h, d) && stand(l, at.offset(w / 2, 0, d / 2))) return at;
+        }
+        for (int y = 0; y < 60; y++) if (clear(l, c.offset(-w / 2, y, 2), w, h, d)) return c.offset(-w / 2, y, 2);
+        return c.offset(-w / 2, 60, 2);
+    }
+
+    private static boolean clear(ServerLevel l, BlockPos at, int w, int h, int d) {
+        for (BlockPos b : BlockPos.betweenClosed(at, at.offset(w - 1, h - 1, d - 1))) if (!loaded(l, b.getX(), b.getZ()) || !free(l, b)) return false;
+        return true;
+    }
+
     private static boolean outside(ServerLevel l, BlockPos at) { return at.getY() >= top(l, at.getX(), at.getZ()).getY(); }
 
     /** Чи гравець зараз у біомі з цією назвою; «#тег» теж можна. */

@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:redstone_torch",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "jam"
+  },
+  "name": "power.rasy.hremlin.jam.name",
+  "description": "power.rasy.hremlin.jam.description"
+}

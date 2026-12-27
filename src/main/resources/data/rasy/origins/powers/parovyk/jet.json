@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:snowball",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "jet"
+  },
+  "name": "power.rasy.parovyk.jet.name",
+  "description": "power.rasy.parovyk.jet.description"
+}

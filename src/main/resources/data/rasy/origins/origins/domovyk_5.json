@@ -1,0 +1,20 @@
+{
+  "name": "origin.rasy.domovyk_5.name",
+  "description": "origin.rasy.domovyk_5.description",
+  "icon": "rasy:chronicle_domovyk",
+  "impact": "high",
+  "order": -1,
+  "powers": [
+    "rasy:domovyk/path",
+    "rasy:domovyk/walls",
+    "rasy:domovyk/host",
+    "rasy:domovyk/hide",
+    "rasy:domovyk/pantry",
+    "rasy:domovyk/guest",
+    "rasy:domovyk/telekinesis",
+    "rasy:domovyk/second",
+    "rasy:domovyk/ward",
+    "rasy:domovyk/homesick"
+  ],
+  "unchoosable": true
+}

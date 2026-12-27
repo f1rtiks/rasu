@@ -124,6 +124,9 @@ public final class Trail {
         r.stage().died(r, dead, killer);
     }
 
+    /** Раса каже квесту, що гравець щойно зробив: див. {@link Signal}. */
+    public static void signal(ServerPlayer p, String what) { Run r = of(p); if (r != null) r.stage().cast(r, what); }
+
     /** Гравець застосував активну навичку. */
     static void used(ServerPlayer p, Skill s) { Run r = of(p); if (r != null) r.stage().cast(r, s.name); }
 }

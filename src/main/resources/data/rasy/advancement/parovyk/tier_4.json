@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_parovyk"
+    },
+    "title": {
+      "translate": "advancement.rasy.parovyk_4.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.parovyk_4.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:parovyk/tier_3"
+}

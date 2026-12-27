@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_avtomat"
+    },
+    "title": {
+      "translate": "advancement.rasy.avtomat_5.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.avtomat_5.description"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:avtomat/tier_4"
+}

@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:tnt",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "mine"
+  },
+  "name": "power.rasy.hremlin.mine.name",
+  "description": "power.rasy.hremlin.mine.description"
+}

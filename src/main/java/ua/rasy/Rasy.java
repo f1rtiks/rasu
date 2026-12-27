@@ -51,10 +51,10 @@ public final class Rasy {
             () -> new SeedItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
     /** Книги рас, описаних списком ({@link ua.rasy.folk.Folk}): назва раси → книга. */
     public static final Map<String, DeferredItem<Item>> BOOKS = register("chronicle_", () -> new ChronicleItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)),
-            "molfar", "vovkulaka", "chuhaister", "moroznyk", "chort");
+            "molfar", "vovkulaka", "chuhaister", "moroznyk", "chort", "avtomat", "hremlin", "domovyk", "koval", "parovyk");
     /** Речі, які треба донести у квестах цих рас. */
     public static final Map<String, DeferredItem<Item>> RELICS = register("relic_", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()),
-            "bell", "ice", "crown", "stone");
+            "bell", "ice", "crown", "stone", "loot");
     /** Предмети, які живуть лише в межах квесту: їх не викинути, після спроби вони зникають. */
     public static final List<DeferredItem<Item>> QUEST_ITEMS = Stream.concat(Stream.of(COFFIN, SEED), RELICS.values().stream()).toList();
 

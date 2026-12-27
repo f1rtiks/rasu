@@ -1,0 +1,17 @@
+{
+  "name": "origin.rasy.koval_4.name",
+  "description": "origin.rasy.koval_4.description",
+  "icon": "rasy:chronicle_koval",
+  "impact": "high",
+  "order": 0,
+  "powers": [
+    "rasy:koval/hand",
+    "rasy:koval/swing",
+    "rasy:koval/sledge",
+    "rasy:koval/eyes",
+    "rasy:koval/harden",
+    "rasy:koval/slow",
+    "rasy:koval/short"
+  ],
+  "unchoosable": true
+}

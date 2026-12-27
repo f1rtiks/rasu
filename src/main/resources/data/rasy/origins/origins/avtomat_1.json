@@ -1,0 +1,12 @@
+{
+  "name": "origin.rasy.avtomat_1.name",
+  "description": "origin.rasy.avtomat_1.description",
+  "icon": "rasy:chronicle_avtomat",
+  "impact": "low",
+  "order": -3,
+  "powers": [
+    "rasy:avtomat/fuel",
+    "rasy:avtomat/wet",
+    "rasy:avtomat/dry"
+  ]
+}

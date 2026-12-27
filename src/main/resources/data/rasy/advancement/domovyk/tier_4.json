@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_domovyk"
+    },
+    "title": {
+      "translate": "advancement.rasy.domovyk_4.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.domovyk_4.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:domovyk/tier_3"
+}

@@ -33,7 +33,21 @@ final class Edge {
     /** Світ стихає на стільки тактів. */
     static void hush(int ticks) { hush = Math.max(hush, ticks); }
 
+    /** Шкала над хотбаром: завод, шум, тривога. Просять щотакту, інакше тане. */
+    private static float gauge, gaugeShown;
+    private static int gaugeColor, gaugeAsked;
+    static void gauge(double v, int c) { gauge += (float) (Mth.clamp(v, 0, 1) - gauge) * (gaugeShown < .05f ? 1 : .2f); gaugeColor = c; gaugeAsked = 3; }
+    private static void gauge(GuiGraphics g, int w, int h) {
+        if (gaugeShown < .04f) return;
+        int n = 20, x = w / 2 - n * 2, y = h - 84, a = (int) (gaugeShown * 255) << 24;
+        g.fill(x - 2, y - 2, x + n * 4 + 1, y + 6, (int) (gaugeShown * 170) << 24 | 0x140e0a);
+        g.fill(x - 2, y - 2, x + n * 4 + 1, y - 1, a | gaugeColor & 0x7f7f7f);
+        g.fill(x - 2, y + 5, x + n * 4 + 1, y + 6, a | gaugeColor & 0x7f7f7f);
+        for (int i = 0; i < n; i++) if (gauge * n > i) { g.fill(x + i * 4, y, x + i * 4 + 3, y + 4, a | gaugeColor); g.fill(x + i * 4, y, x + i * 4 + 3, y + 1, (int) (gaugeShown * 90) << 24 | 0xffffff); }
+    }
+
     static void tick() {
+        gaugeShown += ((gaugeAsked-- > 0 ? 1 : 0) - gaugeShown) * .25f;
         was = edge;
         edge += (want - edge) * .25f;
         want = 0;
@@ -51,7 +65,7 @@ final class Edge {
         }
     }
 
-    static void reset() { veil = veilWas = veilWant = edge = was = want = flash = shake = 0; hush = 0; }
+    static void reset() { gaugeShown = 0; gaugeAsked = 0; veil = veilWas = veilWant = edge = was = want = flash = shake = 0; hush = 0; }
 
     @SubscribeEvent
     static void draw(RenderGuiEvent.Pre e) {
@@ -73,6 +87,7 @@ final class Edge {
                 else if (x * 2 < w) g.fill(x, s == 2 ? d : h - d - cell, w - x, s == 2 ? d + cell : h - d, c);
             }
         }
+        gauge(g, w, h);
         float v = Mth.lerp(pt, veilWas, veil);
         if (v > .02 && LookConfig.EDGE.get()) g.fill(0, 0, w, h, (int) (v * 255) << 24 | veilColor);
         if (flash > .03) g.fill(0, 0, w, h, (int) (Math.min(1, flash) * 150) << 24 | flashColor);

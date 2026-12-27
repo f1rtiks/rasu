@@ -4,13 +4,15 @@ import com.cyberday1.neoorigins.api.NeoOriginsAPI;
 import java.util.*;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import ua.rasy.folk.craft.*;
 import ua.rasy.folk.magic.*;
 import ua.rasy.mavka.Mavka;
 import ua.rasy.upyr.Upyr;
 
 /** Раси, у які вже можна грати. */
 public final class Kins {
-    public static final List<Kin> ALL = List.of(Upyr.KIN, Mavka.KIN, Molfar.KIN, Vovkulaka.KIN, Chuhaister.KIN, Moroznyk.KIN, Chort.KIN);
+    public static final List<Kin> ALL = List.of(Upyr.KIN, Mavka.KIN, Molfar.KIN, Vovkulaka.KIN, Chuhaister.KIN, Moroznyk.KIN, Chort.KIN,
+            Avtomat.KIN, Hremlin.KIN, Domovyk.KIN, Koval.KIN, Parovyk.KIN);
 
     /** Раса з таким номером у races.json або null, якщо вона ще не готова. */
     public static Kin at(int index) {

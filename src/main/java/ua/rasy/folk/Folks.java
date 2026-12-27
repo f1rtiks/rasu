@@ -79,6 +79,7 @@ public final class Folks {
                 return;
             }
         });
+        quest(e.getEntity(), (r, s) -> { if (s instanceof Ride && (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || e.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL))) e.setCanceled(true); });
         if (e.isCanceled()) return;
         with(e.getEntity(), (p, k, t) -> k.harm(p, t, e));
         if (!e.isCanceled() && by != e.getEntity()) with(by, (p, k, t) -> k.strike(p, t, e.getEntity(), e));
@@ -215,7 +216,18 @@ public final class Folks {
     static String last(ServerPlayer p) { return LAST.getOrDefault(p.getUUID(), ""); }
 
     @SubscribeEvent
+    static void crafted(PlayerEvent.ItemCraftedEvent e) { with(e.getEntity(), (p, k, t) -> k.made(p, t, e.getCrafting())); }
+
+    /** Природна поява ворогів: раса може тримати свій дім чистим. */
+    @SubscribeEvent
+    static void born(net.neoforged.neoforge.event.entity.living.FinalizeSpawnEvent e) {
+        if (e.getSpawnType() != MobSpawnType.NATURAL || !(e.getEntity() instanceof net.minecraft.world.entity.monster.Enemy) || !(e.getLevel() instanceof net.minecraft.world.level.ServerLevelAccessor a)) return;
+        for (ServerPlayer p : a.getLevel().getServer().getPlayerList().getPlayers()) with(p, (q, k, t) -> { if (!e.isSpawnCancelled() && !k.spawns(q, t, new net.minecraft.world.phys.Vec3(e.getX(), e.getY(), e.getZ()))) { e.setSpawnCancelled(true); e.setCanceled(true); } });
+    }
+
+    @SubscribeEvent
     static void impact(ProjectileImpactEvent e) {
+        if (e.getProjectile() instanceof Projectile b) with(b.getOwner(), (p, k, t) -> k.landed(p, t, b, e.getRayTraceResult().getLocation()));
         if (!(e.getProjectile() instanceof Projectile b) || !(e.getRayTraceResult() instanceof BlockHitResult h)) return;
         quest(b.getOwner(), (r, s) -> s.hit(r, h.getBlockPos(), b));
     }

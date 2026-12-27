@@ -11,6 +11,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.Vec3;
+import ua.rasy.client.scene.Props.Prop;
 
 import static ua.rasy.client.scene.Pix.*;
 
@@ -126,6 +127,65 @@ final class Kit {
     static double body(LivingEntity m, float pt) { return -Math.toRadians(net.minecraft.util.Mth.rotLerp(pt, m.yBodyRotO, m.yBodyRot)); }
     /** Крок справжньої істоти для нашої моделі. */
     static Gait walk(LivingEntity m, float pt, double lie, double head) { return new Gait(m.walkAnimation.position(pt) * .66, m.walkAnimation.speed(pt) * .9, lie, head, 1); }
+
+    // ── механізми ──────────────────────────────────────────────────────────
+
+    /** Шестерня у площині xy, вісь по z. */
+    static void gear(Pix x, Mat c, double r, int n, double th, double turn) {
+        x.in(0, 0, 0).rz(turn);
+        x.box(c, 0, -r * .72, 0, r * 1.44, r * 1.44, th);
+        x.in(0, 0, 0).rz(.785); x.box(c, 0, -r * .72, 0, r * 1.44, r * 1.44, th * .96); x.out();
+        for (int i = 0; i < n; i++) { x.in(0, 0, 0).rz(i * 6.2832 / n); x.box(c, 0, r * .74, 0, r * .34, r * .36, th); x.out(); }
+        x.box("iron", 0, -r * .2, 0, r * .4, r * .4, th + 2);
+        x.out();
+    }
+
+    /** Кружало з поділками обличчям до +z; зелена зона від from до to частини кола. */
+    static void dial(Pix x, double r, double from, double to, double at, String hand) {
+        x.box("dark", 0, -r - 2, -1.6, r * 1.5, r * 2 + 4, 2); x.box("dark", 0, -r * .75, -1.6, r * 2 + 4, r * 1.5, 2);
+        for (int i = 0; i < 32; i++) {
+            double q = i / 32.0; boolean ok = q >= from && q <= to;
+            x.in(0, 0, 0).rz(-q * 6.2832); x.box(ok ? lit("#4aff6a") : m("#c9b48a"), 0, r - 3.4, .2, ok ? 3 : 1.6, 3.4, 1.2); x.out();
+        }
+        hand(x, at, r * .82, hand, 1.4);
+        x.box("gold", 0, -1.4, 1.2, 2.8, 2.8, 2);
+    }
+    static void hand(Pix x, double at, double r, String c, double z) { x.in(0, 0, z).rz(-at * 6.2832); x.box(lit(c), 0, -2, 0, 1.6, r + 2, .8); x.out(); }
+
+    /** Стає перед гравцем: dx ліворуч, dy вгору, dz уперед. Закривати одним out(). */
+    static Pix before(Prop p, Pix x, float pt, double dx, double dy, double dz) {
+        double a = p.entity() == null ? 0 : -Math.toRadians(p.entity().getViewYRot(pt));
+        x.in(0, 0, 0).ry(a);
+        x.ps.translate(dx, dy, dz);
+        return x;
+    }
+
+    /** Чотири сторони: та, що дивиться на гравця, коли річ з'явилася. Далі не крутиться. */
+    static double turn(Prop p) { if (p.turn == 0) p.turn = Math.round(face(p.now.at()) / 1.5708) * 1.5708 + 6.2832; return p.turn; }
+    /** 0 або пів оберта: лицем до гравця, коли річ стоїть уздовж x. */
+    static double flip(Prop p) { return Minecraft.getInstance().gameRenderer.getMainCamera().getPosition().z < p.now.at().z ? Math.PI : 0; }
+
+    /** Тріщини на передній стінці: що менше ціле, то більше. */
+    static void cracks(Pix x, double w, double h, double z, double whole) {
+        for (int i = 0; i < 9; i++) if (rnd(i, 7) > whole * 1.25) { x.in((rnd(i, 1) - .5) * w, rnd(i, 2) * h, z).rz(rnd(i, 3) * 3); x.box("#0c0808", 0, 0, 0, 1.4, 4 + rnd(i, 4) * 8, .6); x.box(lit("#ff7a2a").fade(.8), 0, 1, .1, .7, 3 + rnd(i, 4) * 5, .6); x.out(); }
+    }
+
+    /** Клуби, що летять угору: дим або пара. */
+    static void smoke(Pix x, String c, int n, double px, double py, double pz, double w, double h, double f, double k) {
+        for (int i = 0; i < n; i++) { double q = x.loop(i, f); x.in(px + (rnd(i, 1) - .5) * w * (.4 + q), py + q * h, pz + (rnd(i, 2) - .5) * w * (.4 + q)).ry(i); double s = (2 + 5 * q) * k; x.box(m(c).fade((1 - q) * .75), 0, 0, 0, s, s, s); x.out(); }
+    }
+
+    /** Колір розпеченого металу: 0 холодний, .3 вишневий, .6 помаранчевий, .8 жовтий, 1 білий. */
+    static Mat hot(double h) {
+        double[][] c = {{0x6e, 0x70, 0x78}, {0x8a, 0x1c, 0x14}, {0xff, 0x6a, 0x12}, {0xff, 0xc4, 0x3a}, {0xff, 0xf6, 0xdc}};
+        double[] at = {0, .32, .62, .82, 1};
+        h = Pix.cl(h);
+        int i = 0; while (i < 3 && h > at[i + 1]) i++;
+        double q = Pix.cl((h - at[i]) / (at[i + 1] - at[i]));
+        int v = 0; for (int j = 0; j < 3; j++) v = v << 8 | (int) (c[i][j] + (c[i + 1][j] - c[i][j]) * q) & 0xf8;
+        String s = String.format("#%06x", v);
+        return h > .14 ? lit(s) : m(s);
+    }
 
     private Kit() {}
 }

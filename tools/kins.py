@@ -21,7 +21,7 @@ def java(race):
     """Навички з класу: id → (ступінь, рівнів, закляття)."""
     src = open(glob.glob(f'src/main/java/ua/rasy/folk/*/{race["id"].capitalize()}.java')[0], encoding='utf-8').read()
     out = {}
-    for kind, name, tier, rest in re.findall(r'= (spell|skill|action)\("([A-Z_]+)", (\d), ("?\w+"?)\)', src):
+    for kind, name, tier, rest in re.findall(r'= (spell|skill|action)\("([A-Z_0-9]+)", (\d), ("?\w+"?)\)', src):
         out[name.lower()] = (int(tier), 5, 'irons_spellbooks:' + rest.strip('"')) if kind == 'spell' else (int(tier), int(rest), '')
     return out
 
@@ -104,6 +104,12 @@ put('data/neoorigins/origins/origin_layers/origin.json', {'replace': True, 'orig
 # ── юшки для Чорта ──
 put('data/rasy/tags/item/soup.json', {'values': [f'minecraft:{i}' for i in 'mushroom_stew beetroot_soup rabbit_stew suspicious_stew'.split()]
     + [{'id': f'farmersdelight:{i}', 'required': False} for i in 'bone_broth beef_stew chicken_soup vegetable_soup fish_stew pumpkin_soup baked_cod_stew noodle_soup'.split()]})
+
+# ── страви гостей Домовика: спершу звичайні, далі Farmer's Delight ──
+for n, own, fd in (('bakery', 'bread', 'dumplings egg_sandwich chicken_sandwich bacon_sandwich hamburger mutton_wrap'), ('fish_dish', 'cooked_cod cooked_salmon', 'cooked_cod_slice cooked_salmon_slice grilled_salmon cod_roll salmon_roll'),
+                   ('meat_dish', 'cooked_beef cooked_porkchop cooked_chicken cooked_mutton cooked_rabbit', 'beef_patty cooked_bacon smoked_ham roast_chicken steak_and_potatoes roasted_mutton_chops honey_glazed_ham barbecue_stick'),
+                   ('sweet', 'cookie pumpkin_pie cake honey_bottle', 'apple_pie apple_pie_slice chocolate_pie chocolate_pie_slice sweet_berry_cheesecake sweet_berry_cheesecake_slice honey_cookie sweet_berry_cookie cake_slice pumpkin_pie_slice glow_berry_custard')):
+    put(f'data/rasy/tags/item/{n}.json', {'values': [f'minecraft:{i}' for i in own.split()] + [{'id': f'farmersdelight:{i}', 'required': False} for i in fd.split()]})
 
 # ── світи квестів ──
 def world(name, biome, mountain, **o):

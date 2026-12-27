@@ -47,9 +47,9 @@ public class FolkTest {
   static void ticks(ServerPlayer p){ p.tickCount++; if(p.tickCount%20==0) p.tickCount++; NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(p)); }
   static Folk kin(ServerPlayer p){ return (Folk)Kins.of(p); }
   static String spell(ServerPlayer p){ return kin(p).skills.stream().map(s->s.spell).filter(s->!s.isEmpty()).findFirst().orElse(""); }
-  static void slay(ServerPlayer p,LivingEntity e){ e.invulnerableTime=0; if(e instanceof net.minecraft.world.entity.boss.wither.WitherBoss w) w.setInvulnerableTicks(0); String s=spell(p); e.hurt(s.isEmpty()?p.damageSources().playerAttack(p):SpellDamageSource.source(p,SpellRegistry.getSpell(s)),1e6f);
+  static void slay(ServerPlayer p,LivingEntity e){ e.invulnerableTime=0; if(e instanceof net.minecraft.world.entity.boss.wither.WitherBoss w) w.setInvulnerableTicks(0); String s=spell(p); e.hurt(kin(p).id.equals("hremlin")?p.damageSources().explosion(p,p):s.isEmpty()?p.damageSources().playerAttack(p):SpellDamageSource.source(p,SpellRegistry.getSpell(s)),1e6f);
     if(e.isAlive()&&!(e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)) throw new GameTestAssertException(kin(p).id+": не вбито "+e+" "+Quests.describe(p)); if(e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) { e.setHealth(0); e.die(p.damageSources().playerAttack(p)); } }
-  static void clear(ServerPlayer p,Predicate<Mob> f){ for(Mob m:new ArrayList<>(Trail.of(p)==null?List.<Mob>of():Trail.of(p).mine(400))) if(m.isAlive()&&f.test(m)) slay(p,m); }
+  static void clear(ServerPlayer p,Predicate<Mob> f){ for(Mob m:new ArrayList<>(Trail.of(p)==null?List.<Mob>of():Trail.of(p).mine(400))) if(m.isAlive()&&!m.isInvulnerable()&&f.test(m)) slay(p,m); }
   static boolean click(ServerPlayer p,BlockPos at){ var e=new PlayerInteractEvent.RightClickBlock(p,InteractionHand.MAIN_HAND,at,new BlockHitResult(at.getCenter(),Direction.UP,at,false)); NeoForge.EVENT_BUS.post(e); return e.isCanceled(); }
   static boolean touch(ServerPlayer p,Entity t,ItemStack i){ p.setItemInHand(InteractionHand.MAIN_HAND,i); var e=new PlayerInteractEvent.EntityInteract(p,InteractionHand.MAIN_HAND,t); NeoForge.EVENT_BUS.post(e); return e.isCanceled(); }
   static void chant(ServerPlayer p,String s){ MagicData.getPlayerMagicData(p).setMana(1000); if(!ability(p,s.substring(s.indexOf(':')+1))) throw new GameTestAssertException(kin(p).id+": не читається "+s); MagicData.getPlayerMagicData(p).casting=""; }
@@ -71,6 +71,7 @@ public class FolkTest {
       case "Shells"->{ for(int i=0;i<400;i++) ticks(p); click(p,BlockPos.of(c.getLong("p"+c.getInt("ball")))); return; }
       case "Climb"->{ if(!l.dimension().equals(Trials.MOUNTAIN)) throw new GameTestAssertException("не на горі: "+l.dimension()); if(c.getInt("best")==0) told(p); p.setItemInHand(InteractionHand.MAIN_HAND,r.relic("stone")); p.setPos(p.getX(),p.getY()+20,p.getZ()); p.setOnGround(true); sec(p,1); return; }
     }
+    if(Craft.turn(p,r,s,n)) return;
     if(s instanceof Slay){ for(String b:kin(p).bosses()) if(act(p)&&Trail.of(p)!=null&&Trail.of(p).stage()==s&&((List<?>)call(s,"bosses")).contains(b)&&!r.s().getList("kills",8).contains(net.minecraft.nbt.StringTag.valueOf(b))) { @SuppressWarnings("unchecked") var t=(EntityType<? extends LivingEntity>)BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(b)); slay(p,mob(l,t,p,4,0)); } return; }
     if(s instanceof Duel){ if(l.dimension().equals(Trials.MOUNTAIN)){ var w=EntityType.HUSK.create(l); w.setUUID(c.getUUID("foe")); slay(p,w); return; } sec(p,1); if(r.entity("foe") instanceof Mob m){ clear(p,o->o!=m); slay(p,m); } return; }
     if(s instanceof Reach){ c.putLong("to",p.blockPosition().asLong()); sec(p,1); return; }

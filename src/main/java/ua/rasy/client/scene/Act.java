@@ -14,7 +14,7 @@ import ua.rasy.client.scene.Props.Prop;
 
 /** Сцени однієї раси: що показати на місці, на істоті, на тілі гравця і яку позу він має. Нова раса — клас і рядок у {@link #ALL}. */
 abstract class Act {
-    static final List<Act> ALL = List.of(new Vovkulaka(), new Chuhaister(), new Moroznyk(), new Chort());
+    static final List<Act> ALL = List.of(new Vovkulaka(), new Chuhaister(), new Moroznyk(), new Chort(), new Rails(), new Avtomat(), new Hremlin(), new Domovyk(), new Koval(), new Parovyk());
 
     /** Разова подія щойно почалася. */
     void cue(Prop p) {}
