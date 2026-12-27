@@ -21,6 +21,10 @@ public final class RacialSpells {
     private static final Set<String> SPELLS = new HashSet<>();
     static { for (Kin k : Kins.ALL) for (Skill s : k.skills) if (!s.wheel().isEmpty()) SPELLS.add(s.wheel()); }
 
+    /** Закляття, які з рівнями дорожчали понад увесь запас мани раси (100, у Чугайстра 50): з цим множником вистачає й на п'ятий рівень. */
+    private static final Map<String, Double> CHEAPER = Map.of("irons_spellbooks:black_hole", .14, "irons_spellbooks:portal", .4, "irons_spellbooks:charge", .66,
+            "irons_spellbooks:stomp", .55, "irons_spellbooks:earthquake", .55, "irons_spellbooks:oakskin", .76);
+
     /** Навичка гравця, що є цим закляттям; те саме закляття може бути в кількох рас. */
     private static Skill skill(ServerPlayer p, String spell) {
         Kin k = Kins.of(p);
@@ -64,7 +68,9 @@ public final class RacialSpells {
 
     @SubscribeEvent
     static void noCrafting(ModifyDefaultConfigValuesEvent e) {
-        if (isRacial(e.getSpell().getSpellId())) e.setDefaultValue(SpellConfigParameter.ALLOW_CRAFTING, false);
+        String id = e.getSpell().getSpellId();
+        if (isRacial(id)) e.setDefaultValue(SpellConfigParameter.ALLOW_CRAFTING, false);
+        if (CHEAPER.containsKey(id)) e.setDefaultValue(SpellConfigParameter.MANA_MULTIPLIER, CHEAPER.get(id));
     }
 
     @SubscribeEvent(priority = EventPriority.HIGH)
