@@ -154,6 +154,8 @@
   "rasy.overlay.on": "Shown",
   "rasy.overlay.off": "Hidden",
   "rasy.overlay.done": "Done",
+  "rasy.overlay.spells.on": "Other spells: shown",
+  "rasy.overlay.spells.off": "Other spells: hidden",
   "rasy.overlay.place.l": "Left",
   "rasy.overlay.place.r": "Right",
   "rasy.overlay.place.t": "Top",

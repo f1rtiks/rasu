@@ -154,6 +154,8 @@
   "rasy.overlay.on": "Показано",
   "rasy.overlay.off": "Сховано",
   "rasy.overlay.done": "Готово",
+  "rasy.overlay.spells.on": "Чужі закляття: показано",
+  "rasy.overlay.spells.off": "Чужі закляття: сховано",
   "rasy.overlay.place.l": "Ліворуч",
   "rasy.overlay.place.r": "Праворуч",
   "rasy.overlay.place.t": "Угорі",

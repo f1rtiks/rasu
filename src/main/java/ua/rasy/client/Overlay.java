@@ -1,9 +1,12 @@
 package ua.rasy.client;
 
 import com.cyberday1.neoorigins.client.*;
-import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.platform.*;
+import io.redspace.ironsspellbooks.api.magic.SpellSelectionManager;
 import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
 import io.redspace.ironsspellbooks.player.ClientMagicData;
+import io.redspace.ironsspellbooks.api.spells.AbstractSpell;
+import java.io.*;
 import java.util.*;
 import net.minecraft.client.*;
 import net.minecraft.client.gui.GuiGraphics;
@@ -11,6 +14,7 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import net.minecraft.world.entity.HumanoidArm;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -37,12 +41,15 @@ public final class Overlay {
             new Active("root", "mavka/root", "irons_spellbooks:root"),
             new Active("bless", "mavka/blessing", "irons_spellbooks:blessing_of_life"),
             new Active("oak", "mavka/oakskin", "irons_spellbooks:oakskin")));
-    private static final ResourceLocation MAX_MANA = ResourceLocation.parse("irons_spellbooks:max_mana"), MANA_BAR = ResourceLocation.parse("irons_spellbooks:mana_overlay");
+    private static final ResourceLocation MAX_MANA = ResourceLocation.parse("irons_spellbooks:max_mana"), MANA_BAR = ResourceLocation.parse("irons_spellbooks:mana_overlay"),
+            SPELL_BAR = ResourceLocation.parse("irons_spellbooks:spell_bar");
     private static final int HOTBAR = 91;
     private static final KeyMapping MENU = new KeyMapping("key.rasy.overlay", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.KEY_I, "key.categories.rasy");
 
     private static final Hud.Data DATA = new Hud.Data(), DEMO = new Hud.Data();
     private static final List<Active> LIST = new ArrayList<>();
+    /** Чужі закляття зі значками, які вже прочитано з ресурсів; ключ — id і назва. */
+    private static final Map<String, Hud.Spell> SPELLS = new HashMap<>();
     private static int tier, race;
     private static long undyingEnd;
     private static int undyingAll;
@@ -109,6 +116,43 @@ public final class Overlay {
             }
             held[i] = down;
         }
+        spells(mc.player);
+    }
+
+    /** Закляття з книги, зброї та спорядження у тому порядку, у якому їх гортає Iron's Spells. */
+    private static void spells(LocalPlayer p) {
+        SpellSelectionManager all = OverlayConfig.SPELLS.get() ? ClientMagicData.getSpellSelectionManager() : null;
+        var options = all == null ? List.<SpellSelectionManager.SelectionOption>of() : all.getAllSpells();
+        int sel = all == null ? -1 : all.getGlobalSelectionIndex(), from = Math.max(0, Math.min(sel - Hud.SPELLS + 1, options.size() - Hud.SPELLS));      // якщо їх забагато, вибране все одно видно
+        List<Hud.Spell> now = new ArrayList<>();
+        for (var o : options.subList(from, Math.min(options.size(), from + Hud.SPELLS))) {
+            AbstractSpell spell = o.spellData.getSpell();
+            var title = spell.getDisplayName(p);
+            String name = title.getStyle().isObfuscated() ? "???" : title.getString();
+            Hud.Spell s = SPELLS.computeIfAbsent(spell.getSpellId() + "|" + name, k -> new Hud.Spell(spell.getSpellId(), name, pixels(spell.getSpellIconResource())));
+            s.cost = o.getCastSource().consumesMana() ? spell.getManaCost(spell.getLevelFor(o.spellData.getLevel(), p)) : 0;
+            if (!DATA.spells.contains(s)) cool(s, s.id, false, 0, true);
+            now.add(s);
+        }
+        DATA.spells.clear();
+        DATA.spells.addAll(now);
+        DATA.picked = sel < 0 ? -1 : sel - from;
+    }
+
+    /** Значок закляття 16×16 з ресурсів самого Iron's Spells чи його доповнення. */
+    private static int[] pixels(ResourceLocation id) {
+        int[] o = new int[256];
+        Arrays.fill(o, 0xFF6A5A80);
+        var file = Minecraft.getInstance().getResourceManager().getResource(id);
+        if (file.isEmpty()) return o;
+        try (InputStream in = file.get().open(); NativeImage m = NativeImage.read(in)) {
+            int side = Math.min(m.getWidth(), m.getHeight());       // анімований значок — стовпчик кадрів, беремо перший
+            for (int i = 0; i < 256; i++) {
+                int q = m.getPixelRGBA(i % 16 * side / 16, i / 16 * side / 16);
+                o[i] = q & 0xFF00FF00 | (q & 0xFF) << 16 | q >> 16 & 0xFF;
+            }
+        } catch (IOException e) { Rasy.LOG.warn("Не вдалося прочитати значок {}", id, e); }
+        return o;
     }
 
     private static double mana(LocalPlayer p) {
@@ -135,24 +179,30 @@ public final class Overlay {
         DATA.mana = ClientMagicData.getPlayerMana();
         DATA.miss = Math.max(0, DATA.miss - dt);
         DATA.shown = fresh ? DATA.mana : DATA.shown + (DATA.mana - DATA.shown) * Math.min(1, dt * 9);
-        var cool = ClientMagicData.getCooldowns().getSpellCooldowns();
         String casting = ClientMagicData.isCasting() ? ClientMagicData.getCastingSpellId() : "";
         for (int i = 0; i < LIST.size(); i++) {
             Active a = LIST.get(i);
             Hud.Skill s = DATA.skills.get(i);
-            s.flash = Math.max(0, s.flash - dt);
-            s.deny = Math.max(0, s.deny - dt);
             boolean on = a.spell.isEmpty() ? bat : a.spell.equals(casting);
-            var c = a.spell.isEmpty() ? null : cool.get(a.spell);
-            double left = c == null ? 0 : c.getCooldownRemaining() / 20.0;
-            if (!fresh && (left > 0 != s.left > 0 || a.spell.isEmpty() && on != s.on)) s.flash = left > 0 || a.spell.isEmpty() ? .3 : .45;
-            s.on = on;
-            s.left = left;
-            if (c != null) s.cd = Math.max(.05, c.getSpellCooldown() / 20.0);
+            if (!fresh && a.spell.isEmpty() && on != s.on) s.flash = .3 + dt;
+            cool(s, a.spell, on, dt, fresh);
         }
+        for (Hud.Spell s : DATA.spells) cool(s, s.id, s.id.equals(casting), dt, fresh);
         var level = Minecraft.getInstance().level;
         DATA.undying = undyingAll == 0 || level == null || tier < 5 ? -1 : Math.max(0, undyingEnd - level.getGameTime()) / 20.0;
         DATA.undyingCd = Math.max(1, undyingAll / 20.0);
+    }
+
+    /** Перезарядка закляття id і спалахи, коли вона починається й закінчується. */
+    private static void cool(Hud.Skill s, String id, boolean on, double dt, boolean fresh) {
+        s.flash = fresh ? 0 : Math.max(0, s.flash - dt);
+        s.deny = Math.max(0, s.deny - dt);
+        var c = ClientMagicData.getCooldowns().getSpellCooldowns().get(id);
+        double left = c == null ? 0 : c.getCooldownRemaining() / 20.0;
+        if (!fresh && left > 0 != s.left > 0) s.flash = left > 0 ? .3 : .45;
+        s.on = on;
+        s.left = left;
+        if (c != null) s.cd = Math.max(.05, c.getSpellCooldown() / 20.0);
     }
 
     /** Приклад для меню, коли гравець ще без раси. */
@@ -259,6 +309,7 @@ public final class Overlay {
         boolean right = spot != null && Hud.free(v) && spot.x + 200 * spot.z > w / 2.0;
         StringBuilder k = new StringBuilder().append(v).append(d.race.index).append(p).append(right).append(d.undying >= 0).append(d.undying > 0).append(Math.round(d.max)).append(d == DEMO);
         for (Hud.Skill s : d.skills) k.append(s.key).append('|');
+        for (Hud.Spell s : d.spells) k.append(s.name()).append('|');
         boolean fresh = !k.toString().equals(boxKey);
         if (fresh) {        // межі міряємо на повній мані, щоб оверлей не сіпався
             boxKey = k.toString();
@@ -322,16 +373,21 @@ public final class Overlay {
         if (spot.y0 - 2 < e.getPosY() && spot.y0 > mc.getWindow().getGuiScaledHeight() / 3.0) e.setPosY((int) spot.y0 - 2);
     }
 
-    /** Смуга мани Iron's Spells зайва, поки ману показує оверлей. */
+    /** Смуга мани й панель заклять Iron's Spells зайві, поки те саме показує оверлей. */
     @SubscribeEvent
-    static void layer(RenderGuiLayerEvent.Pre e) { if (e.getName().equals(MANA_BAR) && shown()) e.setCanceled(true); }
+    static void layer(RenderGuiLayerEvent.Pre e) {
+        if ((e.getName().equals(MANA_BAR) || e.getName().equals(SPELL_BAR) && OverlayConfig.SPELLS.get()) && shown()) e.setCanceled(true);
+    }
 
     @SubscribeEvent
-    static void quit(ClientPlayerNetworkEvent.LoggingOut e) { tier = 0; undyingAll = 0; bat = false; DATA.skills.clear(); LIST.clear(); spot = null; }
+    static void quit(ClientPlayerNetworkEvent.LoggingOut e) { tier = 0; undyingAll = 0; bat = false; DATA.skills.clear(); DATA.spells.clear(); LIST.clear(); spot = null; }
 
     @EventBusSubscriber(modid = Rasy.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     static final class Setup {
         @SubscribeEvent static void keys(RegisterKeyMappingsEvent e) { e.register(MENU); }
+
+        /** Нові ресурси чи мова: значки й назви заклять треба прочитати заново. */
+        @SubscribeEvent static void reload(RegisterClientReloadListenersEvent e) { e.registerReloadListener((ResourceManagerReloadListener) m -> SPELLS.clear()); }
 
         @SubscribeEvent
         static void layers(RegisterGuiLayersEvent e) {

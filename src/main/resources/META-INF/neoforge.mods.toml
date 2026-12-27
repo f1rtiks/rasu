@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="MIT"
 [[mods]]
 modId="rasy"
-version="0.6.0"
+version="0.7.0"
 displayName="Раси: Еволюція"
 authors="f1rtiks"
 description="Раси, які ростуть через випробування. Готові раси: Упир і Мавка."

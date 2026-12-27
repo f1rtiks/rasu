@@ -14,6 +14,7 @@ final class OverlayConfig {
     private static final Builder BUILDER = new Builder();
     static final BooleanValue SHOW = BUILDER.comment("Чи показувати оверлей навичок і мани").define("overlay.show", true);
     static final IntValue VARIANT = BUILDER.comment("Номер оверлея, 1-10").defineInRange("overlay.variant", 1, 1, Hud.COUNT);
+    static final BooleanValue SPELLS = BUILDER.comment("Чи показувати в оверлеї закляття з книги, зброї та спорядження Iron's Spells; його власна панель заклять тоді схована").define("overlay.spells", true);
     static final EnumValue<Place> PLACE = BUILDER.comment("Місце на екрані: краї L R T, біля хотбара H ліворуч і B праворуч, C середина, кути TL TR BL BR, XY довільне")
             .defineEnum("overlay.place", Place.B);
     static final IntValue SIZE = BUILDER.comment("Розмір у відсотках").defineInRange("overlay.size", 100, MIN, MAX);
