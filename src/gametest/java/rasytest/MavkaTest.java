@@ -47,6 +47,14 @@ public class MavkaTest {
       body(h,l);
     });
   }
+  /** Справжня хода: нечисть сама доходить до паростка й топче його, хоч гравець стоїть поруч і б'є її. */
+  @GameTest(template="empty",timeoutTicks=900,batch="d") public static void walk(GameTestHelper h){ if("real".equals(System.getenv("RASY_ONLY"))){ h.succeed(); return; }
+    ServerLevel l=h.getLevel(); int x0=FX+400; for(int x=-5;x<=5;x++) for(int z=-5;z<=5;z++) l.setChunkForced((x0>>4)+x,(FZ>>4)+z,true);
+    ServerPlayer[] who={null}; boolean[] angry={false}; Set<Entity> hit=new HashSet<>(); Set<EntityType<?>> came=new HashSet<>();
+    h.runAfterDelay(60,()->{ var p=who[0]=player(h); time(l,18000); go(p,x0+3.5,FZ+.5); mavka(p,1); RasyConfig.SPROUT_SECONDS.set(180); Quests.start(p); m(p).putInt("stage",1); ok(MavkaQuests.plant(p,ground(l,x0,FZ)),"паросток для ходи"); });
+    for(int i=1;i<=30;i++) h.runAfterDelay(60+i*20,()->{ var p=who[0]; if(!act(p)) return; p.setHealth(20); Quests.second(p); for(var r:raiders(p)){ if(hit.add(r)) r.hurt(p.damageSources().playerAttack(p),1); if(r.getTarget()!=null) angry[0]=true; if(r.distanceToSqr(BlockPos.of(m(p).getLong("pos")).getCenter())<9) came.add(r.getType()); } });
+    h.runAfterDelay(680,()->{ var p=who[0]; int hp=act(p)?m(p).getInt("hp"):0; ok(hp<100&&!came.isEmpty(),"дійшли й топчуть: лишилося "+hp+", прийшли "+came); ok(!angry[0],"після удару не зляться в ході"); ok(p.getHealth()==20,"гравця не чіпали"); Quests.cancel(p); h.succeed(); });
+  }
   /** Шматок рівного лісу далеко від інших перевірок. */
   static void body(GameTestHelper h,ServerLevel l){
     var p=player(h); time(l,18000); go(p,FX+.5,FZ+.5); mavka(p,1);
@@ -65,9 +73,9 @@ public class MavkaTest {
     ok(Quests.start(p),"квест I знову"); fox=(Fox)l.getEntity(m(p).getUUID("fox")); var root=mob(l,FakeIss.ROOT.get(),p,3,0); fox.startRiding(root,true); s(p,1); ok(hint(p).equals("rasy.hint.seed.take"),"коріння тримає");
     var ev=new PlayerInteractEvent.EntityInteract(p,InteractionHand.MAIN_HAND,root); NeoForge.EVENT_BUS.post(ev); ok(ev.isCanceled()&&m(p).getInt("stage")==1&&p.getInventory().contains(q->q.is(Rasy.SEED.get())),"насінину забрано кліком по корінню"); root.discard(); fox.discard();
     p.drop(p.getInventory().getItem(p.getInventory().findSlotMatchingItem(new ItemStack(Rasy.SEED.get()))),false); 
-    var at=ground(l,FX+5,FZ); ok(MavkaQuests.plant(p,at)&&l.getBlockState(at).is(Rasy.SPROUT.get()),"паросток посаджено"); s(p,6); ok(!raiders(p).isEmpty(),"зомбі прийшли"); var z=raiders(p).get(0); z.setTarget(p); ok(z.getTarget()==null,"зомбі йде не по гравця"); z.setNoAi(true); z.moveTo(at.getX()+.5,at.getY(),at.getZ()+.5); s(p,1); ok(m(p).getInt("hp")<100,"зомбі топче: "+m(p).getInt("hp")); s(p,30); ok(!act(p)&&!l.getBlockState(at).is(Rasy.SPROUT.get()),"затоптали: провал, прибрано");
+    var at=ground(l,FX+5,FZ); ok(MavkaQuests.plant(p,at)&&l.getBlockState(at).is(Rasy.SPROUT.get()),"паросток посаджено"); s(p,6); ok(!raiders(p).isEmpty(),"зомбі прийшли"); var z=raiders(p).get(0); z.setTarget(p); ok(z.getTarget()==null,"нападник іде не по гравця"); for(var r:raiders(p)){ r.invulnerableTime=0; r.hurt(p.damageSources().playerAttack(p),1); r.setTarget(p); for(int i=0;i<5;i++) r.tick(); ok(r.getTarget()==null,"і після удару не злиться: "+r.getType()); } z.setNoAi(true); z.moveTo(at.getX()+.5,at.getY(),at.getZ()+.5); s(p,1); ok(m(p).getInt("hp")<100,"зомбі топче: "+m(p).getInt("hp")); s(p,30); ok(!act(p)&&!l.getBlockState(at).is(Rasy.SPROUT.get()),"затоптали: провал, прибрано");
     Quests.second(p); raiders(p).forEach(Entity::discard);
-    Quests.start(p); m(p).putInt("stage",1); MavkaQuests.plant(p,at); for(int i=0;i<70&&act(p);i++){ s(p,1); raiders(p).forEach(Entity::discard); } ok(!act(p)&&Quests.quest(p)==2&&l.getBlockState(at).is(BlockTags.SAPLINGS),"квест I пройдено, виріс саджанець"); ok(p.getInventory().contains(q->q.is(Rasy.FOREST_CHRONICLE.get())),"Літопис лісу видано"); l.removeBlock(at,false);
+    Quests.start(p); m(p).putInt("stage",1); MavkaQuests.plant(p,at); var kinds=new HashSet<EntityType<?>>(); int foes=0; for(int i=0;i<70&&act(p);i++){ s(p,1); for(var r:raiders(p)){ foes++; kinds.add(r.getType()); r.discard(); } } ok(foes>=12&&kinds.size()>=3,"нападників "+foes+", різновидів "+kinds.size()); ok(!act(p)&&Quests.quest(p)==2&&l.getBlockState(at).is(BlockTags.SAPLINGS),"квест I пройдено, виріс саджанець"); ok(p.getInventory().contains(q->q.is(Rasy.FOREST_CHRONICLE.get())),"Літопис лісу видано"); l.removeBlock(at,false);
 
     // II: Зниклі вогники
     ok(Quests.start(p),"квест II почато"); long end=System.currentTimeMillis()+60000; while(m(p).getList("wisps",10).stream().anyMatch(w->!((CompoundTag)w).contains("x"))&&System.currentTimeMillis()<end){ Quests.second(p); try{Thread.sleep(5);}catch(InterruptedException e){} }

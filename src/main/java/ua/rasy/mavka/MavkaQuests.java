@@ -109,10 +109,11 @@ public final class MavkaQuests {
     @SubscribeEvent
     static void noLoot(LivingDropsEvent e) { if (!Raid.ward(e.getEntity()).isEmpty()) e.setCanceled(true); }
 
-    /** Нападникам потрібен не гравець; зляться лише на того, хто їх ударив. Блейзи й піроманти б'ють Мавку завжди. */
+    /** Нападникам потрібен не гравець; зляться лише на того, хто їх ударив, а одержимі навіть на нього ні. Блейзи й піроманти б'ють Мавку завжди. */
     @SubscribeEvent
     static void aim(LivingChangeTargetEvent e) {
         LivingEntity m = e.getEntity(), to = e.getNewAboutToBeSetTarget();
+        if (to != null && Raid.possessed(m)) { e.setCanceled(true); return; }
         if (to == null || !Raid.raider(m) || to == m.getLastHurtByMob() || !Raid.ward(to).isEmpty() || !(m instanceof net.minecraft.world.entity.monster.Zombie || m instanceof net.minecraft.world.entity.monster.Spider || m instanceof net.minecraft.world.entity.monster.AbstractSkeleton)) return;
         e.setCanceled(true);
     }
