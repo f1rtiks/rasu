@@ -49,7 +49,7 @@ public class HudShots {
     if(++t<wait) return; t=0; wait=10;
     if(step>13&&mc.screen!=null) mc.setScreen(null);     // клавіша G відкриває ще й інвентар Curios
     switch(step++){
-      case 0->{ if(mc.screen==null) step=0; wait=20; }
+      case 0->{ if(!(mc.screen instanceof ua.rasy.client.RaceScreen)) step=0; wait=20; }
       case 1->{ mc.screen.keyPressed(257,0,0); wait=60; }
       case 2->{ mc.setScreen(null); set(1,"B",100); Shots.srv(p->{ p.serverLevel().setDayTime(18000); for(int k=0;k<5;k++){ Quests.complete(p); p.setExperienceLevels(300); Quests.evolve(p); Quests.second(p); } }); wait=700; }
       case 3->{ state("r0"); key(86,true); wait=12; }
@@ -91,7 +91,7 @@ public class HudShots {
     var cd=ClientMagicData.getCooldowns().getSpellCooldowns(); cd.put("irons_spellbooks:blood_step",new CooldownInstance(240,140)); cd.put("minecraft:snowball",new CooldownInstance(200,90)); ClientMagicData.casting="irons_spellbooks:ray_of_siphoning";
     if(++t<wait) return; t=0; wait=8;
     switch(step){
-      case 0->{ if(mc.screen==null) return; wait=20; step++; }
+      case 0->{ if(!(mc.screen instanceof ua.rasy.client.RaceScreen)) return; wait=20; step++; }
       case 1->{ mc.screen.keyPressed(257,0,0); wait=60; step++; }
       case 2->{ mc.setScreen(null); Shots.srv(p->{ p.serverLevel().setDayTime(18000); p.setItemSlot(net.minecraft.world.entity.EquipmentSlot.OFFHAND,new ItemStack(Items.SHIELD)); }); set(1,"B",100); wait=60; step++; }
       case 3->{ Shots.shot("hud/t1"); System.out.println("[HUD] tier1"); step++; Shots.srv(p->{ for(int k=0;k<5;k++){ Quests.complete(p); p.setExperienceLevels(300); Quests.evolve(p); Quests.second(p); } p.setExperienceLevels(12); System.out.println("[HUD] tier "+Upyr.tierOf(p)); Quests.data(p).putLong("undying",p.server.overworld().getGameTime()-6000); p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,9999)); }); wait=700; }

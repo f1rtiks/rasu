@@ -4,7 +4,13 @@ import glob, json, os, shutil, subprocess, sys, urllib.parse, urllib.request
 
 NEO = "21.1.268"
 MODS = ["neo-origins", "irons-spells-n-spellbooks", "create", "create-aeronautics", "sable",
-        "l_enders-cataclysm", "mowzies-mobs", "the-twilight-forest", "farmers-delight"]
+        "l_enders-cataclysm", "mowzies-mobs", "farmers-delight",
+        "azurelib", "hazentouvelib", "soul-fire-d", "aces-spell-utils", "tectonic", "terralith",
+        # серверна оптимізація збірки (клієнтська на сервері не працює); список у HANDOFF.md
+        "lithium", "ferrite-core", "modernfix", "noisiumforked", "clumps", "chunky", "spark"]
+# Twilight Forest є лише на CurseForge. Hazen 'n Stuff на Modrinth старіший (1.4.0.13) і падає без Apothic Attributes
+FILES = ["https://edge.forgecdn.net/files/8277/644/hazennstuff-1.4.0.14.jar",
+         "https://edge.forgecdn.net/files/7791/610/twilightforest-1.21.1-4.8.3344-universal.jar"]
 UA = {"User-Agent": "minecraft-mod-ci/1.0"}
 
 def get(url):
@@ -27,6 +33,9 @@ while queue:
     open("smoke/mods/" + f["filename"], "wb").write(get(f["url"]))
     print("мод:", f["filename"])
     queue += [d["project_id"] for d in v["dependencies"] if d["dependency_type"] == "required" and d["project_id"] and d["project_id"] not in seen]
+for u in FILES:
+    open("smoke/mods/" + u.rsplit("/", 1)[1], "wb").write(get(u))
+    print("мод:", u.rsplit("/", 1)[1])
 print("НЕ ЗНАЙДЕНО:", *missing, sep="\n  ") if missing else None
 for j in glob.glob("build/libs/rasy-*.jar"): shutil.copy(j, "smoke/mods")
 open("smoke/installer.jar", "wb").write(get(f"https://maven.neoforged.net/releases/net/neoforged/neoforge/{NEO}/neoforge-{NEO}-installer.jar"))
