@@ -219,7 +219,7 @@ public final class Domovyk extends Folk {
         @Override protected Component hint(Run r) { return r.text((r.s().getBoolean("held") ? "place" : "riddle") + (r.s().contains("order") ? now(r) : 0)); }
         @Override protected int have(Run r) { return r.s().getInt("n"); }
         @Override protected int need(Run r) { return N; }
-        @Override protected void end(Run r) { r.each(64, Entity::discard); }
+        @Override protected void end(Run r) { r.each(64, r::vanish); }
     }
 
     /** III. П'ятеро гостей лише натякають, чого хочуть. Три хибні страви, і гість іде. */
@@ -269,7 +269,7 @@ public final class Domovyk extends Folk {
         @Override protected int have(Run r) { return r.s().getInt("n"); }
         @Override protected int need(Run r) { return 5; }
         @Override protected BlockPos goal(Run r) { return BlockPos.of(r.s().getLong("c")); }
-        @Override protected void end(Run r) { r.each(64, Entity::discard); }
+        @Override protected void end(Run r) { r.each(64, r::vanish); }
     }
 
     // ── навички ────────────────────────────────────────────────────────────

@@ -257,7 +257,7 @@ public class Masters extends Stage {
         r.s().remove("foe");
         beaten(r, id(r));
         r.m.putInt("won", won(r) + 1);
-        r.each(80, m -> { if (m != dead) m.discard(); });
+        r.each(80, m -> { if (m != dead) r.vanish(m); });
         if (won(r) >= who.apply(r).length) { r.m.remove("won"); r.m.remove("fight"); r.next(); return; }
         Quests.step(r.p, "master.won", Rasy.t("master." + face(r).key));
         call(r);
@@ -267,7 +267,7 @@ public class Masters extends Stage {
     protected void beaten(Run r, int id) {}
 
     @Override protected boolean heals(Run r) { return !grim; }
-    @Override protected void end(Run r) { r.each(80, m -> { if (m.isAlive()) m.discard(); }); if (r.m.getInt("at") + 1 >= r.trail.stages().size()) Planet.heavy(r.p); }
+    @Override protected void end(Run r) { r.each(80, m -> { if (m.isAlive()) r.vanish(m); }); if (r.m.getInt("at") + 1 >= r.trail.stages().size()) Planet.heavy(r.p); }
     @Override protected boolean percent() { return true; }
     @Override protected int have(Run r) { return Quests.hurt(foe(r)); }
     @Override protected Component hint(Run r) { return Component.empty().append(Rasy.t("master." + face(r).key).withStyle(net.minecraft.ChatFormatting.WHITE)).append(". ").append(Rasy.t("master." + face(r).key + ".how")); }

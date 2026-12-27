@@ -289,7 +289,7 @@ public final class Levitan extends Folk {
             show(r);
             return true;
         }
-        @Override protected void end(Run r) { r.each(40, Entity::discard); }
+        @Override protected void end(Run r) { r.each(40, r::vanish); }
         @Override protected int have(Run r) { return LAST - r.s().getInt("clock"); }
         @Override protected int need(Run r) { return LAST; }
     }

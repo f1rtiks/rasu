@@ -155,7 +155,7 @@ final class HeartTrial implements Trial {
         if (time >= all && m.getInt("slain") >= LEADERS) {
             m.putInt("won", RENEW);
             m.remove("fire");
-            foes.forEach(Entity::discard);
+            foes.forEach(e -> Quests.vanish(p, e));
         }
     }
 

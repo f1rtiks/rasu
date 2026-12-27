@@ -239,6 +239,6 @@ public final class Koval extends Folk {
             if (r.p.distanceToSqr(c.getBottomCenter()) < 7) { r.sound(SoundEvents.VILLAGER_CELEBRATE, 1); r.next(); }
         }
         @Override protected BlockPos goal(Run r) { return r.s().contains("c") ? BlockPos.of(r.s().getLong("c")) : null; }
-        @Override protected void end(Run r) { r.each(64, Entity::discard); }
+        @Override protected void end(Run r) { r.each(64, r::vanish); }
     }
 }

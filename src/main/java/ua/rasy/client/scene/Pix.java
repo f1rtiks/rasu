@@ -16,7 +16,7 @@ import org.joml.Vector3f;
 import ua.rasy.Rasy;
 
 /**
- * Пензель сцен: коробки з текстурами гри, сяйво й квадратні іскри. Одиниця — піксель Minecraft, 1/16 блока; y вгору, z уперед.
+ * Пензель сцен: коробки з власними текстурами (tools/pix.py), сяйво й квадратні іскри. Одиниця — піксель Minecraft, 1/16 блока; y вгору, z уперед.
  * x і z коробки — її середина, y — низ, як у макеті механік.
  */
 final class Pix {
@@ -34,15 +34,16 @@ final class Pix {
     }
     private static final Map<String, Mat> MATS = new HashMap<>();
 
-    /** Матеріал: назва блока або #колір. */
+    /** Матеріал: назва з tools/pix.py, #колір (тканина) або візерунок#колір: skin, fur, scale, membrane. */
     static Mat m(String c) { return MATS.computeIfAbsent(c, k -> make(k, false)); }
     /** Те саме, але світиться. */
     static Mat lit(String c) { return MATS.computeIfAbsent("!" + c, k -> make(c, true)); }
 
     private static Mat make(String c, boolean lit) {
-        if (!c.startsWith("#")) return new Mat(ResourceLocation.withDefaultNamespace("block/" + NAMES.getOrDefault(c, c)), 255, 255, 255, lit, 1);
-        int v = rgb(c);
-        return new Mat(ResourceLocation.withDefaultNamespace("block/white_concrete_powder"), up(v >> 16), up(v >> 8), up(v), lit, 1);
+        int h = c.indexOf('#');
+        if (h < 0) return new Mat(Rasy.id("block/pix/" + NAMES.getOrDefault(c, c)), 255, 255, 255, lit, 1);
+        int v = rgb(c.substring(h));
+        return new Mat(Rasy.id("block/pix/" + (h == 0 ? "cloth" : c.substring(0, h))), up(v >> 16), up(v >> 8), up(v), lit, 1);
     }
     static int rgb(String c) { return Integer.parseInt(c.substring(1), 16); }
     private static int up(int v) { return Math.min(255, (int) ((v & 255) / .887)); }
@@ -54,6 +55,8 @@ final class Pix {
     final double t;
     /** Далека сцена: без іскор. */
     boolean far;
+    /** Щойно вдарили: усе червоніє. */
+    boolean hurt;
 
     Pix(PoseStack ps, MultiBufferSource buf, int light, double t) { this.ps = ps; this.buf = buf; this.light = light; this.t = t; }
 
@@ -82,6 +85,13 @@ final class Pix {
 
     void box(Mat m, double x, double y, double z, double w, double h, double d) {
         if (m.alpha < .02 || w == 0 || h == 0 || d == 0) return;
+        if (melt != null) melt.box(this, m, x, y, z, w, h, d); else solid(m, x, y, z, w, h, d);
+    }
+
+    /** Поки річ зникає, кожна її коробка розпадається на шматки. */
+    Melt melt;
+
+    void solid(Mat m, double x, double y, double z, double w, double h, double d) {
         TextureAtlasSprite s = Minecraft.getInstance().getTextureAtlas(ATLAS).apply(m.tex);
         VertexConsumer v = buf.getBuffer(m.alpha < 1 ? RenderType.entityTranslucent(ATLAS) : RenderType.entityCutoutNoCull(ATLAS));
         float x0 = (float) (x - w / 2), x1 = (float) (x + w / 2), y0 = (float) y, y1 = (float) (y + h), z0 = (float) (z - d / 2), z1 = (float) (z + d / 2);
@@ -98,7 +108,7 @@ final class Pix {
         PoseStack.Pose pose = ps.last();
         for (int i = 0; i < 4; i++) {
             v.addVertex(pose, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(m.r, m.g, m.b, (int) (m.alpha * 255))
-                    .setUv(s.getU(i == 1 || i == 2 ? w : 0), s.getV(i < 2 ? h : 0)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(m.lit ? LightTexture.FULL_BRIGHT : light);
+                    .setUv(s.getU(i == 1 || i == 2 ? w : 0), s.getV(i < 2 ? h : 0)).setOverlay(hurt ? OverlayTexture.pack(0, true) : OverlayTexture.NO_OVERLAY).setLight(m.lit ? LightTexture.FULL_BRIGHT : light);
             if (m.lit) v.setNormal(0, 1, 0); else v.setNormal(pose, nx, ny, nz);
         }
     }
@@ -107,6 +117,7 @@ final class Pix {
 
     /** М'яке сяйво обличчям до гравця; k — яскравість. */
     void glow(String c, double x, double y, double z, double size, double k) {
+        if (melt != null) k *= 1 - melt.q();
         if (k < .02) return;
         int v = rgb(c);
         quad(buf.getBuffer(RenderType.eyes(GLOW)), x, y, z, size / 2, (int) ((v >> 16 & 255) * cl(k)), (int) ((v >> 8 & 255) * cl(k)), (int) ((v & 255) * cl(k)), 0, 0, 1, 1);
@@ -114,6 +125,7 @@ final class Pix {
 
     /** Квадратна іскра. */
     void spark(String c, double x, double y, double z, double size) {
+        if (melt != null) size *= 1 - melt.q();
         if (far || size <= 0) return;
         Mat m = lit(c);
         TextureAtlasSprite s = Minecraft.getInstance().getTextureAtlas(ATLAS).apply(m.tex);

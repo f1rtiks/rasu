@@ -140,17 +140,33 @@ public final class Quests {
         if (d.contains("try")) {
             d.remove("try");
             for (ServerLevel l : p.server.getAllLevels())
-                StreamSupport.stream(l.getAllEntities().spliterator(), false).filter(e -> e != null && mine(e, p) && e.getPersistentData().contains(TRY)).toList().forEach(Entity::discard);
+                StreamSupport.stream(l.getAllEntities().spliterator(), false).filter(e -> e != null && mine(e, p) && e.getPersistentData().contains(TRY)).toList().forEach(e -> vanish(p, e));
         }
         d.remove("active");
         removeQuestItems(p);
         bar(p, null, 0);
     }
 
+    /** Кінець спроби: речі квесту розпадаються на шматки, а не зникають миттю. Кличуть перед {@link #clearAttempt}. */
+    private static void close(ServerPlayer p, boolean won) {
+        Kin k = Kins.of(p);
+        ended = won;
+        if (data(p).getBoolean("active") && k != null) Look.show(p, Look.on(Look.GONE, p).v(won ? 1 : 0, 0).n(k.index));
+    }
+    /** Чим скінчилася остання спроба: так само зникають і її блоки. */
+    private static boolean ended;
+    public static boolean ended() { return ended; }
+
+    /** Прибирає істоту квесту так, щоб вона розпалася на очах. */
+    public static void vanish(ServerPlayer p, Entity e) {
+        if (e.level() == p.level() && e.isAlive() && e.distanceToSqr(p) < 96 * 96) { Kin k = Kins.of(p); Look.show(p, Look.on(Look.PUFFED, e).v(e.getBbHeight(), 0).n(k == null ? 0 : k.index)); }
+        e.discard();
+    }
+
     private static boolean questItem(ItemStack s) { return Rasy.QUEST_ITEMS.stream().anyMatch(s::is); }
 
     public static void removeQuestItems(ServerPlayer p) {
-        p.getInventory().clearOrCountMatchingItems(Quests::questItem, -1, p.inventoryMenu.getCraftSlots());
+        if (p.getInventory().clearOrCountMatchingItems(Quests::questItem, -1, p.inventoryMenu.getCraftSlots()) > 0 && Kins.of(p) != null) Look.show(p, Look.on(Look.SPENT, p).n(Kins.of(p).index));
         if (questItem(p.containerMenu.getCarried())) p.containerMenu.setCarried(ItemStack.EMPTY);
     }
 
@@ -162,7 +178,15 @@ public final class Quests {
     public static <T extends Entity> T own(T e, ServerPlayer p) {
         e.getPersistentData().putUUID(OWNER, p.getUUID());
         e.getPersistentData().putInt(TRY, data(p).getInt("try"));
+        if (e instanceof Mob m && Kins.of(p) != null) Look.tell(p, List.of(guise(m, Kins.of(p))));
         return e;
+    }
+
+    /** Роль істоти: яке вбрання з {@link ua.rasy.client.scene} їй дати; без ролі — за расою й видом. */
+    public static final String GUISE = "rasy_guise";
+    private static Look guise(Mob m, Kin k) { return Look.on(Look.GUISE, m).n(k.index | m.getPersistentData().getInt(GUISE) << 8); }
+    private static void guises(ServerPlayer p, Kin k) {
+        Look.show(p, p.serverLevel().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(80), m -> m.isAlive() && mine(m, p) && m.getPersistentData().contains(TRY)).stream().map(m -> guise(m, k)).toList());
     }
 
     public static boolean mine(Entity e, ServerPlayer p) {
@@ -211,12 +235,14 @@ public final class Quests {
 
     public static void cancel(ServerPlayer p) {
         if (!data(p).getBoolean("active")) return;
+        close(p, false);
         clearAttempt(p);
         toast(p, RasyNet.FAIL, title(p), t("cancelled"));
     }
 
     public static void fail(ServerPlayer p, String reason, Object... a) {
         Rasy.LOG.info("Квест {} гравця {} провалено: {}", quest(p), p.getScoreboardName(), reason);
+        close(p, false);
         clearAttempt(p);
         toast(p, RasyNet.FAIL, "rasy.failed", t("fail." + reason, a));
         sendState(p, false);
@@ -226,6 +252,7 @@ public final class Quests {
     public static void complete(ServerPlayer p) {
         int q = quest(p);
         if (q == 0) return;
+        close(p, true);
         clearAttempt(p);
         if (q == FIRST) {                          // перший квест не змінює ступінь, лише відкриває дорогу далі
             toast(p, RasyNet.FINISHED, "rasy.done", Component.translatable(key(p, "first.reward")));
@@ -398,7 +425,7 @@ public final class Quests {
             d.putInt("v", 2);
             if (d.getBoolean("active") || d.getBoolean("done")) d.putBoolean("first", true);
         }
-        if (tier > 0 && quest(p) > 0 && d.getBoolean("active") && p.isAlive()) k.second(p, d, quest(p));
+        if (tier > 0 && quest(p) > 0 && d.getBoolean("active") && p.isAlive()) { k.second(p, d, quest(p)); if (d.getBoolean("active")) guises(p, k); }
     }
 
     // ── оверлей квесту ─────────────────────────────────────────────────────

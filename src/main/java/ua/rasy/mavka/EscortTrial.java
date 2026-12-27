@@ -95,7 +95,7 @@ final class EscortTrial implements Trial {
         look(p, m, d, night);
         d.setNoAi(!night);
         if (!night) {                                  // удень дух спить і нікого не цікавить
-            Raid.near(p, d.blockPosition(), 48).forEach(Entity::discard);
+            Raid.near(p, d.blockPosition(), 48).forEach(e -> Quests.vanish(p, e));
             if (p.tickCount % 60 < 20) l.playSound(null, d.blockPosition(), SoundEvents.HORSE_BREATHE, SoundSource.NEUTRAL, .3f, 1.5f);
             return;
         }
@@ -201,7 +201,7 @@ final class EscortTrial implements Trial {
         if (!m.hasUUID("deer") || !m.getUUID("deer").equals(dead.getUUID())) return;
         m.remove("deer");
         m.putLong("at", m.getLong("camp"));
-        Raid.near(p, dead.blockPosition(), 48).forEach(Entity::discard);
+        Raid.near(p, dead.blockPosition(), 48).forEach(e -> Quests.vanish(p, e));
         step(p, "escort.fallen");
     }
 

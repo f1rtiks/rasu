@@ -231,7 +231,7 @@ public class Ride extends Stage {
     @Override protected void end(Run r) {
         r.p.stopRiding();
         if (r.entity("seat") != null) r.entity("seat").discard();
-        r.each(80, Entity::discard);
+        r.each(80, r::vanish);
     }
     @Override protected int have(Run r) { return (int) gone(r); }
     @Override protected int need(Run r) { return length; }

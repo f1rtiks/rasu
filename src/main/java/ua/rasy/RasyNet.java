@@ -75,9 +75,10 @@ public final class RasyNet {
     }
 
     /** Речі квестів навколо гравця. */
-    public record Scene(List<Look> all) implements CustomPacketPayload {
+    /** owner — номер гравця, чий це квест. */
+    public record Scene(int owner, List<Look> all) implements CustomPacketPayload {
         public static final Type<Scene> TYPE = new Type<>(Rasy.id("scene"));
-        static final StreamCodec<RegistryFriendlyByteBuf, Scene> CODEC = Look.CODEC.apply(ByteBufCodecs.list()).map(Scene::new, Scene::all);
+        static final StreamCodec<RegistryFriendlyByteBuf, Scene> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Scene::owner, Look.CODEC.apply(ByteBufCodecs.list()), Scene::all, Scene::new);
         @Override public Type<Scene> type() { return TYPE; }
     }
 
@@ -147,7 +148,7 @@ public final class RasyNet {
             if (ctx.player() instanceof ServerPlayer p) RaceChange.change(p, h.race);
             else ua.rasy.client.RaceScreen.openChange();
         });
-        r.playToClient(Scene.TYPE, Scene.CODEC, (s, ctx) -> ua.rasy.client.scene.Props.receive(s.all));
+        r.playToClient(Scene.TYPE, Scene.CODEC, (s, ctx) -> ua.rasy.client.scene.Props.receive(s.owner, s.all));
         r.playToClient(State.TYPE, State.CODEC, (s, ctx) -> ua.rasy.client.EvoScreen.show(s));
         r.playToClient(Toast.TYPE, Toast.CODEC, (t, ctx) -> ua.rasy.client.Toasts.add(t));
         r.playToClient(Quest.TYPE, Quest.CODEC, (q, ctx) -> ua.rasy.client.QuestOverlay.show(q));

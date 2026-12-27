@@ -21,14 +21,18 @@ import static ua.rasy.Look.*;
 @EventBusSubscriber(modid = Rasy.ID, value = Dist.CLIENT)
 public final class Props {
     /** Скільки тактів чекати нового слова сервера і скільки річ з'являється чи зникає. */
-    private static final int SILENCE = 70, FADE = 14;
+    private static final int SILENCE = 50, FADE = 14, MELT = 40;
     private static final double RANGE = 96, NEAR = 48;
 
     /** Річ або разова подія на клієнті. */
     static final class Prop {
         Look now;
         float a, b, pa, pb, yaw, pyaw;
-        int age, life, gone = -1, heard;
+        int age, life, gone = -1, heard, owner;
+        /** Як зникає: null — просто меншає, інакше розпадається на шматки. */
+        Melt melt;
+        /** Істота, яку ми малюємо самі: лишається тут, коли сервер її вже прибрав. */
+        LivingEntity was;
         boolean fresh;
         /** Сліди оленя: де й коли ступив. */
         final Deque<double[]> steps = new ArrayDeque<>();
@@ -47,11 +51,18 @@ public final class Props {
         double s(float pt) { return (age + pt) / 20.0; }
         /** 0..1: виростає, коли з'явилася, і ховається, коли сервер про неї забув. */
         double shown(float pt) {
-            double in = fresh ? (life + pt) / FADE : 1, out = gone < 0 ? 1 : 1 - (gone + pt) / FADE;
+            double in = fresh ? (life + pt) / FADE : 1, out = gone < 0 || melt != null ? 1 : 1 - (gone + pt) / FADE;
             return Pix.ez(Math.min(in, out));
         }
         Entity entity() { return now.entity() < 0 || Minecraft.getInstance().level == null ? null : Minecraft.getInstance().level.getEntity(now.entity()); }
-        Vec3 at(float pt) { Entity e = entity(); return e == null ? now.at() : e.getPosition(pt); }
+        Vec3 at(float pt) { Entity e = entity(); return e != null ? e.getPosition(pt) : was != null ? was.position() : now.at(); }
+        /** Почати зникати; how — див. {@link Melt}. */
+        void leave(int how, int kin) { if (gone >= 0) return; gone = 0; if (melts()) melt = new Melt(how, kin, owner); }
+        /** Небо, погляди, сліди й те, що на тілі гравця, на шматки не розпадаються. */
+        private boolean melts() {
+            if (now.entity() >= 0 && was == null) return false;
+            return switch (now.kind()) { case SKY, SONG, EYES, GAZE, BITTEN, SNOW, GLARE, SCENT, CONE, STARS, SKIES, ALOFT, PULLED, SIGNS, ISLE, WALLS, SPOT, THREAD, THERMAL, SPUN, LEVEL, RAY, VEINS, FACE -> false; default -> true; };
+        }
         boolean mine() { return Minecraft.getInstance().player != null && now.entity() == Minecraft.getInstance().player.getId(); }
     }
 
@@ -62,13 +73,16 @@ public final class Props {
 
     static double time(double pt) { return (clock + pt) / 20; }
 
-    public static void receive(List<Look> all) {
+    public static void receive(int owner, List<Look> all) {
         for (Look l : all) {
-            if (l.cue()) { Prop p = new Prop(l); CUES.add(p); Upyr.cue(p); Mavka.cue(p); Molfar.cue(p); for (Act a : Act.ALL) a.cue(p); if (l.kind() == SHAKE) Edge.shake(l.a()); continue; }
+            if (l.kind() == GONE) { for (Prop p : ALL.values()) if (p.owner == owner) p.leave(l.a() > 0 ? Melt.WON : Melt.LOST, l.n()); continue; }
+            if (l.cue()) { Prop p = new Prop(l); p.owner = owner; CUES.add(p); Upyr.cue(p); Mavka.cue(p); Molfar.cue(p); for (Act a : Act.ALL) a.cue(p); if (l.kind() == SHAKE) Edge.shake(l.a()); continue; }
             Prop p = ALL.get(l.key());
             if (p == null) ALL.put(l.key(), p = new Prop(l));
             if ((l.kind() == DANCE || l.kind() == PRESS || l.kind() == HEARTH || l.kind() == ANVIL || l.kind() == FEATHER || l.kind() == LOAD || l.kind() == PULSAR) && Math.abs(p.age - l.age()) > 2) p.age = l.age();      // такт рахує сервер
             p.now = l;
+            p.owner = owner;
+            p.melt = null;
             p.heard = clock;
             p.gone = -1;
         }
@@ -107,8 +121,10 @@ public final class Props {
             p.b += Mth.clamp((p.now.b() - p.b) * .2f, -.08f, .08f);
             p.yaw = Mth.rotLerp(.15f, p.yaw, p.now.yaw());
             p.age++; p.life++;
-            if (p.gone < 0 && clock - p.heard > SILENCE) p.gone = 0;
-            if (p.gone >= 0 && ++p.gone > FADE) { i.remove(); continue; }
+            if (p.entity() instanceof LivingEntity m && m != mc.player) p.was = m;
+            if (p.gone < 0 && (clock - p.heard > SILENCE || p.was != null && p.entity() == null && (p.now.kind() == GUISE || p.was.getHealth() > 0))) p.leave(Melt.QUIET, -1);
+            if (p.gone >= 0 && ++p.gone > (p.melt == null ? FADE : MELT)) { i.remove(); continue; }
+            if (p.melt != null) { p.melt.tick(p, mc.level); continue; }
             Upyr.tick(p); Mavka.tick(p); Molfar.tick(p);
             for (Act a : Act.ALL) a.tick(p);
         }
@@ -140,9 +156,30 @@ public final class Props {
         ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
         Pix x = new Pix(ps, buf, LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x, at.y + .6, at.z)), time(pt));
         x.far = d > NEAR;
+        if (p.melt != null) {
+            p.melt.start(ps, at, pt, p.gone);
+            x.melt = p.melt;
+            if (p.was != null && p.entity() == null) { body(p, p.was, x, pt); ps.popPose(); return; }
+        }
         Upyr.draw(p, x, pt); Mavka.draw(p, x, pt); Molfar.draw(p, x, pt);
         for (Act a : Act.ALL) a.draw(p, x, pt);
         ps.popPose();
+    }
+
+    private static boolean ownKind(Prop o) { if (o.now.kind() == DEER || o.now.kind() == WISP || o.now.kind() == ANCESTOR) return true; for (Act a : Act.ALL) if (a.replaces(o)) return true; return false; }
+
+    /** Чи цю істоту малюємо самі. */
+    static boolean ownBody(LivingEntity m) {
+        for (Prop p : ALL.values()) if (p.now.entity() == m.getId()) { if (p.now.kind() == DEER || p.now.kind() == WISP || p.now.kind() == ANCESTOR) return true; for (Act a : Act.ALL) if (a.replaces(p)) return true; }
+        return false;
+    }
+
+    /** Істота, яку малюємо самі; false — не наша. */
+    private static boolean body(Prop p, LivingEntity m, Pix x, float pt) {
+        if (p.now.kind() == GUISE) for (Prop o : ALL.values()) if (o != p && o.now.entity() == p.now.entity() && ownKind(o)) return true;
+        for (Act a : Act.ALL) if (a.replaces(p)) { a.entity(p, m, x, pt); return true; }
+        switch (p.now.kind()) { case DEER -> Mavka.deer(p, m, x, pt); case WISP -> Mavka.wisp(p, x, pt); case ANCESTOR -> Upyr.ancestor(p, m, x, pt); default -> { return false; } }
+        return true;
     }
 
     /** Мертвий такт для істот, яких малюємо самі. */
@@ -155,7 +192,7 @@ public final class Props {
         if (bite != null) sway(m, ps, bite.s(e.getPartialTick()));
         Prop own = null;
         Act who = null;
-        if (deer == null && wisp == null && old == null) for (Prop p : ALL.values()) if (p.now.entity() == m.getId()) for (Act a : Act.ALL) if (a.replaces(p)) { own = p; who = a; }
+        if (deer == null && wisp == null && old == null) for (Prop p : ALL.values()) if (p.now.entity() == m.getId()) for (Act a : Act.ALL) if ((own == null || own.now.kind() == GUISE) && a.replaces(p)) { own = p; who = a; }
         if (deer == null && wisp == null && old == null && own == null) return;
         e.setCanceled(true);
         ps.pushPose();

@@ -78,6 +78,11 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public static final int METEOR = 1100, STARLIT = 1101, FIXED = 1102, LIFTOFF = 1103, TREMBLE = 1104, VANISH = 1110, MOONBEAM = 1111, TURNED = 1112, BLINKED = 1120, CAUGHT = 1121, GIVEN = 1122, FOUND = 1130, SUNK = 1131, STOKED = 1132,
             RINGED = 1140, FALLING = 1141, LANCED = 1142, DRAWN = 1143, SPUN = 1144, GAZED = 1145, FELLED = 1146;
 
+    /** GUISE на істоті спроби: n раса, з восьмого біта роль — у чому її малювати. */
+    public static final int GUISE = 300;
+    /** Кінець речей квесту. GONE на гравцеві: усе його розпадається, a 1 — виконано, n раса. PUFFED — щезла істота, a зріст. LIFTED — щез блок n, a 1 — виконано, b раса. SPENT — щез предмет із рук, n раса. */
+    public static final int GONE = 1200, PUFFED = 1201, LIFTED = 1202, SPENT = 1203;
+
     private static final double RANGE = 96;
 
     public static Look at(int kind, Vec3 at) { return new Look(kind, -1, at, 0, 0, 0, 0, 0); }
@@ -100,14 +105,14 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
         for (ServerPlayer o : p.serverLevel().players()) {
             if (o == p) { tell(p, all); continue; }
             List<Look> near = all.stream().filter(l -> l.at.distanceToSqr(o.position()) < RANGE * RANGE).toList();
-            if (!near.isEmpty()) tell(o, near);
+            if (!near.isEmpty()) PacketDistributor.sendToPlayer(o, new RasyNet.Scene(p.getId(), near));
         }
     }
 
     public static void show(ServerPlayer p, Look... all) { show(p, List.of(all)); }
 
     /** Показує лише цьому гравцеві. */
-    public static void tell(ServerPlayer p, List<Look> all) { PacketDistributor.sendToPlayer(p, new RasyNet.Scene(all)); }
+    public static void tell(ServerPlayer p, List<Look> all) { PacketDistributor.sendToPlayer(p, new RasyNet.Scene(p.getId(), all)); }
 
     static final StreamCodec<RegistryFriendlyByteBuf, Look> CODEC = StreamCodec.of((b, l) -> {
         b.writeVarInt(l.kind); b.writeVarInt(l.entity + 1); b.writeVec3(l.at); b.writeFloat(l.yaw); b.writeFloat(l.a); b.writeFloat(l.b); b.writeInt(l.n); b.writeVarInt(l.age);

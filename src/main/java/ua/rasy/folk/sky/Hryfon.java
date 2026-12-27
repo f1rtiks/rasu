@@ -232,7 +232,7 @@ public final class Hryfon extends Folk {
             Look.show(r.p, Look.on(Look.EGG, r.p).v(n / 3.0, 1), Look.on(Look.CRACKED, r.p).n(n));
             if (n > 3) r.broken("egg"); else r.note("hryfon.crack", n);
         }
-        @Override protected void end(Run r) { r.each(120, Entity::discard); }
+        @Override protected void end(Run r) { r.each(120, r::vanish); }
         @Override protected int have(Run r) { return Math.min(LENGTH, r.s().getInt("far")); }
         @Override protected int need(Run r) { return LENGTH; }
         @Override protected BlockPos goal(Run r) { return r.s().contains("nest") ? nest(r) : base(r, Math.min(next(r), LENGTH / STEP)); }

@@ -241,7 +241,7 @@ public final class Chort extends Folk {
 
         @Override protected int have(Run r) { return r.s().getInt("n"); }
         @Override protected int need(Run r) { return 3; }
-        @Override protected void end(Run r) { r.each(64, Entity::discard); }
+        @Override protected void end(Run r) { r.each(64, r::vanish); }
     }
 
     /** II. Кожен із трьох просить дрібницю; після неї каже свою підказку. */
@@ -350,7 +350,7 @@ public final class Chort extends Folk {
             r.note("chort.wrong_man");
             r.sound(SoundEvents.VILLAGER_NO, .8f);
         }
-        @Override protected void end(Run r) { r.each(64, Entity::discard); }
+        @Override protected void end(Run r) { r.each(64, r::vanish); }
     }
 
     /** III. Три казани: дух ховає вогник під одним і міняє їх місцями. */

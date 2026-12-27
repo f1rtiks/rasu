@@ -81,7 +81,7 @@ public final class Porozhniak extends Folk {
         static final int STAY = 160;
         @Override protected void second(Run r) {
             CompoundTag s = r.s();
-            if (!night(r.l())) { r.each(80, Entity::discard); return; }
+            if (!night(r.l())) { r.each(80, r::vanish); return; }
             for (int i = 0; i < 3; i++) if ((s.getInt("got") >> i & 1) == 0) {
                 if (!(r.entity("e" + i) instanceof Mob m) || !m.isAlive() || m.distanceTo(r.p) > 40) {
                     if (r.entity("e" + i) instanceof Mob m) m.discard();
@@ -124,7 +124,7 @@ public final class Porozhniak extends Folk {
                 return;
             }
         }
-        @Override protected void end(Run r) { r.each(80, Entity::discard); }
+        @Override protected void end(Run r) { r.each(80, r::vanish); }
         @Override protected int have(Run r) { return Integer.bitCount(r.s().getInt("got")); }
         @Override protected int need(Run r) { return 3; }
         @Override protected Component hint(Run r) { return night(r.l()) ? super.hint(r) : r.text("wait"); }

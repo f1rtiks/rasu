@@ -155,7 +155,7 @@ public final class Selenit extends Folk {
             }
             return false;
         }
-        @Override protected void end(Run r) { r.each(80, Entity::discard); }
+        @Override protected void end(Run r) { r.each(80, r::vanish); }
     }
 
     // ── III ────────────────────────────────────────────────────────────────
