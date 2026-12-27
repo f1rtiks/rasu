@@ -126,6 +126,8 @@ public final class QuestOverlay {
             if (d.kind != QuestHud.Kind.SELL && d.kind != QuestHud.Kind.POOR) { d.offer = (d.offer.isEmpty() ? Rasy.t("guide.goal").getString() : d.offer + ",") + " " + d.far; d.kind = QuestHud.Kind.ON; }
         }
         d.fill = d == DATA ? GuideLine.held() : 0;
+        d.busy = d == DATA && GuideLine.waiting();
+        if (d.busy) d.offer = Rasy.t("guide.wait").getString();
         double out = Math.min(1, since / SLIDE);
         if (d.fill > 0) since = Math.max(SLIDE, Math.min(since, READ - 1));     // поки тримають клавішу, орб показує кнопку
         if (v == 3) out = menu ? 1 : Math.min(out, Math.max(0, 1 - (since - READ) / SLIDE));
@@ -139,7 +141,7 @@ public final class QuestOverlay {
         }
         d.open = 1 - Math.pow(1 - out, 3);
         spot = place(p, box, OverlayConfig.QUEST_SIZE.get() / 100.0, w, h, Overlay.effects(mc.player), menu || Overlay.shown() ? Overlay.spot() : null);
-        if (fresh || clock - painted > .03) {
+        if (fresh || d.fill > 0 || clock - painted > .03) {       // поки кнопка наповнюється, малюємо кожен кадр
             painted = clock;
             hud.paint(d, v, right, clock);
             sheet.upload();

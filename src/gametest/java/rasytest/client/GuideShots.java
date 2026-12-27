@@ -42,7 +42,7 @@ public class GuideShots {
   static {
     add(20,()->{ if(!(mc.screen instanceof ua.rasy.client.RaceScreen)) at--; }); add(60,()->mc.screen.keyPressed(257,0,0));
     add(80,()->{ mc.setScreen(null); io.redspace.ironsspellbooks.player.ClientMagicData.casting=""; Shots.srv(p->{ p.serverLevel().setDayTime(23600); p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"gamerule doDaylightCycle false"); p.setGameMode(GameType.CREATIVE); p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"effect give @p minecraft:night_vision infinite 0 true"); if(!walkMode()) build(p); }); });
-    add(80,()->goal(0,70)); if("2".equals(System.getProperty("rasy.guide.only"))) second(); else if(walkMode()) fifth(); else if("6".equals(System.getProperty("rasy.guide.only"))) sixth(); else if("7".equals(System.getProperty("rasy.guide.only"))) seventh(); else if("4".equals(System.getProperty("rasy.guide.only"))) fourth(); else if("3".equals(System.getProperty("rasy.guide.only"))) third(); else first(); add(9,()->{ System.out.println("[GUIDE] DONE"); mc.stop(); });
+    add(80,()->goal(0,70)); if("2".equals(System.getProperty("rasy.guide.only"))) second(); else if(walkMode()) fifth(); else if("6".equals(System.getProperty("rasy.guide.only"))) sixth(); else if("8".equals(System.getProperty("rasy.guide.only"))) eighth(); else if("7".equals(System.getProperty("rasy.guide.only"))) seventh(); else if("4".equals(System.getProperty("rasy.guide.only"))) fourth(); else if("3".equals(System.getProperty("rasy.guide.only"))) third(); else first(); add(9,()->{ System.out.println("[GUIDE] DONE"); mc.stop(); });
   }
   static boolean walkMode(){ return System.getProperty("rasy.guide.only","").startsWith("5"); } static boolean walk; static int ticks,lost,sharp,back,cut; static double walked,best=1e9,lx,lz,seenTo,slow; static double aside; static int wide,seen,soft; static final Random RND=new Random(5);
   /** Автопілот справжнім світом: біжить за лінією, інколи збиваючись убік, і рахує перебудови та злами. -Pguide=5, інший біом: -Pguide=5minecraft:forest. */
@@ -56,6 +56,17 @@ public class GuideShots {
     add(120,()->Shots.srv(p->{ var l=p.serverLevel(); p.setNoGravity(true); p.teleportTo(l,.5,150,.5,0,18); for(int x=-45;x<=45;x++) for(int z=-6;z<=150;z++) for(int y=-3;y<=12;y++){ boolean wall=y>=0&&y<9&&(z>=44&&z<=62&&Math.abs(x)==13||z==62&&Math.abs(x)<=13); put(l,x,y,z,wall?Blocks.STONE_BRICKS:y<-1?Blocks.DIRT:y==-1?Blocks.GRASS_BLOCK:Blocks.AIR); } p.teleportTo(l,.5,140,.5,0,18); p.setNoGravity(false); p.teleportTo(l,.5,Y,.5,0,18); }));
     add(100,()->{ goal(0,140); }); add(380,()->{ UiShots.quest(1,"TR",125); sway=1.15; film=0; walk=true; lx=mc.player.getX(); lz=mc.player.getZ(); });
     add(9,()->{ walk=false; film=-1; HudShots.key(87,false); System.out.println("[GUIDE] film: перебудов "+swaps+", зламів "+sharp+", назад "+back+" "+mc.player.position()); });
+  }
+  /** Купівля клавішею H вісім разів: довге й коротке утримання, утримання з розривом в один такт; рахує, скільки спрацювало. -Pguide=8. */
+  static void eighth(){
+    add(20,()->{ real=true; look0(); Shots.srv(p->{ var l=p.serverLevel(); l.setDayTime(18000); p.setGameMode(GameType.SURVIVAL); p.setExperienceLevels(100); p.setInvulnerable(true); p.teleportTo(l,X+.5,Y,Z+.5,0,18); System.out.println("[GUIDE] start "+Quests.start(p)); var z=EntityType.ZOMBIE.create(l); z.moveTo(X+.5,Y,Z+27.5); z.setNoAi(true); z.setPersistenceRequired(); l.addFreshEntity(z); }); });
+    add(150,()->UiShots.quest(1,"TR",125)); int[] hold={20,20,13,13,20,20,30,8};
+    for(int i=0;i<8;i++){ int n=i; add(2,()->{ if(n==0) film=0; Shots.srv(p->{ Quests.data(p).remove("guide"); Quests.second(p); }); }); key(72,false,7+3*n%11);
+      if(n==4||n==5){ key(72,true,7); key(72,false,1); key(72,true,hold[n]-8); } else key(72,true,hold[n]); key(72,false,24);
+      add(2,()->Shots.srv(p->System.out.println("[GUIDE] купівля "+n+" утримання "+hold[n]+" тактів"+(n==4||n==5?" з розривом":"")+": "+(Quests.data(p).getCompound("guide").isEmpty()?"НІ":"так")+" рівнів "+p.experienceLevel))); }
+    add(5,()->film=-1);
+    // сервер довго шукає місце: кнопка повна, по ній біжить відблиск
+    add(8,()->Shots.srv(p->{ Quests.data(p).remove("guide"); Quests.second(p); })); add(5,()->{ var c=Class.forName("ua.rasy.client.GuideLine"); var w=c.getDeclaredField("waiting"); w.setAccessible(true); w.set(null,60); var q=c.getDeclaredField("asked"); q.setAccessible(true); var o=Class.forName("ua.rasy.client.QuestOverlay").getDeclaredMethod("quest"); o.setAccessible(true); q.set(null,((RasyNet.Quest)o.invoke(null)).offer()); }); shot("wait_0"); add(6,()->{}); shot("wait_1"); add(70,()->{}); shot("wait_end");
   }
   /** Озеро на прямій до мети, берег поруч: лінія має вести водою навпростець. -Pguide=7. */
   static void seventh(){
@@ -128,7 +139,7 @@ public class GuideShots {
     if(mc.player==null) return;
     if(!real&&at>4) ua.rasy.client.QuestOverlay.show(show!=null?show:gx==Integer.MIN_VALUE?RasyNet.Quest.NONE:new RasyNet.Quest(Component.literal("Лінія"),List.of(new RasyNet.Step(Component.literal("Дійди до мети"),0,1,false)),Component.empty(),-1,true,gx,gz,gy,Component.literal(film>=0?"Дійди до мети за лінією.":""),RasyNet.Offer.NONE));
     if(at>4){ Object o=f(null,Class.forName("ua.rasy.client.GuideLine"),"now"); if(o!=null&&o!=line){ if(line!=null) swaps++; line=o; } }
-    if(walk) pilot();
+    if(walk) pilot(); else if(film>=0&&"8".equals(System.getProperty("rasy.guide.only"))) Shots.shot("guide/buy_"+String.format("%03d",film++));
     if(++t<wait||at>=LIST.size()) return; t=0; var d=LIST.get(at++); wait=d.after(); d.a().run();
   }
 }

@@ -138,7 +138,7 @@ public final class RasyNet {
                 case CANCEL -> Quests.cancel(p);
                 case EVOLVE -> Quests.evolve(p);
                 case LEVEL -> Quests.upgrade(p, a.arg);
-                case GUIDE -> { if (Guide.buy(p)) Quests.second(p); return; }
+                case GUIDE -> { Guide.buy(p); Quests.second(p); return; }           // відповідь потрібна й тоді, коли не купилося
                 default -> { }
             }
             Quests.sendState(p, a.what == OPEN);

@@ -28,7 +28,7 @@ import ua.rasy.client.gfx.Races;
 public final class GuideLine {
     static final int COUNT = 3;
     static final KeyMapping KEY = new KeyMapping("key.rasy.guide", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.KEY_H, "key.categories.rasy");
-    private static final double FAR = 15, NEAR = 5, LOST = 15, LIFT = .07, FROM = 1.2, HOLD = .8, MELT = .6;
+    private static final double FAR = 15, NEAR = 5, LOST = 15, LIFT = .07, FROM = 1.2, HOLD = .5, DRAIN = .3, MELT = .6;
     /** Скільки тактів між пошуками й скільки клітинок за такт. */
     private static final int REST = 10, CELLS = 500;
 
@@ -65,7 +65,11 @@ public final class GuideLine {
     /** Для чого шукаємо: новий шлях від гравця чи продовження теперішнього. */
     private static boolean fresh;
     private static BlockPos begin;
-    private static double beginX, beginZ, held, speed, time;
+    private static double beginX, beginZ, held, before, speed, time;
+    /** Що купуємо й скільки ще тактів чекати відповіді сервера: пошук споруди триває до кількох секунд. */
+    private static RasyNet.Offer asked;
+    private static int waiting;
+    private static final int PATIENCE = 300;
     /** Скільки тактів поспіль лінії не видно і скільки з цим миримося. */
     private static int unseen;
     private static final int BLIND = 30;
@@ -89,7 +93,9 @@ public final class GuideLine {
     static boolean shown() { return now != null; }
     static String keyName() { return KEY.getTranslatedKeyMessage().getString(); }
     /** Скільки клавішу купівлі вже утримують, 0..1. */
-    static double held() { return Math.min(1, held); }
+    static double held() { return before + (held - before) * Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(true); }
+    /** Чи купівлю вже надіслано, а сервер ще шукає місце. */
+    static boolean waiting() { return waiting > 0; }
 
     // ── такт ───────────────────────────────────────────────────────────────
 
@@ -97,7 +103,7 @@ public final class GuideLine {
     static void tick(ClientTickEvent.Post e) {
         Minecraft mc = Minecraft.getInstance();
         LocalPlayer p = mc.player;
-        if (p == null || mc.level != world) { drop(); old = null; was = null; world = mc.level; held = 0; if (p == null) return; }
+        if (p == null || mc.level != world) { drop(); old = null; was = null; world = mc.level; held = before = 0; waiting = 0; if (p == null) return; }
         if (mc.isPaused()) return;
         hold(mc, p);
         aim(p);
@@ -204,16 +210,30 @@ public final class GuideLine {
     private static void melt() { if (now != null) old = now; now = null; }
     private static void drop() { now = null; search = null; rest = 0; }
 
-    /** Утримана клавіша купує шлях; щоб купити ще раз, її треба відпустити. */
+    /** Клавішу справді тримають: інший мод на тій самій клавіші або щойно закрите вікно не мають її відбирати. */
+    private static boolean pressed(Minecraft mc) {
+        if (mc.screen != null) return false;
+        InputConstants.Key k = KEY.getKey();
+        return KEY.isDown() || k.getType() == InputConstants.Type.KEYSYM && k != InputConstants.UNKNOWN && mc.isWindowActive() && InputConstants.isKeyDown(mc.getWindow().getWindow(), k.getValue());
+    }
+
+    /** Утримана клавіша купує шлях; щоб купити ще раз, її треба відпустити. Відпущена раніше — кнопка плавно спадає, а не гасне. */
     private static void hold(Minecraft mc, LocalPlayer p) {
         RasyNet.Offer o = QuestOverlay.quest().offer();
-        if (!KEY.isDown() || mc.screen != null) { held = 0; sent = false; return; }
-        if (sent || o.price() <= 0) { held = 0; return; }
-        if (p.experienceLevel < o.price()) return;
-        held += .05 / HOLD;
+        boolean down = pressed(mc);
+        before = held;
+        if (waiting > 0) {                                        // сервер шукає місце: кнопка лишається повною, доки він не відповість
+            if (--waiting > 0 && o.equals(asked)) { held = 1; return; }
+            waiting = 0;
+            before = held = 0;
+        }
+        if (!down) sent = false;
+        if (!down || sent || o.price() <= 0 || p.experienceLevel < o.price()) { held = Math.max(0, held - .05 / DRAIN); return; }
+        held = Math.min(1, held + .05 / HOLD);
         if (held < 1) return;
         sent = true;
-        held = 0;
+        asked = o;
+        waiting = PATIENCE;
         PacketDistributor.sendToServer(new RasyNet.Action(RasyNet.GUIDE, 0));
     }
 

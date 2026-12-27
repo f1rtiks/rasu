@@ -928,6 +928,7 @@
   "rasy.hint.heart.won": "The tree is growing new leaves.",
   "rasy.guide.up": "Up %s m",
   "rasy.guide.down": "Down %s m",
+  "rasy.guide.wait": "Finding the way…",
   "rasy.guide.goal": "To the goal:",
   "rasy.guide.far": "%s m",
   "rasy.guide.buy": "Show the way",

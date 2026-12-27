@@ -42,6 +42,8 @@ public final class QuestHud extends Board {
         public Kind kind = Kind.INFO;
         /** Скільки кнопку вже утримують, 0..1. */
         public double fill;
+        /** Клавішу дотримали, сервер шукає місце. */
+        public boolean busy;
         /** Наскільки висунута підказка 0..1. */
         public double open = 1;
         double part() { return steps.stream().filter(s -> !s.health()).mapToDouble(s -> c1(s.shown / s.need)).average().orElse(1); }
@@ -134,6 +136,10 @@ public final class QuestHud extends Board {
         R(BLACK, x - 1, y, w + 2, 12); R(live ? 0xFF56505C : 0xFF3A363E, x, y + 1, w, 10); R(live ? 0xFF38343C : 0xFF26232A, x + 1, y + 2, w - 1, 9);
         int f = (int) Math.round(w * c1(d.fill));
         if (f > 0) { R(tone(c, .45), x, y + 1, f, 10); R(tone(c, -.15), x + 1, y + 2, Math.max(0, f - 1), 9); }
+        if (d.busy) for (int i = 0; i < 14; i++) {                 // відблиск біжить, доки сервер шукає
+            int u = (int) (mod1(t * .9) * (w + 28)) - 14 + i;
+            if (u > 0 && u < w) R(tone(c, .15 + .3 * (1 - Math.abs(i - 6.5) / 7)), x + u, y + 2, 1, 9);
+        }
         text(cut(d.offer, w - 4), x + w / 2.0, y + 8, live ? WHITE : 0xFF8B8490, MID);
     }
 
