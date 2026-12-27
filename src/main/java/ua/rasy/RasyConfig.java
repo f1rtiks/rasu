@@ -29,6 +29,11 @@ public final class RasyConfig {
     public static final IntValue SIEGE_MINUTES = B.comment("Серце пущі: скільки хвилин триває облога")
             .defineInRange("mavka.siege_minutes", 10, 2, 60);
 
+    public static final IntValue GUIDE_BOSS = B.comment("Лінія до боса чи села: скільки рівнів досвіду коштує кожна ціль окремо")
+            .defineInRange("guide.levels_boss", 5, 1, 1000);
+    public static final IntValue GUIDE_MOB = B.comment("Лінія до звичайного моба поруч: скільки рівнів досвіду")
+            .defineInRange("guide.levels_mob", 3, 1, 1000);
+
     private static IntValue cost(String tier, int def) {
         return B.comment("Для всіх рас: скільки рівнів досвіду спалює ступінь " + tier)
                 .defineInRange("upyr.levels_for_" + tier, def, 0, 10000);

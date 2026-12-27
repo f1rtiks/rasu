@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** Пакети дерева навичок і сповіщень: клієнт просить або тисне кнопку, сервер усе перевіряє й надсилає стан. */
 @EventBusSubscriber(modid = Rasy.ID, bus = EventBusSubscriber.Bus.MOD)
 public final class RasyNet {
-    public static final int OPEN = 0, START = 1, CANCEL = 2, EVOLVE = 3, LEVEL = 4, WHEEL = 5;
+    public static final int OPEN = 0, START = 1, CANCEL = 2, EVOLVE = 3, LEVEL = 4, WHEEL = 5, GUIDE = 6;
     public static final int IDLE = 0, ACTIVE = 1, DONE = 2;
     /** Види сповіщень; NOTE — дрібна підказка без власного звуку. */
     public static final int TAKEN = 0, STEP = 1, FINISHED = 2, FAIL = 3, TIER = 4, NOTE = 5;
@@ -77,23 +77,33 @@ public final class RasyNet {
     /** Крок квесту; percent — показувати у відсотках (здоров'я боса); need 0 — здоров'я підопічного. */
     public record Step(Component name, int have, int need, boolean percent) {}
 
+    /** Рядок про лінію під підказкою: price понад 0 — її можна купити за стільки рівнів, on — уже куплено; text порожній — рядка немає. */
+    public record Offer(Component text, int price, boolean on) {
+        public static final Offer NONE = new Offer(Component.empty(), 0, false);
+        static Offer sell(Component text, int price) { return new Offer(text, price, false); }
+        static Offer on(Component text) { return new Offer(text, 0, true); }
+        static Offer info(Component text) { return new Offer(text, 0, false); }
+    }
+
     /**
      * Стан квесту для оверлея. name порожня — квесту немає. time — підпис відліку, left — секунди до його кінця (-1 — відліку немає);
      * goal — чи треба кудись іти, тоді x і z — куди; hint — що робити зараз.
      */
-    public record Quest(Component name, List<Step> steps, Component time, int left, boolean goal, int x, int z, Component hint) implements CustomPacketPayload {
-        public static final Quest NONE = new Quest(Component.empty(), List.of(), Component.empty(), -1, false, 0, 0, Component.empty());
+    public record Quest(Component name, List<Step> steps, Component time, int left, boolean goal, int x, int z, Component hint, Offer offer) implements CustomPacketPayload {
+        public static final Quest NONE = new Quest(Component.empty(), List.of(), Component.empty(), -1, false, 0, 0, Component.empty(), Offer.NONE);
         public static final Type<Quest> TYPE = new Type<>(Rasy.id("quest"));
         static final StreamCodec<RegistryFriendlyByteBuf, Quest> CODEC = StreamCodec.of((b, q) -> {
             text(b, q.name);
             b.writeVarInt(q.steps.size());
             for (Step s : q.steps) { text(b, s.name); b.writeVarInt(s.have); b.writeVarInt(s.need); b.writeBoolean(s.percent); }
             text(b, q.time); b.writeInt(q.left); b.writeBoolean(q.goal); b.writeInt(q.x); b.writeInt(q.z); text(b, q.hint);
+            text(b, q.offer.text); b.writeVarInt(q.offer.price); b.writeBoolean(q.offer.on);
         }, b -> {
             Component name = text(b);
             List<Step> steps = new ArrayList<>();
             for (int i = b.readVarInt(); i > 0; i--) steps.add(new Step(text(b), b.readVarInt(), b.readVarInt(), b.readBoolean()));
-            return new Quest(name, steps, text(b), b.readInt(), b.readBoolean(), b.readInt(), b.readInt(), text(b));
+            return new Quest(name, steps, text(b), b.readInt(), b.readBoolean(), b.readInt(), b.readInt(), text(b),
+                    new Offer(text(b), b.readVarInt(), b.readBoolean()));
         });
         private static void text(RegistryFriendlyByteBuf b, Component c) { ComponentSerialization.STREAM_CODEC.encode(b, c); }
         private static Component text(RegistryFriendlyByteBuf b) { return ComponentSerialization.STREAM_CODEC.decode(b); }
@@ -110,7 +120,7 @@ public final class RasyNet {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("9");
+        var r = e.registrar("10");
         r.playToServer(Action.TYPE, Action.CODEC, (a, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (a.what == WHEEL) { Wheel.set(p, a.arg != 0); return; }
@@ -119,6 +129,7 @@ public final class RasyNet {
                 case CANCEL -> Quests.cancel(p);
                 case EVOLVE -> Quests.evolve(p);
                 case LEVEL -> Quests.upgrade(p, a.arg);
+                case GUIDE -> { if (Guide.buy(p)) Quests.second(p); return; }
                 default -> { }
             }
             Quests.sendState(p, a.what == OPEN);

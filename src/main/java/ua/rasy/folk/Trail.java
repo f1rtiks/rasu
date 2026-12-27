@@ -96,7 +96,9 @@ public final class Trail {
         }
         t.hint = s.hint(r);
         var g = s.goal(r);
-        if (g != null) t.goal(g.getX(), g.getZ());
+        String dim = r.s().getString("dim");           // у чужому світі ці координати нікуди не ведуть
+        if (g != null && (dim.isEmpty() || dim.equals(r.l().dimension().location().toString()))) t.goal(g.getX(), g.getZ());
+        t.leads.addAll(s.leads(r));
         if (s.limit > 0) { t.time = Rasy.t(s.timeKey); t.left = r.s().getInt("left"); }
         else if (r.s().contains("clock")) { t.time = Rasy.t(s.timeKey); t.left = r.s().getInt("clock"); }
     }
