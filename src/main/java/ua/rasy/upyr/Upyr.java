@@ -203,15 +203,25 @@ public final class Upyr extends Kin {
 
     private static java.util.function.Consumer<ServerPlayer> batSwitch;
 
+    @Override public boolean isActive(Skill s) { return s == BAT; }
+
+    @Override
+    public void use(ServerPlayer p, String name) { if (name.equalsIgnoreCase(BAT.name) && Quests.level(p, BAT) > 0 && p.isAlive() && !p.isSpectator()) flip(p); }
+
+    /** Перетворює на кажана або назад. */
+    private static void flip(ServerPlayer p) {
+        if (batSwitch == null) batSwitch = NeoOriginsAPI.parseAction(com.google.gson.JsonParser.parseString(
+                "{\"type\":\"neoorigins:toggle\",\"power\":\"rasy:upyr/bat_on\"}").getAsJsonObject(), "rasy:bat");
+        batSwitch.accept(p);
+    }
+
     /** Політ коштує одиницю голоду за 3 секунди, з прокачуванням — за 4 або 6. */
     private static void batHunger(ServerPlayer p) {
         if (!isBat(p) || p.isCreative()) return;
         var food = p.getFoodData();
         if (p.tickCount % new int[]{60, 80, 120}[Quests.level(p, BAT) - 1] == 0) food.setFoodLevel(Math.max(0, food.getFoodLevel() - 1));
         if (food.getFoodLevel() > 0) return;
-        if (batSwitch == null) batSwitch = NeoOriginsAPI.parseAction(com.google.gson.JsonParser.parseString(
-                "{\"type\":\"neoorigins:toggle\",\"power\":\"rasy:upyr/bat_on\"}").getAsJsonObject(), "rasy:bat");
-        batSwitch.accept(p);
+        flip(p);
         p.displayClientMessage(Rasy.t("bat.hungry").withStyle(ChatFormatting.RED), true);
     }
 

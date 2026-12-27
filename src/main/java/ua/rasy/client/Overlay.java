@@ -22,6 +22,7 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.*;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.network.PacketDistributor;
 import ua.rasy.*;
 import ua.rasy.client.OverlayConfig.Place;
 import ua.rasy.client.gfx.*;
@@ -70,6 +71,9 @@ public final class Overlay {
     private static int undyingAll;
     private static boolean bat;
     private static boolean[] held = new boolean[0];
+    private static boolean heldCast;
+    /** Який спосіб касту сервер уже знає; null — ще жодного. */
+    private static Boolean told;
 
     private static Sheet sheet;
     private static Hud hud;
@@ -95,6 +99,20 @@ public final class Overlay {
         undyingEnd = Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime() + u.left();
     }
 
+    /** Сервер надіслав, що стоїть у колі: Iron's Spells сам його не перечитує, поки не зміниться спорядження. */
+    public static void innate(List<Wheel.Entry> list) {
+        Wheel.mine(list);
+        ClientMagicData.updateSpellSelectionManager();
+    }
+
+    /** Клавіша Iron's Spells за коротким id або null. */
+    private static KeyMapping iron(String id) {
+        for (KeyMapping k : Minecraft.getInstance().options.keyMappings) if (k.getName().equals("key.irons_spellbooks." + id)) return k;
+        return null;
+    }
+
+    static String ironKey(String id) { KeyMapping k = iron(id); return k == null ? "?" : k.getTranslatedKeyMessage().getString(); }
+
     private static int tierNow() {
         for (ResourceLocation o : ClientOriginState.getOrigins().values()) for (Kin k : Kins.ALL) if (k.tier(o) > 0) return k.tier(o);
         return 0;
@@ -106,6 +124,10 @@ public final class Overlay {
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null) return;
         while (MENU.consumeClick()) if (mc.screen == null) mc.setScreen(new OverlayScreen(null));
+        if (told == null || told != OverlayConfig.WHEEL.get()) {
+            told = OverlayConfig.WHEEL.get();
+            PacketDistributor.sendToServer(new RasyNet.Action(RasyNet.WHEEL, told ? 1 : 0));
+        }
         int now = tierNow(), kin = Math.max(0, InventoryButton.race());
         if (now != tier || kin != race) {
             tier = now;
@@ -116,29 +138,49 @@ public final class Overlay {
         }
         if (tier == 0) return;
         DATA.max = mana(mc.player);
+        boolean wheel = !Wheel.mine().isEmpty();
+        String picked = picked();
+        KeyMapping cast = wheel ? iron("spellbook_cast") : null;
         for (int i = 0; i < LIST.size(); i++) {
             Active a = LIST.get(i);
             Hud.Skill s = DATA.skills.get(i);
             int slot = i;
             for (var k : ClientAbilitySlots.get()) if (k.powerId().equals(Rasy.id(a.power))) slot = k.slot();
-            s.key = brief(AbilitySlotKeys.keyNameOrLabel(slot));
+            s.key = wheel ? "" : brief(AbilitySlotKeys.keyNameOrLabel(slot));
+            s.picked = wheel && Wheel.skill(picked) == node(a.node);
             if (!a.spell.isEmpty()) s.cost = SpellRegistry.getSpell(a.spell).getManaCost(EvoScreen.level(DATA.race, a.node));
             KeyMapping key = AbilitySlotKeys.mappingFor(slot);
             boolean down = key != null && key.isDown();
-            if (down && !held[i] && !s.on) {
-                if (s.left > 0) s.deny = .35;
-                else if (ClientMagicData.getPlayerMana() < s.cost) { s.deny = .35; DATA.miss = .5; }
-            }
+            if (down && !held[i] && !wheel) deny(s);
+            if (down && !held[i] && cast != null && !key.getKey().equals(cast.getKey()))
+                mc.gui.setOverlayMessage(Rasy.t("wheel.keys", ironKey("spell_wheel"), ironKey("spellbook_cast")), false);
             held[i] = down;
+            if (s.picked && cast != null && cast.isDown() && !heldCast) deny(s);
         }
+        heldCast = cast != null && cast.isDown();
         spells(mc.player);
+    }
+
+    /** Каст не вийде: навичка смикається, а якщо бракує мани, блимає й мана. */
+    private static void deny(Hud.Skill s) {
+        if (s.on) return;
+        if (s.left > 0) s.deny = .35;
+        else if (ClientMagicData.getPlayerMana() < s.cost) { s.deny = .35; DATA.miss = .5; }
+    }
+
+    /** Закляття, вибране в колі Iron's Spells, або порожньо. */
+    private static String picked() {
+        SpellSelectionManager all = ClientMagicData.getSpellSelectionManager();
+        int i = all == null ? -1 : all.getGlobalSelectionIndex();
+        return i < 0 || i >= all.getAllSpells().size() ? "" : all.getAllSpells().get(i).spellData.getSpell().getSpellId();
     }
 
     /** Закляття з книги, зброї та спорядження у тому порядку, у якому їх гортає Iron's Spells. */
     private static void spells(LocalPlayer p) {
         SpellSelectionManager all = OverlayConfig.SPELLS.get() ? ClientMagicData.getSpellSelectionManager() : null;
-        var options = all == null ? List.<SpellSelectionManager.SelectionOption>of() : all.getAllSpells();
-        int sel = all == null ? -1 : all.getGlobalSelectionIndex(), from = Math.max(0, Math.min(sel - Hud.SPELLS + 1, options.size() - Hud.SPELLS));      // якщо їх забагато, вибране все одно видно
+        // вроджені закляття оверлей уже показує своїми комірками
+        var options = all == null ? List.<SpellSelectionManager.SelectionOption>of() : all.getAllSpells().stream().filter(o -> Wheel.skill(o.spellData.getSpell().getSpellId()) < 0).toList();
+        int at = all == null ? -1 : all.getGlobalSelectionIndex(), sel = at < 0 || at >= all.getAllSpells().size() ? -1 : options.indexOf(all.getAllSpells().get(at)), from = Math.max(0, Math.min(sel - Hud.SPELLS + 1, options.size() - Hud.SPELLS));      // якщо їх забагато, вибране все одно видно
         List<Hud.Spell> now = new ArrayList<>();
         for (var o : options.subList(from, Math.min(options.size(), from + Hud.SPELLS))) {
             AbstractSpell spell = o.spellData.getSpell();
@@ -410,7 +452,7 @@ public final class Overlay {
     }
 
     @SubscribeEvent
-    static void quit(ClientPlayerNetworkEvent.LoggingOut e) { tier = 0; undyingAll = 0; bat = false; DATA.skills.clear(); DATA.spells.clear(); LIST.clear(); spot = null; }
+    static void quit(ClientPlayerNetworkEvent.LoggingOut e) { told = null; Wheel.mine(List.of()); tier = 0; undyingAll = 0; bat = false; DATA.skills.clear(); DATA.spells.clear(); LIST.clear(); spot = null; }
 
     @EventBusSubscriber(modid = Rasy.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     static final class Setup {

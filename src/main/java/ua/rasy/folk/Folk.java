@@ -60,7 +60,7 @@ public abstract class Folk extends Kin {
 
     public final Trail quest(int q) { return trails[q - 1]; }
 
-    public final boolean isActive(Skill s) { return active.contains(s); }
+    @Override public final boolean isActive(Skill s) { return active.contains(s); }
 
     @Override public final Item book() { return Rasy.BOOKS.get(id).get(); }
 
@@ -129,6 +129,9 @@ public abstract class Folk extends Kin {
     /** Скільки тактів навичка ще перезаряджається. */
     public static int cooling(ServerPlayer p, Skill s) { return (int) Math.max(0, clocks(p, "cd").getLong(s.name) - now(p)); }
 
+    /** Уся остання перезарядка навички в тактах. */
+    public static int pause(ServerPlayer p, Skill s) { return (int) clocks(p, "all").getLong(s.name); }
+
     /** Скільки тактів ще діє ввімкнена навичка. */
     public static int running(ServerPlayer p, Skill s) { return (int) Math.max(0, clocks(p, "on").getLong(s.name) - now(p)); }
 
@@ -143,14 +146,14 @@ public abstract class Folk extends Kin {
     }
 
     static void tell(ServerPlayer p, Skill s) {
-        PacketDistributor.sendToPlayer(p, new RasyNet.Cool(s.index, cooling(p, s), (int) clocks(p, "all").getLong(s.name), running(p, s)));
+        PacketDistributor.sendToPlayer(p, new RasyNet.Cool(s.index, cooling(p, s), pause(p, s), running(p, s)));
     }
 
     /** Після входу в гру: перезарядки всіх активних навичок. */
     final void tellAll(ServerPlayer p) { for (Skill s : active) tell(p, s); }
 
-    /** Клавіша навички; викликає дія rasy:use. */
-    public final void use(ServerPlayer p, String name) {
+    /** Клавіша навички (дія rasy:use) або каст із кола. */
+    @Override public final void use(ServerPlayer p, String name) {
         for (Skill s : active) if (s.name.equalsIgnoreCase(name)) {
             int level = Quests.level(p, s);
             if (level == 0 || !p.isAlive() || p.isSpectator()) return;

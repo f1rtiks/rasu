@@ -66,7 +66,7 @@ for n,d in ((2,8.0),(3,16.0)):
 on={"type":"neoorigins:power_active","power":"rasy:upyr/bat_on"}
 power('bat_on',{"type":"neoorigins:toggle","default":False,"hidden":True})
 power('bat_form',{"type":"neoorigins:active_ability","cooldown_ticks":20,"cooldown_icon":"minecraft:phantom_membrane","cooldown_countdown":False,
-  "entity_action":{"type":"neoorigins:toggle","power":"rasy:upyr/bat_on"}})
+  "entity_action":{"type":"rasy:use","skill":"bat"}})
 power('bat_flight',{"type":"neoorigins:creative_flight","toggleable":False,"hidden":True,"condition":on})
 power('bat_shape',{"type":"neoorigins:entity_model","entity_type":"minecraft:bat","first_person":"hidden","render_held_item":False,"hidden":True,"power_condition":on,"power_condition_mode":"ALLOW"})
 power('bat_landing',{"type":"neoorigins:prevent_action","action":"FALL_DAMAGE","hidden":True})

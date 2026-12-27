@@ -13,4 +13,7 @@ public final class Skill {
     Skill(Kin kin, String name, int index, int tier, int max, String spell) {
         this.kin = kin; this.name = name; this.index = index; this.tier = tier; this.max = max; this.spell = spell;
     }
+
+    /** Під яким id навичка стоїть у колі заклять: справжнє закляття або наше {@link Knack}; порожньо, якщо її не вмикають. */
+    public String wheel() { return !spell.isEmpty() ? spell : kin.isActive(this) ? Knack.id(this).toString() : ""; }
 }

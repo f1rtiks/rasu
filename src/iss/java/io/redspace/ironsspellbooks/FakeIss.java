@@ -2,4 +2,4 @@ package io.redspace.ironsspellbooks; import net.minecraft.core.registries.Regist
 @Mod("irons_spellbooks") public class FakeIss { static final DeferredRegister<EntityType<?>> E=DeferredRegister.create(Registries.ENTITY_TYPE,"irons_spellbooks");
  public static final DeferredHolder<EntityType<?>,EntityType<Zombie>> KING=E.register("dead_king",()->EntityType.Builder.<Zombie>of(Zombie::new,MobCategory.MONSTER).build("dead_king"));
  public static final DeferredHolder<EntityType<?>,EntityType<Zombie>> ROOT=E.register("root",()->EntityType.Builder.<Zombie>of(Zombie::new,MobCategory.MISC).build("root"));
- public FakeIss(IEventBus b){E.register(b);b.addListener((EntityAttributeCreationEvent e)->{e.put(KING.get(),Zombie.createAttributes().build());e.put(ROOT.get(),Zombie.createAttributes().build());});} }
+ public FakeIss(IEventBus b){E.register(b); b.addListener((net.neoforged.neoforge.registries.NewRegistryEvent e)->e.register(io.redspace.ironsspellbooks.api.registry.SpellRegistry.REGISTRY)); b.addListener((EntityAttributeCreationEvent e)->{e.put(KING.get(),Zombie.createAttributes().build());e.put(ROOT.get(),Zombie.createAttributes().build());});} }

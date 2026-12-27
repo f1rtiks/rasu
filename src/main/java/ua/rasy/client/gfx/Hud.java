@@ -23,6 +23,8 @@ public final class Hud {
         public int cost;
         public double left, cd = 1, flash, deny;
         public boolean on;
+        /** Вибрано в колі заклять: золота рамка. */
+        public boolean picked;
 
         public Skill(String[] icon, String name) { this.icon = icon; this.name = name; }
 
@@ -301,7 +303,7 @@ public final class Hud {
         double lvl = md == 1 ? 1 - s.left / s.cd : 1;
         x += shake(s);
         disc(g, 0xFF000000, x, y, r + 1);
-        disc(g, s.on ? WHITE : md == 0 ? tone(c, .6) : md == 1 ? 0xFF5C5460 : 0xFF4D5F8C, x, y, r);
+        disc(g, s.on ? WHITE : s.picked ? GOLD : md == 0 ? tone(c, .6) : md == 1 ? 0xFF5C5460 : 0xFF4D5F8C, x, y, r);
         disc(g, 0xFF17121C, x, y, r - 1);
         double base = md == 1 ? .55 : s.on ? .1 : .42;
         int a = md == 2 ? 0xFF1C2540 : tone(c, -base), b = md == 2 ? a : mix(c, DARK, base - .12);
@@ -332,7 +334,7 @@ public final class Hud {
         Skill s = sk.get(i);
         int md = mode(s);
         x += shake(s);
-        R(s.on ? WHITE : 0xFF6D6D6D, x, y, 20, 20);
+        R(s.on ? WHITE : s.picked ? GOLD : 0xFF6D6D6D, x, y, 20, 20);
         R(tone(c, s.on ? -.35 : md != 0 ? -.86 : -.68), x + 1, y + 1, 18, 18);
         ico(s, x + 10, y + 11, md);
         if (md == 1) {
@@ -357,7 +359,7 @@ public final class Hud {
     /** Чуже закляття з серединою в (cx, cy); вибране має золоту рамку. */
     private void spell(int j, double cx, double cy, On on) {
         Skill s = fr.get(j);
-        int md = mode(s), frame = s.on ? WHITE : j == pick ? GOLD : 0, h = on == On.COIN ? 7 : 8;
+        int md = mode(s), frame = s.on ? WHITE : j == pick || s.picked ? GOLD : 0, h = on == On.COIN ? 7 : 8;
         double x = Math.round(cx) + shake(s), y = Math.round(cy);
         switch (on) {
             case COIN -> {
@@ -857,7 +859,7 @@ public final class Hud {
         x += shake(s);
         R(0x8C08080D, x - 8, y - 8, 16, 16);
         ico(s, x, y, md);
-        if (s.on) { R(WHITE, x - 9, y - 9, 18, 1); R(WHITE, x - 9, y + 8, 18, 1); R(WHITE, x - 9, y - 9, 1, 18); R(WHITE, x + 8, y - 9, 1, 18); }
+        if (s.on || s.picked) { int q = s.on ? WHITE : GOLD; R(q, x - 9, y - 9, 18, 1); R(q, x - 9, y + 8, 18, 1); R(q, x - 9, y - 9, 1, 18); R(q, x + 8, y - 9, 1, 18); }
         R(0xFF000000, x - 8, y + 9, 16, 3);
         R(md == 1 ? tone(c, .15) : md == 2 ? 0xFF3A4A74 : 0xFF7DDC3C, x - 7, y + 10, Math.round(14 * (md == 1 ? 1 - s.left / s.cd : 1)), 1);
         if (md == 1) cool(s, x + .5, y + 3.5); else text(s.key, x - 5, y - 3.5, KEY);
@@ -1002,7 +1004,7 @@ public final class Hud {
         double lvl = md == 1 ? 1 - s.left / s.cd : 1;
         x += shake(s);
         rhomb(0xFF000000, x, y, r + 2);
-        rhomb(s.on ? WHITE : md == 0 ? tone(c, .6) : md == 1 ? 0xFF5C5460 : 0xFF4D5F8C, x, y, r + 1);
+        rhomb(s.on ? WHITE : s.picked ? GOLD : md == 0 ? tone(c, .6) : md == 1 ? 0xFF5C5460 : 0xFF4D5F8C, x, y, r + 1);
         rhomb(0xFF17121C, x, y, r);
         for (int v = -r; v <= r; v++) {
             if (v < r - lvl * (2 * r + 1)) continue;
@@ -1165,6 +1167,7 @@ public final class Hud {
     private void stitch(Skill s, double x, double y, int red) {
         int md = mode(s);
         x += shake(s);
+        if (s.picked) rhomb(GOLD, x, y, 12);
         for (int v = -10; v <= 10; v++) {
             int w = 10 - Math.abs(v), q = md == 0 ? red : md == 2 ? 0xFF5A78B8 : 0xFFA89C88;
             if (md == 0) R(s.on ? red : 0xFFF7F1E4, x - w, y + v, w * 2 + 1, 1);
@@ -1301,6 +1304,7 @@ public final class Hud {
             int md = mode(s);
             double[] p = pt(e, A + 10 + i * 20, 13), k = pt(e, A + 10 + i * 20, 23);
             double x = Math.round(p[0] + shake(s)), y = Math.round(p[1]);
+            if (s.picked) { disc(g, GOLD, x, y, 9); disc(g, 0xFF14101A, x, y, 8); }
             if (s.on) disc(g, tone(c, -.2), x, y, 8);
             ico(s, x, y, md);
             if (md == 1) cool(s, x + .5, y + 3.5);
@@ -1384,6 +1388,7 @@ public final class Hud {
             int md = mode(s);
             double Y = y + 17 + i * 13;
             if (s.on) R(tone(c, -.4), x + 2, Y - 1, w - 4, 13);
+            if (s.picked) { R(GOLD, x + 2, Y - 1, w - 4, 13); R(tone(c, -.86), x + 3, Y, w - 6, 11); }
             if (md == 1) R(tone(c, -.68), x + 2, Y - 1, Math.round((w - 4) * (1 - s.left / s.cd)), 13);
             key(i, x + 7, Y + 6);
             ico(s, x + 19, Y + 6, md);

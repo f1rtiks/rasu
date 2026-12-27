@@ -1,0 +1,3 @@
+package io.redspace.ironsspellbooks.api.events; import io.redspace.ironsspellbooks.api.spells.AbstractSpell; import net.minecraft.world.entity.LivingEntity; import net.neoforged.bus.api.Event;
+public class ModifySpellLevelEvent extends Event { final AbstractSpell s; final LivingEntity e; final int base; int l; public ModifySpellLevelEvent(AbstractSpell s,LivingEntity e,int base,int l){this.s=s;this.e=e;this.base=base;this.l=l;}
+ public int getBaseLevel(){return base;} public int getLevel(){return l;} public void setLevel(int l){this.l=l;} public AbstractSpell getSpell(){return s;} public LivingEntity getEntity(){return e;} }
