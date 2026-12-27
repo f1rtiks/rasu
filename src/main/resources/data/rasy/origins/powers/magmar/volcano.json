@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:lava_bucket",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "volcano"
+  },
+  "name": "power.rasy.magmar.volcano.name",
+  "description": "power.rasy.magmar.volcano.description"
+}

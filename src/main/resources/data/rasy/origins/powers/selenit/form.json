@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:end_rod",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "form"
+  },
+  "name": "power.rasy.selenit.form.name",
+  "description": "power.rasy.selenit.form.description"
+}

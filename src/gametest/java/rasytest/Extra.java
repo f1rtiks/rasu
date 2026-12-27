@@ -38,12 +38,12 @@ final class Extra {
     var l=p.serverLevel(); double hp=p.getMaxHealth();
     if(k==Chort.KIN&&s==Chort.KIN.GATE){ var at=p.blockPosition(); l.setBlockAndUpdate(at.east(),Blocks.CAMPFIRE.defaultBlockState()); l.setBlockAndUpdate(at.south(20),Blocks.CAMPFIRE.defaultBlockState()); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,at.south(20).getCenter()); k.use(p,s.name); ok(p.distanceToSqr(at.south(20).getCenter())<16,"крізь вогонь: "+p.position()); l.setBlockAndUpdate(at.east(),Blocks.AIR.defaultBlockState()); l.setBlockAndUpdate(at.south(20),Blocks.AIR.defaultBlockState()); FolkTest.home(p,l); return; }
     if(s.name.equals("MINE")&&k.id.equals("hremlin")) p.setXRot(90);
-    Sky.skill(p,k,s); k.use(p,s.name); ok(Folk.cooling(p,s)>0,k.id+": навичка "+s.name+" спрацювала");
+    Sky.skill(p,k,s); Space.skill(p,k,s); k.use(p,s.name); ok(Folk.cooling(p,s)>0,k.id+": навичка "+s.name+" спрацювала");
     if(s==Chort.KIN.DEAL&&k==Chort.KIN){ ok(p.getMaxHealth()==hp-10,"угода забрала 5 сердець"); Quests.data(p).remove("on"); }
     if(s==Vovkulaka.KIN.HOWL&&k==Vovkulaka.KIN) ok(l.getEntitiesOfClass(net.minecraft.world.entity.animal.Wolf.class,p.getBoundingBox().inflate(10)).size()>=3,"вовки прийшли");
   }
   static void after(ServerPlayer p,Folk k){
-    Craft.after(p,k); Sky.after(p,k);
+    Craft.after(p,k); Sky.after(p,k); Space.after(p,k);
     var l=p.serverLevel(); double hp=p.getMaxHealth();
     if(k==Molfar.KIN){ ok(hp==12,"на 4 серця менше: "+hp); p.setHealth(5); p.invulnerableTime=0; p.hurt(p.damageSources().lightningBolt(),5); ok(p.getHealth()==5,"блискавка не шкодить"); }
     if(k==Vovkulaka.KIN){ ok(hp==28,"шкура +4 серця: "+hp); }

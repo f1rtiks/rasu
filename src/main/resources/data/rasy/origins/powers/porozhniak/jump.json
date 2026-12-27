@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:ender_pearl",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "jump"
+  },
+  "name": "power.rasy.porozhniak.jump.name",
+  "description": "power.rasy.porozhniak.jump.description"
+}

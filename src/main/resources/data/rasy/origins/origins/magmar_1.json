@@ -1,0 +1,13 @@
+{
+  "name": "origin.rasy.magmar_1.name",
+  "description": "origin.rasy.magmar_1.description",
+  "icon": "rasy:chronicle_magmar",
+  "impact": "low",
+  "order": 9,
+  "powers": [
+    "rasy:magmar/warm",
+    "rasy:magmar/wet",
+    "rasy:magmar/slow",
+    "rasy:magmar/cold"
+  ]
+}

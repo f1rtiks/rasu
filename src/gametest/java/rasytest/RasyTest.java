@@ -149,7 +149,7 @@ public class RasyTest {
     // Серце перевтілення
     var q=player(h); time(l,18000); origin(q,3); Quests.data(q).getCompound("skills"); q.setExperienceLevels(30); ok(Quests.upgrade(q,0)&&Quests.upgrade(q,0),"промінь 3 перед зміною"); int lv=Quests.level(q,Upyr.RAY);
     ok(!RaceChange.change(q,0),"без Серця раса не міняється"); q.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Rasy.HEART.get()));
-    ok(!RaceChange.change(q,0)&&q.getMainHandItem().is(Rasy.HEART),"у свою расу не можна, Серце ціле"); ok(!RaceChange.change(q,19)&&!RaceChange.change(q,99)&&!RaceChange.change(q,-1)&&q.getMainHandItem().is(Rasy.HEART),"у неготову расу не можна, Серце ціле");
+    ok(!RaceChange.change(q,0)&&q.getMainHandItem().is(Rasy.HEART),"у свою расу не можна, Серце ціле"); ok(Kins.ALL.size()==20,"готові всі двадцять рас: "+Kins.ALL.size()); ok(!RaceChange.change(q,20)&&!RaceChange.change(q,99)&&!RaceChange.change(q,-1)&&q.getMainHandItem().is(Rasy.HEART),"раси, якої немає, не вибрати, Серце ціле");
     q.getInventory().clearContent(); Quests.start(q); ok(act(q),"квест іде"); var life=Quests.save(q); ok(!life.getBoolean("active")&&life.getInt("tier")==3,"спроба не зберігається, ступінь так"); q.getData(Rasy.PAST_LIVES).put("upyr",life);
     NeoOriginsAPI.setOrigin(q,LAYER,ResourceLocation.parse("neoorigins:human")); sec(q); ok(Upyr.tierOf(q)==0&&Quests.data(q).isEmpty(),"інша раса без поступу Упиря");
     q.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Rasy.HEART.get())); ok(RaceChange.change(q,0),"повернення Серцем"); ok(q.getOffhandItem().isEmpty(),"Серце витрачено"); sec(q);

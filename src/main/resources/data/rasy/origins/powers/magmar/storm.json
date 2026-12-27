@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:blaze_powder",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:blaze_storm"
+  },
+  "name": "power.rasy.magmar.storm.name",
+  "description": "power.rasy.magmar.storm.description"
+}

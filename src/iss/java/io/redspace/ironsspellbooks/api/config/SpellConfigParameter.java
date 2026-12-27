@@ -1,1 +1,1 @@
-package io.redspace.ironsspellbooks.api.config; public record SpellConfigParameter<T>(String key){ public static final SpellConfigParameter<Boolean> ALLOW_CRAFTING=new SpellConfigParameter<>("allow_crafting"); }
+package io.redspace.ironsspellbooks.api.config; public record SpellConfigParameter<T>(String key){ public static final SpellConfigParameter<Boolean> ALLOW_CRAFTING=new SpellConfigParameter<>("allow_crafting"); public static final SpellConfigParameter<Double> MANA_MULTIPLIER=new SpellConfigParameter<>("mana_multiplier"); }

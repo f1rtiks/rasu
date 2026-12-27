@@ -207,5 +207,24 @@ final class Kit {
     /** Точка at речі в пікселях відносно істоти, на якій вона тримається. */
     static Vec3 rel(Prop p, float pt) { return p.now.at().subtract(p.at(pt)).scale(16); }
 
+    /** Стає на небі в напрямку d за dist пікселів від точки (0, up, 0), лицем до неї: x праворуч для того, хто дивиться. */
+    static Pix aloft(Pix x, Vec3 d, double up, double dist) { return x.in(d.x * dist, up + d.y * dist, d.z * dist).ry(Math.atan2(-d.x, -d.z)).rx(Math.asin(d.y)); }
+    /** Разова подія цього виду поруч. */
+    static Prop cue(int kind, Vec3 at, double d) { for (Prop p : Props.CUES) if (p.now.kind() == kind && p.now.at().distanceTo(at) < d) return p; return null; }
+    /** Кругле тіло зі шарів; кольори шарів згори вниз, повторюються. */
+    static void orb(Pix x, double r, double turn, int n, IntFunction<Mat> c) {
+        x.in(0, 0, 0).ry(turn);
+        for (int i = 0; i < n; i++) {
+            double h = 2 * r / n, y = r - h * (i + 1), w = 2 * Math.sqrt(Math.max(.04, 1 - Math.pow((y + h / 2) / r, 2))) * r;
+            for (int e = 0; e < 2; e++) { x.in(0, 0, 0).ry(e * .7854); x.box(c.apply(i), 0, y + e * .02 * r, 0, w * .92, h, w * .92); x.out(); }
+        }
+        x.out();
+    }
+    /** Малюнок із рядків: # і цифри — кольори, квадратики на площині z. */
+    static void glyph(Pix x, String[] rows, double s, double z, IntFunction<Mat> c) {
+        int h = rows.length;
+        for (int j = 0; j < h; j++) for (int i = 0; i < rows[j].length(); i++) { char q = rows[j].charAt(i); if (q != '.') x.box(c.apply(q == '#' ? 0 : q - '0'), (i - (rows[j].length() - 1) / 2.0) * s, (h / 2.0 - j - 1) * s, z, s, s, .8); }
+    }
+
     private Kit() {}
 }

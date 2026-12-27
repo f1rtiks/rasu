@@ -1,0 +1,21 @@
+{
+  "name": "origin.rasy.porozhniak_5.name",
+  "description": "origin.rasy.porozhniak_5.description",
+  "icon": "rasy:chronicle_porozhniak",
+  "impact": "high",
+  "order": 8,
+  "powers": [
+    "rasy:porozhniak/jump",
+    "rasy:porozhniak/ours",
+    "rasy:porozhniak/far",
+    "rasy:porozhniak/dodge",
+    "rasy:porozhniak/seep",
+    "rasy:porozhniak/blind",
+    "rasy:porozhniak/dense",
+    "rasy:porozhniak/portal",
+    "rasy:porozhniak/ghost",
+    "rasy:porozhniak/anchor",
+    "rasy:porozhniak/water"
+  ],
+  "unchoosable": true
+}

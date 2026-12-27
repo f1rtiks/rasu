@@ -43,6 +43,7 @@ public final class Folks {
     static void tick(PlayerTickEvent.Post e) {
         if (!e.getEntity().isAlive()) return;
         with(e.getEntity(), (p, k, t) -> k.tick(p, t));
+        if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && !inTrial(p)) Planet.heavy(p);
         if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && inTrial(p) && Trail.of(p) == null && !p.isCreative() && !p.isSpectator()) {
             ServerLevel l = p.server.overworld();                 // квест зник, а гравець лишився в його світі
             BlockPos at = Site.top(l, l.getSharedSpawnPos().getX(), l.getSharedSpawnPos().getZ());

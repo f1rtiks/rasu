@@ -1,0 +1,11 @@
+{
+  "name": "origin.rasy.zorianyn_1.name",
+  "description": "origin.rasy.zorianyn_1.description",
+  "icon": "rasy:chronicle_zorianyn",
+  "impact": "low",
+  "order": 6,
+  "powers": [
+    "rasy:zorianyn/eyes",
+    "rasy:zorianyn/earth"
+  ]
+}

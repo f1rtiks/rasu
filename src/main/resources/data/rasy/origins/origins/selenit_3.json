@@ -1,0 +1,15 @@
+{
+  "name": "origin.rasy.selenit_3.name",
+  "description": "origin.rasy.selenit_3.description",
+  "icon": "rasy:chronicle_selenit",
+  "impact": "medium",
+  "order": 7,
+  "powers": [
+    "rasy:selenit/step",
+    "rasy:selenit/light",
+    "rasy:selenit/dust",
+    "rasy:selenit/shield",
+    "rasy:selenit/day"
+  ],
+  "unchoosable": true
+}
