@@ -422,3 +422,9 @@
 - Значки читаються з ресурсів установленого Iron's Spells під час гри. У мод їх не класти: права на них застережено.
 - Перемикач `overlay.spells` (типово ввімкнено); разом із ним ховається шар `irons_spellbooks:spell_bar`.
 - Знімки: `gradle runClient -Phud`, зі справжнім Iron's Spells `-Phud -Preal`.
+
+## Моди на оптимізацію (перевірено 2026-12-27 з модом 0.7.0 і NeoOrigins 3.0.2)
+- Сервер і гравці: Lithium, FerriteCore, ModernFix, Noisium (Forked), Clumps, Chunky, spark. Їх ставить і `ci/smoke.py`, тож кожна нова версія мода запускається разом із ними.
+- Лише гравці: Sodium 0.8.15, Sodium Extra, Reese's Sodium Options, ImmediatelyFast, Entity Culling, More Culling (з Cloth Config), BadOptimizations, Dynamic FPS.
+- Не ставити: ScalableLux (Sable відмовляється запускатися), Radium і Palladium (Create відмовляється запускатися), Embeddium (не йде із Sodium), C2ME (альфа, є відкрите повідомлення про зависання сервера з доповненням до Aeronautics), Better Block Entities (за повідомленнями, блоки на кораблях Aeronautics бувають невидимі).
+- Щоб порівняти картинку: `-Phud -Preal` двічі, з модами оптимізації в `run/mods` і без них.

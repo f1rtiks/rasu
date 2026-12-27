@@ -4,7 +4,10 @@ import glob, json, os, shutil, subprocess, sys, urllib.parse, urllib.request
 
 NEO = "21.1.268"
 MODS = ["neo-origins", "irons-spells-n-spellbooks", "create", "create-aeronautics", "sable",
-        "l_enders-cataclysm", "mowzies-mobs", "the-twilight-forest", "farmers-delight"]
+        "l_enders-cataclysm", "mowzies-mobs", "the-twilight-forest", "farmers-delight",
+        "aces-spell-utils", "tectonic", "terralith",
+        # серверна оптимізація збірки (клієнтська на сервері не працює); список у HANDOFF.md
+        "lithium", "ferrite-core", "modernfix", "noisiumforked", "clumps", "chunky", "spark"]
 UA = {"User-Agent": "minecraft-mod-ci/1.0"}
 
 def get(url):

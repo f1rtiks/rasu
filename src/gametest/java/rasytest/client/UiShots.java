@@ -35,7 +35,7 @@ public class UiShots {
     add(8,()->{ mc.player.getInventory().selected=0; }); add(2,()->mc.player.getInventory().selected=1); shot("name_"+n+"_free",6); }
   static void tab(CreativeModeTab c) throws Exception { var m=Arrays.stream(CreativeModeInventoryScreen.class.getDeclaredMethods()).filter(q->q.getName().equals("selectTab")).findFirst().get(); m.setAccessible(true); m.invoke(mc.screen,c); }
   static {
-    add(20,()->{ if(mc.screen==null) at--; }); add(60,()->mc.screen.keyPressed(257,0,0));
+    add(20,()->{ if(!(mc.screen instanceof ua.rasy.client.RaceScreen)) at--; }); add(60,()->mc.screen.keyPressed(257,0,0));
     add(60,()->{ mc.setScreen(null); ClientMagicData.casting=""; Shots.srv(p->{ p.serverLevel().setDayTime(18000); p.setGameMode(GameType.CREATIVE); }); });
     add(5,()->{ var c=Class.forName("com.cyberday1.neoorigins.client.CooldownHudOverlay"); var m=c.getDeclaredMethod("buildRenderSlots"); m.setAccessible(true); System.out.println("[UI] icon mixin in class="+Arrays.stream(c.getDeclaredMethods()).anyMatch(q->q.getName().contains("rasy$hide"))+" slots="+((List<?>)m.invoke(null)).size()); });
     if("name".equals(System.getProperty("rasy.ui.only"))){ names("creative",GameType.CREATIVE); names("survival",GameType.SURVIVAL); add(9,()->{ System.out.println("[UI] DONE"); mc.stop(); }); } else rest();
