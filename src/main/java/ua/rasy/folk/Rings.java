@@ -1,12 +1,13 @@
 package ua.rasy.folk;
 
+import java.util.*;
 import java.util.function.*;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.*;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.phys.Vec3;
-import ua.rasy.Rasy;
+import ua.rasy.*;
 
 /** Траса з кілець у повітрі. Може летіти суперник: він проходить кільця рівним ходом. */
 public class Rings extends Stage {
@@ -21,6 +22,24 @@ public class Rings extends Stage {
 
     /** Суперник долає всю трасу за стільки секунд. */
     public Rings rival(int seconds) { rival = seconds; return this; }
+
+    /** Кільця малює клієнт: вид style — див. {@link Look#HOOP}. */
+    public Rings drawn(int style) { this.style = style; return this; }
+    private int style = -1;
+    /** Що робить пройдене кільце. */
+    public Rings passed(Consumer<Run> f) { passed = f; return this; }
+    private Consumer<Run> passed = r -> {};
+
+    private void show(Run r) {
+        int now = r.s().getInt("ring");
+        List<Look> all = new ArrayList<>();
+        for (int k = Math.max(0, now - 1); k < Math.min(n, now + 4); k++) all.add(hoop(ring(r, k), k + 1 < n ? ring(r, k + 1) : ring(r, k).scale(2).subtract(ring(r, k - 1)), radius, k < now ? 2 : k > now ? 1 : 0, style));
+        Look.show(r.p, all);
+    }
+    /** Кільце, що дивиться вздовж шляху from → to. */
+    public static Look hoop(Vec3 at, Vec3 to, double radius, int state, int style) { return Look.at(Look.HOOP, at).yaw(Math.toDegrees(Math.atan2(at.x - to.x, to.z - at.z))).v(radius / 10, 0).n(state | style << 4); }
+
+    @Override protected void second(Run r) { if (style >= 0) show(r); }
 
     /** Хвиляста траса вперед від погляду гравця: крок між кільцями й розмах угору-вниз. */
     public static BiFunction<Run, Integer, Vec3> wave(double step, double up, double sway) {
@@ -48,11 +67,12 @@ public class Rings extends Stage {
         int now = r.s().getInt("ring"), t = r.p.tickCount;
         Vec3 c = ring(r, now), me = Site.pos(r.p).add(0, 1, 0), was = r.s().contains("mx") ? new Vec3(r.s().getDouble("mx"), r.s().getDouble("my"), r.s().getDouble("mz")) : me;
         r.s().putDouble("mx", me.x); r.s().putDouble("my", me.y); r.s().putDouble("mz", me.z);
-        if (t % 5 == 0) for (int k = now; k < Math.min(n, now + 2); k++) circle(r, k, k == now ? ParticleTypes.END_ROD : ParticleTypes.CLOUD);
+        if (style < 0 && t % 5 == 0) for (int k = now; k < Math.min(n, now + 2); k++) circle(r, k, k == now ? ParticleTypes.END_ROD : ParticleTypes.CLOUD);
         if (rival > 0) {
             double at = r.s().getDouble("rival") + n / (rival * 20.0);
             r.s().putDouble("rival", at);
-            if (t % 2 == 0) { Vec3 w = ring(r, Math.min(n - 1, Math.max(0, at - 1))); r.l().sendParticles(r.p, ParticleTypes.CLOUD, true, w.x, w.y, w.z, 8, .4, .4, .4, .02); }
+            if (style >= 0 && t % 4 == 0) Look.show(r.p, Look.at(Look.WINDY, ring(r, Math.min(n - 1, Math.max(0, at - 1)))).v(at / n, 0));
+            if (style < 0 && t % 2 == 0) { Vec3 w = ring(r, Math.min(n - 1, Math.max(0, at - 1))); r.l().sendParticles(r.p, ParticleTypes.CLOUD, true, w.x, w.y, w.z, 8, .4, .4, .4, .02); }
             if (at >= n) { r.broken("outrun"); return; }
         }
         Vec3 d = me.subtract(was);
@@ -60,6 +80,8 @@ public class Rings extends Stage {
         if (d.length() > 30 || was.add(d.scale(k)).distanceTo(c) > radius) return;
         r.s().putInt("ring", now + 1);
         r.sound(SoundEvents.AMETHYST_BLOCK_CHIME, .8f + now * .05f);
+        if (style >= 0) { Look.show(r.p, Look.at(Look.SLAPPED, c).n(1)); show(r); }
+        passed.accept(r);
         if (now + 1 >= n) r.next();
     }
 

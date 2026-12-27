@@ -117,14 +117,16 @@ public class Ride extends Stage {
     public static double speed(Run r) { return r.s().getDouble("v"); }
     public static void slow(Run r, double k) { r.s().putDouble("v", speed(r) * k); }
 
-    private ArmorStand seat(Run r) {
+    private ArmorStand seat(Run r) { return chair(r, point(r, gone(r)), yaw(r, gone(r))); }
+
+    /** Невидима підставка, на якій сидить гравець; усе довкола неї малює клієнт. */
+    static ArmorStand chair(Run r, Vec3 at, float yaw) {
         if (r.entity("seat") instanceof ArmorStand a) return a;
         ArmorStand a = EntityType.ARMOR_STAND.create(r.l());
         CompoundTag c = new CompoundTag();
         c.putBoolean("Marker", true); c.putBoolean("Invisible", true); c.putBoolean("NoGravity", true); c.putBoolean("Invulnerable", true);
         a.load(c);
-        Vec3 at = point(r, gone(r));
-        a.moveTo(at.x, at.y + .7, at.z, yaw(r, gone(r)), 0);
+        a.moveTo(at.x, at.y + .7, at.z, yaw, 0);
         r.l().addFreshEntity(Quests.own(a, r.p));
         r.s().putUUID("seat", a.getUUID());
         return a;

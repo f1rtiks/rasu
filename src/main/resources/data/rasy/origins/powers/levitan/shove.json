@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:piston",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "shove"
+  },
+  "name": "power.rasy.levitan.shove.name",
+  "description": "power.rasy.levitan.shove.description"
+}

@@ -1,0 +1,17 @@
+{
+  "name": "origin.rasy.hromovyk_4.name",
+  "description": "origin.rasy.hromovyk_4.description",
+  "icon": "rasy:chronicle_hromovyk",
+  "impact": "high",
+  "order": 4,
+  "powers": [
+    "rasy:hromovyk/spark",
+    "rasy:hromovyk/eater",
+    "rasy:hromovyk/ball",
+    "rasy:hromovyk/rain",
+    "rasy:hromovyk/lance",
+    "rasy:hromovyk/arc",
+    "rasy:hromovyk/clear"
+  ],
+  "unchoosable": true
+}

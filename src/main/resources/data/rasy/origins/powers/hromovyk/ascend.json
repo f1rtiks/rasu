@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:lightning_rod",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:ascension"
+  },
+  "name": "power.rasy.hromovyk.ascend.name",
+  "description": "power.rasy.hromovyk.ascend.description"
+}

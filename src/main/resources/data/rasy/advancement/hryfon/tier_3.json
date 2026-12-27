@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_hryfon"
+    },
+    "title": {
+      "translate": "advancement.rasy.hryfon_3.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.hryfon_3.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:hryfon/tier_2"
+}

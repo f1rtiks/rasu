@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:feather",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:gust"
+  },
+  "name": "power.rasy.korsar.gust.name",
+  "description": "power.rasy.korsar.gust.description"
+}

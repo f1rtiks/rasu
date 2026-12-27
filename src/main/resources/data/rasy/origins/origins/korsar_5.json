@@ -1,0 +1,20 @@
+{
+  "name": "origin.rasy.korsar_5.name",
+  "description": "origin.rasy.korsar_5.description",
+  "icon": "rasy:chronicle_korsar",
+  "impact": "high",
+  "order": 2,
+  "powers": [
+    "rasy:korsar/high",
+    "rasy:korsar/boots",
+    "rasy:korsar/gust",
+    "rasy:korsar/keen",
+    "rasy:korsar/captain",
+    "rasy:korsar/crew",
+    "rasy:korsar/hook",
+    "rasy:korsar/volley",
+    "rasy:korsar/aboard",
+    "rasy:korsar/deep"
+  ],
+  "unchoosable": true
+}

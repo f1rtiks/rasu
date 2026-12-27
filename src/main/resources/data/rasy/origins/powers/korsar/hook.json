@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:chain",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "hook"
+  },
+  "name": "power.rasy.korsar.hook.name",
+  "description": "power.rasy.korsar.hook.description"
+}

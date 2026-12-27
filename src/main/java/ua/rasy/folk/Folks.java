@@ -79,7 +79,7 @@ public final class Folks {
                 return;
             }
         });
-        quest(e.getEntity(), (r, s) -> { if (s instanceof Ride && (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || e.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL))) e.setCanceled(true); });
+        quest(e.getEntity(), (r, s) -> { if ((s instanceof Ride || s instanceof Sail) && (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || e.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL))) e.setCanceled(true); });
         if (e.isCanceled()) return;
         with(e.getEntity(), (p, k, t) -> k.harm(p, t, e));
         if (!e.isCanceled() && by != e.getEntity()) with(by, (p, k, t) -> k.strike(p, t, e.getEntity(), e));
@@ -214,6 +214,17 @@ public final class Folks {
     }
 
     static String last(ServerPlayer p) { return LAST.getOrDefault(p.getUUID(), ""); }
+
+    @SubscribeEvent
+    static void knocked(LivingKnockBackEvent e) { with(e.getEntity(), (p, k, t) -> k.knocked(p, t, e)); }
+
+    /** Гравець поставив блок. */
+    @SubscribeEvent
+    static void placed(BlockEvent.EntityPlaceEvent e) { quest(e.getEntity(), (r, s) -> s.cast(r, "PLACED")); }
+
+    /** У когось влучила блискавка, яку прикликав гравець. */
+    @SubscribeEvent
+    static void bolt(net.neoforged.neoforge.event.entity.EntityStruckByLightningEvent e) { quest(e.getLightning().getCause(), (r, s) -> { if (e.getEntity() != r.p) s.cast(r, "BOLT"); }); }
 
     @SubscribeEvent
     static void crafted(PlayerEvent.ItemCraftedEvent e) { with(e.getEntity(), (p, k, t) -> k.made(p, t, e.getCrafting())); }

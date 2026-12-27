@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:water_bucket",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "friend"
+  },
+  "name": "power.rasy.hromovyk.friend.name",
+  "description": "power.rasy.hromovyk.friend.description"
+}

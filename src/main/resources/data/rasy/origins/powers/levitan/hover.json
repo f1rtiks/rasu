@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:shulker_shell",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "hover"
+  },
+  "name": "power.rasy.levitan.hover.name",
+  "description": "power.rasy.levitan.hover.description"
+}
