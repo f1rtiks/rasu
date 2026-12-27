@@ -238,7 +238,8 @@ public final class GuideLine {
         double gap = n.head - n.s;
         if (gap <= NEAR) n.go = true;
         if (gap >= FAR - .35) n.go = false;
-        double want = n.go ? speed + Math.min(8, (FAR - gap) * 1.5 + .6) : 0;
+        // гравець зрізав кут і опинився біля кінця лінії: кінець тікає швидше
+        double want = n.go ? speed + Math.min(8 + 4 * Math.max(0, NEAR - 1 - gap), (FAR - gap) * 1.5 + .6) : 0;
         n.speed += (want - n.speed) * (1 - Math.exp(-dt * (n.go ? 3.6 : 5)));
         if (n.speed < .005) n.speed = 0;
         n.head = Math.max(n.head, Math.min(n.path.end(), n.head + n.speed * dt));

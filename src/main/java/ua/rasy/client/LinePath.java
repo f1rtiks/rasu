@@ -209,8 +209,9 @@ final class LinePath {
         return at.getY() - 1 + (v.isEmpty() ? 1 : Math.min(1, v.max(Direction.Axis.Y)));
     }
 
-    /** Де стоїть гравець; null — летить або під водою. */
+    /** Де стоїть гравець; null — летить. З-під води лінія починається на поверхні. */
     static BlockPos start(Level l, BlockPos feet) {
+        for (int d = 0; d < 48 && wet(l, feet.above(d)); d++) if (stand(l, feet.above(d))) return feet.above(d);
         for (int d = 1; d >= -6; d--) if (stand(l, feet.above(d))) return feet.above(d);
         return null;
     }
@@ -220,6 +221,8 @@ final class LinePath {
     /** Пошук дороги від клітинки в бік мети; рахує потроху, щоб гра не смикалась. */
     static final class Search {
         private static final int REACH = 72, BUDGET = 24000, FALL = 64, CLIMB = 24;
+        /** Плисти майже так само добре, як іти: інакше лінія кидалася б від прямої дороги водою до берега. */
+        private static final double SWIM = .1;
         private record Node(BlockPos at, Node from, double cost, double rank) {}
 
         private final Level l;
@@ -287,7 +290,7 @@ final class LinePath {
             int up = at.getY() - a.at.getY();
             if (i != 0 && j != 0 && up > 0) return;                   // на блок застрибують прямо, а не через ріг
             double cost = a.cost + (i != 0 && j != 0 ? 1.414 : 1) + (up > 1 ? 20 + 2 * up : up > 0 ? .5 : up < -3 ? 12 - .5 * up : -.25 * up);
-            if (wet(l, at)) cost += 2;
+            if (wet(l, at)) cost += SWIM;
             if (l.getBlockState(at.below()).is(BlockTags.LEAVES)) cost += 3;
             for (Direction s : Direction.Plane.HORIZONTAL) if (!free(l, at.relative(s).above())) { cost += .4; break; }
             cost += turn(a, i, j);
@@ -350,14 +353,13 @@ final class LinePath {
             return o;
         }
 
-        /** Прямий відтинок між двома клітинками дороги; null — навпростець не пройти або там більше підйомів, води чи листя. */
+        /** Прямий відтинок між двома клітинками дороги; null — навпростець не пройти або там більше підйомів чи листя. */
         private List<Point> straight(List<BlockPos> way, int i, int j) {
             int climb = 1;
-            boolean swim = false, tree = false;
+            boolean tree = false;
             for (int k = i; k <= j; k++) {
                 BlockPos c = way.get(k);
                 if (k > i) { int up = Math.abs(c.getY() - way.get(k - 1).getY()); if (up > 3) return null; climb += up; }
-                swim |= wet(l, c);
                 tree |= leaves(c);
             }
             BlockPos a = way.get(i), b = way.get(j), at = a;
@@ -377,7 +379,7 @@ final class LinePath {
                 }
                 if (q == null || q.getY() < at.getY() && !free(l, q.atY(at.getY() + 1))) return null;
                 climb -= Math.abs(q.getY() - at.getY());
-                if (climb < 0 || !swim && wet(l, q) || !tree && leaves(q)) return null;
+                if (climb < 0 || !tree && leaves(q)) return null;
                 at = q;
                 o.add(new Point(q, x, z));
             }
