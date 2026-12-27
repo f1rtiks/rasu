@@ -434,7 +434,8 @@ public final class Overlay {
 
     /** Піктограма навички раси, яка запускає це закляття, або null. */
     static String[] icon(String spell) {
-        for (var e : ACTIVE.entrySet()) for (Active a : e.getValue()) if (a.spell.equals(spell)) return Races.ALL[e.getKey()].node(a.node).icon();
+        for (Active a : actives(race)) if (a.spell.equals(spell)) return Races.ALL[race].node(a.node).icon();
+        for (Kin k : Kins.ALL) for (Active a : actives(k.index)) if (a.spell.equals(spell)) return Races.ALL[k.index].node(a.node).icon();
         return null;
     }
 

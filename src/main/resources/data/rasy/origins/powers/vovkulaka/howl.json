@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:goat_horn",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "howl"
+  },
+  "name": "power.rasy.vovkulaka.howl.name",
+  "description": "power.rasy.vovkulaka.howl.description"
+}

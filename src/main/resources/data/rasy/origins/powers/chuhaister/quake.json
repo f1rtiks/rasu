@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:cracked_stone_bricks",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:earthquake"
+  },
+  "name": "power.rasy.chuhaister.quake.name",
+  "description": "power.rasy.chuhaister.quake.description"
+}

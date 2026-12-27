@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:clock",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "weather"
+  },
+  "name": "power.rasy.molfar.weather.name",
+  "description": "power.rasy.molfar.weather.description"
+}

@@ -45,7 +45,7 @@ public class Hold extends Stage {
         if (health > 0) {
             r.beacon(ParticleTypes.END_ROD, c, 6);
             int bite = (int) r.mine(64).stream().filter(m -> m.distanceToSqr(c.getCenter()) < 7).count();
-            for (Mob m : r.mine(64)) if (m.getTarget() == null || m.distanceTo(r.p) > 6) { m.setTarget(null); m.getNavigation().moveTo(c.getX() + .5, c.getY(), c.getZ() + .5, 1.1); }
+            for (Mob m : r.mine(64)) { if (!m.getPersistentData().getBoolean(Run.BOUND)) Run.bind(m); m.getNavigation().moveTo(c.getX() + .5, c.getY(), c.getZ() + .5, 1.1); }
             if (bite > 0) { r.s().putInt("hp", r.s().getInt("hp") - bite); r.puff(ParticleTypes.DAMAGE_INDICATOR, c.getCenter(), 6, .4, .1); }
             if (r.s().getInt("hp") <= 0) { r.broken("ruined"); return; }
         }

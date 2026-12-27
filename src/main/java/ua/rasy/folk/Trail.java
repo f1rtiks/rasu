@@ -17,6 +17,8 @@ public final class Trail {
     private final List<Stage> stages = new ArrayList<>();
     private ResourceKey<Level> where;
     private boolean night;
+    private java.util.function.Predicate<ServerPlayer> when = p -> true;
+    private String why = "";
 
     Trail(Folk kin, int q) { this.kin = kin; this.q = q; }
 
@@ -29,18 +31,22 @@ public final class Trail {
     /** Почати можна лише вночі. */
     public Trail night() { night = true; return this; }
 
+    /** Почати можна, лише коли виконано умову; інакше гравець бачить rasy.<why>. */
+    public Trail when(String why, java.util.function.Predicate<ServerPlayer> f) { this.why = why; when = f; return this; }
+
     public List<Stage> stages() { return stages; }
 
     boolean ready(ServerPlayer p) {
         if (where != null && p.level().dimension() != where) { Quests.note(p, where == Level.OVERWORLD ? "overworld_only" : where == Level.NETHER ? "nether_only" : "end_only"); return false; }
         if (night && !Quests.night(p.server.overworld())) { Quests.note(p, "night_only"); return false; }
+        if (!when.test(p)) { Quests.note(p, why); return false; }
         return true;
     }
 
     private Run run(ServerPlayer p, CompoundTag d) { return new Run(p, kin, this, d.getCompound(KEY)); }
 
     /** Спроба гравця, яка саме триває, або null. */
-    static Run of(ServerPlayer p) {
+    public static Run of(ServerPlayer p) {
         CompoundTag d = Quests.data(p);
         if (!d.getBoolean("active") || !d.contains(KEY) || !(Kins.of(p) instanceof Folk k)) return null;
         int q = d.getCompound(KEY).getInt("q");
@@ -99,6 +105,7 @@ public final class Trail {
         Run r = run(p, d);
         r.stage().end(r);
         r.unplace();
+        r.home();
     }
 
     /** Викликають, коли гравець загинув: або квест провалено, або сходинка почнеться знову після відродження. */
@@ -109,7 +116,11 @@ public final class Trail {
         return false;
     }
 
-    void died(ServerPlayer p, CompoundTag d, LivingEntity dead, Entity killer) { Run r = run(p, d); r.stage().died(r, dead, killer); }
+    void died(ServerPlayer p, CompoundTag d, LivingEntity dead, Entity killer) {
+        Run r = run(p, d);
+        if (killer == p && r.stage().peaceful) { r.broken("killed"); return; }
+        r.stage().died(r, dead, killer);
+    }
 
     /** Гравець застосував активну навичку. */
     static void used(ServerPlayer p, Skill s) { Run r = of(p); if (r != null) r.stage().cast(r, s.name); }

@@ -37,7 +37,7 @@ public final class RacialSpells {
             Skill s = skill(p, spell);
             if (s == null) return;
             int level = Quests.level(p, s);
-            if (level == 0) return;
+            if (level == 0 || Kins.of(p) instanceof ua.rasy.folk.Folk f && !f.allowed(p, s)) return;
             own = spell;
             try {
                 ready.computeIfAbsent(spell + level, k -> {

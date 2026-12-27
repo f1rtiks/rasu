@@ -1,0 +1,17 @@
+{
+  "name": "origin.rasy.chort_3.name",
+  "description": "origin.rasy.chort_3.description",
+  "icon": "rasy:chronicle_chort",
+  "impact": "medium",
+  "order": -4,
+  "powers": [
+    "rasy:chort/bolt",
+    "rasy:chort/tongue",
+    "rasy:chort/own",
+    "rasy:chort/dash",
+    "rasy:chort/proof",
+    "rasy:chort/water",
+    "rasy:chort/holy"
+  ],
+  "unchoosable": true
+}

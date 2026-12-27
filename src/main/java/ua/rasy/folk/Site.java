@@ -18,20 +18,20 @@ import net.minecraft.world.level.levelgen.structure.Structure;
 
 /** Пошук місця: де стати, де поставити, де найближчий біом чи споруда. */
 public final class Site {
-    static boolean loaded(ServerLevel l, int x, int z) { return l.isLoaded(new BlockPos(x, l.getMinBuildHeight(), z)) && l.areEntitiesLoaded(ChunkPos.asLong(x >> 4, z >> 4)); }
+    public static boolean loaded(ServerLevel l, int x, int z) { return l.isLoaded(new BlockPos(x, l.getMinBuildHeight(), z)) && l.areEntitiesLoaded(ChunkPos.asLong(x >> 4, z >> 4)); }
 
-    static boolean free(ServerLevel l, BlockPos at) { BlockState s = l.getBlockState(at); return s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty(); }
+    public static boolean free(ServerLevel l, BlockPos at) { BlockState s = l.getBlockState(at); return s.isAir() || s.canBeReplaced() && s.getFluidState().isEmpty(); }
 
     /** Чи можна тут стояти. */
-    static boolean stand(ServerLevel l, BlockPos at) {
+    public static boolean stand(ServerLevel l, BlockPos at) {
         return free(l, at) && free(l, at.above()) && l.getFluidState(at.below()).isEmpty() && l.getBlockState(at.below()).isFaceSturdy(l, at.below(), Direction.UP);
     }
 
     /** Поверхня над точкою просто неба. */
-    static BlockPos top(ServerLevel l, int x, int z) { return l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)); }
+    public static BlockPos top(ServerLevel l, int x, int z) { return l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)); }
 
     /** Підлога, найближча за висотою до y; працює в печері, Незері й на Місяці. null — стати ніде. */
-    static BlockPos floor(ServerLevel l, int x, int y, int z, int reach) {
+    public static BlockPos floor(ServerLevel l, int x, int y, int z, int reach) {
         for (int d = 0; d <= reach; d++) for (int s = -1; s <= 1; s += 2) {
             BlockPos at = new BlockPos(x, y + d * s, z);
             if (stand(l, at)) return at;
@@ -52,13 +52,13 @@ public final class Site {
     }
 
     /** Чи гравець зараз у біомі з цією назвою; «#тег» теж можна. */
-    static boolean in(ServerLevel l, BlockPos at, String biome) {
+    public static boolean in(ServerLevel l, BlockPos at, String biome) {
         Holder<Biome> b = l.getBiome(at);
         return biome.startsWith("#") ? b.is(TagKey.create(Registries.BIOME, ResourceLocation.parse(biome.substring(1)))) : b.is(ResourceLocation.parse(biome));
     }
 
     /** Шукає у фоні перший знайдений біом зі списку: на великій відстані це триває секунди й спинило б сервер. */
-    static CompletableFuture<Optional<BlockPos>> biome(ServerLevel l, BlockPos from, int range, List<String> names) {
+    public static CompletableFuture<Optional<BlockPos>> biome(ServerLevel l, BlockPos from, int range, List<String> names) {
         var src = l.getChunkSource().getGenerator().getBiomeSource();
         var sampler = l.getChunkSource().randomState().sampler();
         return CompletableFuture.supplyAsync(() -> {

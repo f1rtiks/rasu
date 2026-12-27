@@ -25,4 +25,7 @@ public record Foe(String word, String else_, String... ids) {
 
     /** Чи замість названого стоїть заміна. */
     public boolean replaced() { return !id().equals(find(ids[0])); }
+
+    /** Пара «слово в races.json → слово на цьому сервері», якщо справжнього боса немає. */
+    java.util.List<String> words() { return replaced() && !word.isEmpty() ? java.util.List.of(word, else_) : java.util.List.of(); }
 }

@@ -15,7 +15,7 @@ public abstract class Stage {
     int step;
     /** Ключ підказки: h0, h1… за номером сходинки. */
     int order;
-    boolean deadly, soft;
+    boolean deadly, soft, peaceful;
     int limit;
     String timeKey = "time.left";
     final List<Rule> rules = new ArrayList<>();
@@ -26,6 +26,8 @@ public abstract class Stage {
     public Stage within(int seconds) { limit = seconds; return this; }
     /** Провал умови чи часу повертає до початку цієї сходинки, а не всього квесту. */
     public Stage soft() { soft = true; return this; }
+    /** Убив когось — спроба пропала. */
+    public Stage peaceful() { peaceful = true; return this; }
     public Stage rules(Rule... r) { rules.addAll(List.of(r)); return this; }
 
     protected void begin(Run r) {}
@@ -51,6 +53,8 @@ public abstract class Stage {
     protected void hurt(Run r, DamageSource s, float amount) {}
     protected void answer(Run r, int n) {}
     protected void ate(Run r, ItemStack s) {}
+    /** Чи може гравець зараз лікуватися. */
+    protected boolean heals(Run r) { return true; }
     protected void end(Run r) {}
     /** Чи стосуються умови сходинки цієї істоти. */
     protected boolean target(Run r, Entity e) { return Quests.mine(e, r.p) || bosses().contains(Quests.id(e)); }

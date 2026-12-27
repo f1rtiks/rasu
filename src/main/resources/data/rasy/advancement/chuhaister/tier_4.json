@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_chuhaister"
+    },
+    "title": {
+      "translate": "advancement.rasy.chuhaister_4.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.chuhaister_4.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:chuhaister/tier_3"
+}

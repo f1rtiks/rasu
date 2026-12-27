@@ -87,7 +87,10 @@ public final class Rasy {
     public static final List<DeferredHolder<SoundEvent, SoundEvent>> SOUNDS = Stream.of("taken", "step", "done", "fail", "tier")
             .map(n -> SOUND.register(n, SoundEvent::createVariableRangeEvent)).toList();
 
+    private static final DeferredRegister<MapCodec<? extends net.minecraft.world.level.chunk.ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, ID);
+
     static {
+        GENERATORS.register("trials", () -> ua.rasy.folk.Trials.CODEC);
         LOOT.register("no_racial_spells", () -> NoRacialSpellsModifier.CODEC);
     }
 
@@ -101,6 +104,7 @@ public final class Rasy {
         ATTACHMENTS.register(bus);
         LOOT.register(bus);
         SOUND.register(bus);
+        GENERATORS.register(bus);
         RacialSpells.registerCast();
         container.registerConfig(ModConfig.Type.COMMON, RasyConfig.SPEC);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {

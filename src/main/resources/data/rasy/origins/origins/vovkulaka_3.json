@@ -1,0 +1,17 @@
+{
+  "name": "origin.rasy.vovkulaka_3.name",
+  "description": "origin.rasy.vovkulaka_3.description",
+  "icon": "rasy:chronicle_vovkulaka",
+  "impact": "medium",
+  "order": -7,
+  "powers": [
+    "rasy:vovkulaka/beast",
+    "rasy:vovkulaka/form",
+    "rasy:vovkulaka/sense",
+    "rasy:vovkulaka/charge",
+    "rasy:vovkulaka/hide",
+    "rasy:vovkulaka/day",
+    "rasy:vovkulaka/moon"
+  ],
+  "unchoosable": true
+}

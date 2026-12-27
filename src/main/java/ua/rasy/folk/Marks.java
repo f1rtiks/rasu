@@ -64,14 +64,14 @@ public class Marks extends Stage {
     @Override
     protected void begin(Run r) {
         r.s().put("marks", new ListTag());
-        for (int i = 0; i < (single ? 1 : n); i++) show(r);
+        for (int i = 0; i < (single ? 1 : n) && r.s().contains("marks"); i++) show(r);
     }
 
     protected BlockPos find(Run r, int i) {
         BlockPos best = null;
-        for (int t = 0; t < 12; t++) {
+        for (int t = 0; t < 24; t++) {
             BlockPos at = Site.near(r.l(), r.p.blockPosition(), min, max, r.p.getRandom());
-            if (best == null) best = at;
+            if (best == null && all(r).stream().noneMatch(c -> at(c).equals(at))) best = at;
             if (!at.equals(r.p.blockPosition()) && all(r).stream().allMatch(c -> at(c).distSqr(at) > 16)) return at;
         }
         return best;
@@ -80,6 +80,7 @@ public class Marks extends Stage {
     private void show(Run r) {
         int i = all(r).size();
         BlockPos at = find(r, i);
+        if (at == null) { r.fail("room"); return; }
         CompoundTag c = new CompoundTag();
         c.putLong("p", at.asLong());
         if (each > 0) r.s().putInt("clock", each);

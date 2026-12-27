@@ -32,7 +32,7 @@ public final class Run {
     /** Стан поточної сходинки. */
     public CompoundTag s() { if (!m.contains("s")) m.put("s", new CompoundTag()); return m.getCompound("s"); }
     public ServerLevel l() { return p.serverLevel(); }
-    Stage stage() { return trail.stages().get(Math.min(m.getInt("at"), trail.stages().size() - 1)); }
+    public Stage stage() { return trail.stages().get(Math.min(m.getInt("at"), trail.stages().size() - 1)); }
 
     // ── тексти ─────────────────────────────────────────────────────────────
 
@@ -48,6 +48,7 @@ public final class Run {
     void enter(int i) {
         m.putInt("at", i);
         m.put("s", new CompoundTag());
+        stay();
         Stage s = stage();
         if (s.limit > 0) s().putInt("left", s.limit);
         s.begin(this);
@@ -74,7 +75,7 @@ public final class Run {
         note("redo." + why);
     }
 
-    public void fail(String why) { Quests.fail(p, why); }
+    public void fail(String why) { Quests.fail(p, "k." + why); }
 
     /** Умову порушено: квест або лише сходинка з початку. */
     public void broken(String why) { if (stage().soft) redo(why); else fail(why); }
@@ -143,6 +144,67 @@ public final class Run {
         Mob b = spawn(type, Site.near(l(), p.blockPosition(), min, max, p.getRandom()), health, damage, name);
         if (b != null) { b.setTarget(p); if (b.getAttribute(Attributes.FOLLOW_RANGE) != null) set(b, Attributes.FOLLOW_RANGE, 48); }
         return b;
+    }
+
+    /** Істота, що йде лише до цілі квесту: гравця не помічає, навіть коли той б'є. */
+    static final String BOUND = "rasy_bound";
+
+    public static void bind(Mob m) {
+        m.getPersistentData().putBoolean(BOUND, true);
+        m.goalSelector.removeAllGoals(g -> !(g instanceof net.minecraft.world.entity.ai.goal.FloatGoal));
+        m.targetSelector.removeAllGoals(g -> true);
+        m.setTarget(null);
+        set(m, Attributes.KNOCKBACK_RESISTANCE, .5);
+    }
+
+    /** Предмет, що висить у повітрі, доки триває спроба. */
+    public Display.ItemDisplay show(ItemStack i, Vec3 at, float scale) {
+        Display.ItemDisplay d = EntityType.ITEM_DISPLAY.create(l());
+        CompoundTag c = new CompoundTag();
+        c.put("item", i.save(l().registryAccess()));
+        c.putString("billboard", "vertical");
+        c.put("transformation", com.mojang.math.Transformation.EXTENDED_CODEC.encodeStart(NbtOps.INSTANCE, new com.mojang.math.Transformation(null, null, new org.joml.Vector3f(scale), null)).getOrThrow());
+        d.load(c);
+        d.moveTo(at.x, at.y, at.z, 0, 0);
+        l().addFreshEntity(Quests.own(d, p));
+        return d;
+    }
+
+    // ── інший світ ─────────────────────────────────────────────────────────
+
+    /** Переносить у світ квесту й запам'ятовує, звідки. */
+    public void leave(ServerLevel to, Vec3 at) {
+        if (!m.contains("home")) {
+            CompoundTag h = new CompoundTag();
+            h.putString("d", l().dimension().location().toString());
+            h.putDouble("x", p.getX()); h.putDouble("y", p.getY()); h.putDouble("z", p.getZ());
+            m.put("home", h);
+        }
+        p.teleportTo(to, at.x, at.y, at.z, p.getYRot(), p.getXRot());
+        p.resetFallDistance();
+    }
+
+    /** У світі квесту пам'ятає, де почалася сходинка; хто загинув і відродився вдома, вертається туди. */
+    private void stay() {
+        if (l().dimension().location().getNamespace().equals(Rasy.ID)) {
+            CompoundTag t = new CompoundTag();
+            t.putString("d", l().dimension().location().toString());
+            t.putDouble("x", p.getX()); t.putDouble("y", p.getY()); t.putDouble("z", p.getZ());
+            m.put("there", t);
+        } else if (m.contains("there")) {
+            CompoundTag t = m.getCompound("there");
+            ServerLevel to = level(p, t.getString("d"));
+            if (to != null) leave(to, new Vec3(t.getDouble("x"), t.getDouble("y"), t.getDouble("z")));
+        }
+    }
+
+    /** Повертає додому зі світу квесту. */
+    void home() {
+        if (!m.contains("home") || !l().dimension().location().getNamespace().equals(Rasy.ID)) return;
+        CompoundTag h = m.getCompound("home");
+        ServerLevel to = level(p, h.getString("d"));
+        p.teleportTo(to == null ? p.server.overworld() : to, h.getDouble("x"), h.getDouble("y"), h.getDouble("z"), p.getYRot(), p.getXRot());
+        p.resetFallDistance();
     }
 
     public List<Mob> mine(double range) { return l().getEntitiesOfClass(Mob.class, p.getBoundingBox().inflate(range), e -> e.isAlive() && Quests.mine(e, p)); }

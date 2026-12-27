@@ -1,0 +1,12 @@
+{
+  "name": "origin.rasy.vovkulaka_1.name",
+  "description": "origin.rasy.vovkulaka_1.description",
+  "icon": "rasy:chronicle_vovkulaka",
+  "impact": "low",
+  "order": -7,
+  "powers": [
+    "rasy:vovkulaka/beast",
+    "rasy:vovkulaka/day",
+    "rasy:vovkulaka/moon"
+  ]
+}

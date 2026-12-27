@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_chort"
+    },
+    "title": {
+      "translate": "advancement.rasy.chort_5.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.chort_5.description"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:chort/tier_4"
+}

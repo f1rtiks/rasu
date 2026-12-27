@@ -8,6 +8,7 @@ import java.util.function.BiConsumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.nbt.*;
 import net.minecraft.server.level.*;
 import net.minecraft.world.*;
 import net.minecraft.world.damagesource.DamageSource;
@@ -42,8 +43,18 @@ public final class Folks {
     static void tick(PlayerTickEvent.Post e) {
         if (!e.getEntity().isAlive()) return;
         with(e.getEntity(), (p, k, t) -> k.tick(p, t));
+        if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && inTrial(p) && Trail.of(p) == null && !p.isCreative() && !p.isSpectator()) {
+            ServerLevel l = p.server.overworld();                 // квест зник, а гравець лишився в його світі
+            BlockPos at = Site.top(l, l.getSharedSpawnPos().getX(), l.getSharedSpawnPos().getZ());
+            p.teleportTo(l, at.getX() + .5, at.getY(), at.getZ() + .5, p.getYRot(), 0);
+            p.resetFallDistance();
+        }
         quest(e.getEntity(), (r, s) -> r.trail.tick(r.p, r));
     }
+
+    /** Прикликані вовки не переживають перезапуску світу. */
+    @SubscribeEvent
+    static void stale(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) { if (e.loadedFromDisk() && e.getEntity().getPersistentData().contains("rasy_until")) e.setCanceled(true); }
 
     @SubscribeEvent
     static void join(PlayerEvent.PlayerLoggedInEvent e) {
@@ -51,7 +62,7 @@ public final class Folks {
         // дари рас, яких у мод більше немає або які змінили назву
         if (e.getEntity() instanceof ServerPlayer p && Kins.of(p) != null) BuiltInRegistries.ATTRIBUTE.holders().forEach(a -> {
             var at = p.getAttribute(a);
-            if (at != null) for (var m : List.copyOf(at.getModifiers())) if (m.id().getNamespace().equals(Rasy.ID) && m.id().getPath().startsWith("k/")) at.removeModifier(m.id());
+            if (at != null) for (var m : List.copyOf(at.getModifiers())) if (m.id().getNamespace().equals(Rasy.ID) && m.id().getPath().startsWith("k/") && !(Kins.of(p) instanceof Folk k && k.owns(m.id().getPath()))) at.removeModifier(m.id());
         });
     }
 
@@ -87,8 +98,35 @@ public final class Folks {
     @SubscribeEvent(priority = EventPriority.HIGH)
     static void death(LivingDeathEvent e) { with(e.getEntity(), (p, k, t) -> { if (k.survive(p, t, e)) e.setCanceled(true); }); }
 
+    // ── речі у світі квесту: загинувши там, гравець їх не губить ───────────
+
+    private static boolean inTrial(ServerPlayer p) { return p.level().dimension().location().getNamespace().equals(Rasy.ID); }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void keep(LivingDeathEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !inTrial(p)) return;
+        CompoundTag k = new CompoundTag();
+        k.put("inv", p.getInventory().save(new ListTag()));
+        k.putInt("xp", p.experienceLevel);
+        Quests.data(p).put("kept", k);
+        p.getInventory().clearContent();
+        p.setExperienceLevels(0);
+        p.setExperiencePoints(0);
+    }
+
+    @SubscribeEvent
+    static void giveBack(PlayerEvent.PlayerRespawnEvent e) {
+        if (!(e.getEntity() instanceof ServerPlayer p) || !Quests.data(p).contains("kept")) return;
+        CompoundTag k = Quests.data(p).getCompound("kept");
+        p.getInventory().load(k.getList("inv", Tag.TAG_COMPOUND));
+        p.setExperienceLevels(k.getInt("xp"));
+        Quests.data(p).remove("kept");
+        if (Trail.of(p) == null) Quests.removeQuestItems(p);
+    }
+
     @SubscribeEvent
     static void aim(LivingChangeTargetEvent e) {
+        if (e.getNewAboutToBeSetTarget() != null && e.getEntity().getPersistentData().getBoolean(Run.BOUND)) { e.setCanceled(true); return; }
         if (e.getNewAboutToBeSetTarget() instanceof ServerPlayer p && e.getEntity().getLastHurtByMob() != p && !Quests.mine(e.getEntity(), p))
             with(p, (q, k, t) -> { if (k.spared(q, t, e.getEntity())) e.setCanceled(true); });
     }
@@ -98,6 +136,7 @@ public final class Folks {
 
     @SubscribeEvent
     static void drops(LivingDropsEvent e) {
+        if (e.getEntity() instanceof ServerPlayer) e.getDrops().removeIf(i -> Rasy.QUEST_ITEMS.stream().anyMatch(i.getItem()::is));      // реліквію після смерті дають знову
         if (e.getEntity().getPersistentData().contains(Quests.TRY)) { e.setCanceled(true); return; }      // істоти квестів нічого не лишають
         with(e.getSource().getEntity(), (p, k, t) -> k.drops(p, t, e));
     }
@@ -107,6 +146,12 @@ public final class Folks {
         with(e.getEntity(), (p, k, t) -> k.ate(p, t, e.getItem()));
         quest(e.getEntity(), (r, s) -> s.ate(r, e.getItem()));
     }
+
+    @SubscribeEvent
+    static void use(LivingEntityUseItemEvent.Start e) { with(e.getEntity(), (p, k, t) -> { if (!k.uses(p, t, e.getItem())) { e.setCanceled(true); p.inventoryMenu.sendAllDataToRemote(); } }); }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    static void heal(LivingHealEvent e) { quest(e.getEntity(), (r, s) -> { if (!s.heals(r)) e.setCanceled(true); }); }
 
     // ── блоки й руки ───────────────────────────────────────────────────────
 

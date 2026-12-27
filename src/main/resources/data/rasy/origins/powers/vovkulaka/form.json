@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:wolf_armor",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "form"
+  },
+  "name": "power.rasy.vovkulaka.form.name",
+  "description": "power.rasy.vovkulaka.form.description"
+}

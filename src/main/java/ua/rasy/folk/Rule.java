@@ -29,17 +29,17 @@ public record Rule(String key, boolean fatal, Predicate<ServerPlayer> keep, BiPr
             HALF_HEALTH = keep("half_health", p -> { if (p.getHealth() > p.getMaxHealth() / 2) p.setHealth(p.getMaxHealth() / 2); return true; });
 
     /** У руці немає зброї чи знаряддя. */
-    static boolean bare(ItemStack s) { return s.isEmpty() || !s.has(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS) || s.getAttributeModifiers().modifiers().isEmpty(); }
+    public static boolean bare(ItemStack s) { return s.isEmpty() || !s.has(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS) || s.getAttributeModifiers().modifiers().isEmpty(); }
 
     /** Удар расовим закляттям цього гравця. */
-    static boolean racial(ServerPlayer p, DamageSource s) {
+    public static boolean racial(ServerPlayer p, DamageSource s) {
         String id = Folks.spell(s);
         Kin k = Kins.of(p);
         return !id.isEmpty() && k != null && k.skills.stream().anyMatch(q -> q.spell.equals(id));
     }
 
     /** Шкода школи магії Iron's Spells: lightning, ice, fire… */
-    static boolean school(DamageSource s, String school) { return s.is(ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("irons_spellbooks", school + "_magic"))); }
+    public static boolean school(DamageSource s, String school) { return s.is(ResourceKey.create(Registries.DAMAGE_TYPE, ResourceLocation.fromNamespaceAndPath("irons_spellbooks", school + "_magic"))); }
 
-    static boolean from(ItemStack s, String mod) { return !s.isEmpty() && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace().equals(mod); }
+    public static boolean from(ItemStack s, String mod) { return !s.isEmpty() && net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getNamespace().equals(mod); }
 }

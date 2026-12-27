@@ -32,7 +32,7 @@ public class Slay extends Stage {
 
     List<String> words() {
         List<String> w = new ArrayList<>();
-        for (Foe f : foes) if (f.replaced() && !f.word().isEmpty()) w.addAll(List.of(f.word(), f.else_()));
+        for (Foe f : foes) w.addAll(f.words());
         return w;
     }
 

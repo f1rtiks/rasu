@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:wind_charge",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:thunderstorm"
+  },
+  "name": "power.rasy.molfar.storm.name",
+  "description": "power.rasy.molfar.storm.description"
+}

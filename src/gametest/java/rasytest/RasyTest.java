@@ -84,11 +84,11 @@ public class RasyTest {
     ok(out.size()==1&&out.get(0)==fine,"расовий сувій прибрано зі здобичі");
 
     // I: Перша кров
-    ok(Quests.quest(p)==1,"перший квест I"); ok(Quests.describe(p).equals(ua.rasy.RasyNet.Quest.NONE),"оверлей квесту порожній"); ok(Quests.start(p),"квест I почато"); ok(hint(p).equals("rasy.hint.first.ray")&&steps(p).equals("0/1 0/1"),"оверлей I: "+hint(p)+" "+steps(p)); var md=MagicData.getPlayerMagicData(p);
+    ok(Quests.quest(p)==1,"перший квест I"); ok(Quests.describe(p).equals(ua.rasy.RasyNet.Quest.NONE),"оверлей квесту порожній"); ok(Quests.start(p),"квест I почато"); ok(hint(p).equals("rasy.hint.first.ray")&&steps(p).equals("0/3 0/1"),"оверлей I: "+hint(p)+" "+steps(p)); var md=MagicData.getPlayerMagicData(p);
     var z1=mob(l,EntityType.ZOMBIE,p,2,0); z1.hurt(p.damageSources().playerAttack(p),1); z1.invulnerableTime=0; md.casting="irons_spellbooks:ray_of_siphoning"; z1.hurt(p.damageSources().indirectMagic(p,p),1000); ok(!Quests.data(p).getBoolean("ray"),"добитий після удару мечем не рахується");
     var cow=mob(l,EntityType.COW,p,2,0); cow.hurt(p.damageSources().indirectMagic(p,p),1000); ok(!Quests.data(p).getBoolean("ray"),"корова не ворог");
     md.casting=""; var z2=mob(l,EntityType.ZOMBIE,p,2,0); z2.hurt(p.damageSources().indirectMagic(p,p),1000); ok(!Quests.data(p).getBoolean("ray"),"інша магія не рахується");
-    md.casting="irons_spellbooks:ray_of_siphoning"; var z3=mob(l,EntityType.ZOMBIE,p,2,0); z3.hurt(p.damageSources().indirectMagic(p,p),1000); md.casting=""; ok(Quests.data(p).getBoolean("ray")&&act(p),"убитий Променем зараховано"); ok(hint(p).equals("rasy.hint.first.sun")&&steps(p).equals("1/1 0/1"),"оверлей I після Променя: "+steps(p));
+    md.casting="irons_spellbooks:ray_of_siphoning"; var z3=mob(l,EntityType.ZOMBIE,p,2,0); z3.hurt(p.damageSources().indirectMagic(p,p),1000); ok(steps(p).equals("1/3 0/1")&&hint(p).equals("rasy.hint.first.ray"),"зомбі висох: "+steps(p)); time(l,18000); sec(p); ok(steps(p).equals("0/3 0/1"),"нова ніч: полювання спочатку"); for(var ty:List.of(EntityType.HUSK,EntityType.ZOMBIE,EntityType.SKELETON,EntityType.SPIDER)) mob(l,ty,p,2,0).hurt(p.damageSources().indirectMagic(p,p),1000); md.casting=""; ok(Quests.data(p).getBoolean("ray")&&act(p),"усі троє зараховано"); ok(hint(p).equals("rasy.hint.first.sun")&&steps(p).equals("3/3 0/1"),"оверлей I після Променя: "+steps(p));
     time(l,24000); p.setYRot(-90); p.setXRot(-12); ok(!UpyrQuests.seesDawn(p),"під відкритим небом світанок не рахується");
     l.setBlockAndUpdate(p.blockPosition().above(4),Blocks.STONE.defaultBlockState()); light(l,p); for(int y=0;y<14;y++) l.setBlockAndUpdate(p.blockPosition().offset(21,y,0),Blocks.AIR.defaultBlockState());
     ok(UpyrQuests.seesDawn(p),"з тіні видно сонце"); p.setYRot(90); ok(!UpyrQuests.seesDawn(p),"дивиться на захід"); p.setYRot(-90);
@@ -123,7 +123,7 @@ public class RasyTest {
     // IV: Дорога
     RasyConfig.ROAD.set(50); time(l,6000); ok(!Quests.start(p),"на сонці не почати"); time(l,18000); Quests.start(p); var d=Quests.data(p); ok(p.getInventory().contains(s->s.is(Rasy.COFFIN)),"домовина є");
     time(l,6000); sec(p); ok(!act(p)&&!p.getInventory().contains(s->s.is(Rasy.COFFIN)),"сонце: провал, домовина зникла");
-    time(l,18000); Quests.start(p); UpyrQuests.placeCoffin(p,p.blockPosition()); ok(!d.getBoolean("placed"),"зарано ставити"); ok(hint(p).equals("rasy.hint.road.carry")&&Quests.describe(p).goal(),"оверлей IV: неси");
+    time(l,18000); Quests.start(p); for(long w0=System.currentTimeMillis()+20000;!d.contains("tx")&&System.currentTimeMillis()<w0;){ sec(p); try{Thread.sleep(5);}catch(InterruptedException e){} } ok(d.contains("tx"),"дорогу знайдено"); d.putInt("tx",p.getBlockX()+50); d.putInt("tz",p.getBlockZ()); d.putInt("len",50); UpyrQuests.placeCoffin(p,p.blockPosition()); ok(!d.getBoolean("placed"),"зарано ставити"); ok(hint(p).equals("rasy.hint.road.carry")&&Quests.describe(p).goal(),"оверлей IV: неси");
     ok(UpyrQuests.ambush(p,2)>0,"мисливці з'являються"); l.getEntitiesOfClass(net.minecraft.world.entity.monster.AbstractIllager.class,p.getBoundingBox().inflate(40)).forEach(Entity::discard);
     p.teleportTo(d.getInt("tx")+.5,p.getY(),d.getInt("tz")+.5); sec(p); ok(act(p),"дійшов"); ok(hint(p).equals("rasy.hint.road.place")&&steps(p).startsWith("50/50 0/1"),"оверлей IV: постав "+steps(p)); UpyrQuests.placeCoffin(p,p.blockPosition()); ok(d.getBoolean("placed"),"домовину поставлено"); ok(hint(p).equals("rasy.hint.road.fight")&&!Quests.describe(p).goal(),"оверлей IV: бій");
     var w=(LivingEntity)l.getEntity(d.getUUID("boss")); ok(w!=null,"предок постав"); l.getEntitiesOfClass(net.minecraft.world.entity.monster.AbstractIllager.class,p.getBoundingBox().inflate(40)).forEach(Entity::discard);
@@ -149,7 +149,7 @@ public class RasyTest {
     // Серце перевтілення
     var q=player(h); time(l,18000); origin(q,3); Quests.data(q).getCompound("skills"); q.setExperienceLevels(30); ok(Quests.upgrade(q,0)&&Quests.upgrade(q,0),"промінь 3 перед зміною"); int lv=Quests.level(q,Upyr.RAY);
     ok(!RaceChange.change(q,0),"без Серця раса не міняється"); q.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Rasy.HEART.get()));
-    ok(!RaceChange.change(q,0)&&q.getMainHandItem().is(Rasy.HEART),"у свою расу не можна, Серце ціле"); ok(!RaceChange.change(q,2)&&!RaceChange.change(q,99)&&!RaceChange.change(q,-1)&&q.getMainHandItem().is(Rasy.HEART),"у неготову расу не можна, Серце ціле");
+    ok(!RaceChange.change(q,0)&&q.getMainHandItem().is(Rasy.HEART),"у свою расу не можна, Серце ціле"); ok(!RaceChange.change(q,19)&&!RaceChange.change(q,99)&&!RaceChange.change(q,-1)&&q.getMainHandItem().is(Rasy.HEART),"у неготову расу не можна, Серце ціле");
     q.getInventory().clearContent(); Quests.start(q); ok(act(q),"квест іде"); var life=Quests.save(q); ok(!life.getBoolean("active")&&life.getInt("tier")==3,"спроба не зберігається, ступінь так"); q.getData(Rasy.PAST_LIVES).put("upyr",life);
     NeoOriginsAPI.setOrigin(q,LAYER,ResourceLocation.parse("neoorigins:human")); sec(q); ok(Upyr.tierOf(q)==0&&Quests.data(q).isEmpty(),"інша раса без поступу Упиря");
     q.setItemInHand(InteractionHand.OFF_HAND,new ItemStack(Rasy.HEART.get())); ok(RaceChange.change(q,0),"повернення Серцем"); ok(q.getOffhandItem().isEmpty(),"Серце витрачено"); sec(q);

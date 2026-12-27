@@ -7,7 +7,7 @@ import ua.rasy.Quests;
 
 /** Двобій: квест сам виставляє ворога поруч, з ним можуть вийти помічники. Утік чи зник — вертається свіжим. */
 public class Duel extends Stage {
-    private final Foe foe;
+    final Foe foe;
     private final double health, damage;
     private final String name;
     private String aide;

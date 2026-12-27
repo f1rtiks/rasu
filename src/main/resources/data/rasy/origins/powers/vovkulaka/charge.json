@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:sugar",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:charge"
+  },
+  "name": "power.rasy.vovkulaka.charge.name",
+  "description": "power.rasy.vovkulaka.charge.description"
+}

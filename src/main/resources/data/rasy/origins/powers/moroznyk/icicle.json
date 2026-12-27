@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:ice",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:icicle"
+  },
+  "name": "power.rasy.moroznyk.icicle.name",
+  "description": "power.rasy.moroznyk.icicle.description"
+}

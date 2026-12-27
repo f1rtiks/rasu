@@ -53,6 +53,9 @@ public abstract class Folk extends Kin {
         gifts.add(new Gift("k/" + this.id + "/" + id + "/" + attr.replace(':', '/'), attr.contains(":") ? attr : "minecraft:" + attr, op, v));
     }
 
+    /** Чи належить модифікатор цій расі: чужі й застарілі прибирають під час входу в гру. */
+    final boolean owns(String id) { return gifts.stream().anyMatch(g -> g.id.equals(id)); }
+
     protected final Trail trail(int q) { return trails[q - 1] = new Trail(this, q); }
 
     public final Trail quest(int q) { return trails[q - 1]; }
@@ -72,7 +75,18 @@ public abstract class Folk extends Kin {
     }
 
     /** Раса змінилася: прибрати все, що не є атрибутом. */
-    protected void lost(ServerPlayer p) {}
+    protected void lost(ServerPlayer p) { com.cyberday1.neoorigins.api.NeoOriginsAPI.revokePowers(p, Rasy.id("skills")); }
+
+    /** Вмикає чи вимикає силу NeoOrigins rasy:раса/назва. */
+    protected final void power(ServerPlayer p, String name, boolean on) {
+        ResourceLocation id = Rasy.id(this.id + "/" + name);
+        if (com.cyberday1.neoorigins.api.NeoOriginsAPI.hasPower(p, id) == on) return;
+        if (on) com.cyberday1.neoorigins.api.NeoOriginsAPI.grantPower(p, id, Rasy.id("skills"));
+        else com.cyberday1.neoorigins.api.NeoOriginsAPI.revokePower(p, id, Rasy.id("skills"));
+    }
+
+    /** Сила з рівнями: назва_1, назва_2… увімкнено лише ту, що відповідає рівню. */
+    protected final void levels(ServerPlayer p, String name, int max, int level) { for (int i = 1; i <= max; i++) power(p, name + "_" + i, i == level); }
 
     // ── події, які раса може слухати ───────────────────────────────────────
 
@@ -89,6 +103,10 @@ public abstract class Folk extends Kin {
     public void fell(ServerPlayer p, int tier, LivingFallEvent e) {}
     public void drops(ServerPlayer p, int tier, LivingDropsEvent e) {}
     public void broke(ServerPlayer p, int tier, net.minecraft.core.BlockPos at, BlockState s) {}
+    /** Чи може гравець користуватися цим предметом: лук, щит, їжа. */
+    public boolean uses(ServerPlayer p, int tier, net.minecraft.world.item.ItemStack s) { return true; }
+    /** Чи діє навичка просто зараз; якщо ні, раса сама каже чому. */
+    public boolean allowed(ServerPlayer p, Skill s) { return true; }
     /** Смертельний удар; true — вижив. */
     public boolean survive(ServerPlayer p, int tier, LivingDeathEvent e) { return false; }
     public void ate(ServerPlayer p, int tier, net.minecraft.world.item.ItemStack s) {}
@@ -136,6 +154,7 @@ public abstract class Folk extends Kin {
         for (Skill s : active) if (s.name.equalsIgnoreCase(name)) {
             int level = Quests.level(p, s);
             if (level == 0 || !p.isAlive() || p.isSpectator()) return;
+            if (!allowed(p, s)) return;
             if (cooling(p, s) > 0) { p.displayClientMessage(Rasy.t("cooling", (cooling(p, s) + 19) / 20).withStyle(net.minecraft.ChatFormatting.GRAY), true); return; }
             int cd = act(p, s, level);
             if (cd > 0) cool(p, s, cd); else tell(p, s);
@@ -168,7 +187,7 @@ public abstract class Folk extends Kin {
     @Override
     public List<String> words() {
         List<String> w = new ArrayList<>();
-        for (Trail t : trails) for (Stage s : t.stages()) if (s instanceof Slay k) w.addAll(k.words());
+        for (Trail t : trails) for (Stage s : t.stages()) { if (s instanceof Slay k) w.addAll(k.words()); else if (s instanceof Duel u) w.addAll(u.foe.words()); }
         return w;
     }
 }

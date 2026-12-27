@@ -51,7 +51,7 @@ public final class Upyr extends Kin {
     @Override public void died(ServerPlayer p, CompoundTag d, int q, net.minecraft.world.entity.LivingEntity dead, net.minecraft.world.entity.Entity killer) { UpyrQuests.died(p, d, dead, killer); }
     @Override public java.util.List<String> bosses() { return UpyrQuests.menu(); }
     @Override public java.util.List<String> words() {
-        java.util.List<String> w = new java.util.ArrayList<>(java.util.List.of("5000", String.valueOf(RasyConfig.ROAD.get())));
+        java.util.List<String> w = new java.util.ArrayList<>(java.util.List.of("2000", String.valueOf(RasyConfig.ROAD.get())));
         if (UpyrQuests.thirdBoss().equals("minecraft:wither")) w.addAll(java.util.List.of("Маледиктуса", "Візера"));
         return w;
     }
