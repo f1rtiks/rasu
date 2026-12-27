@@ -173,6 +173,7 @@ final class SeasonTrial implements Trial {
                 String b = bosses().get(i);
                 t.step(t("step.season." + i, name(b)), slain(m, b));
                 if (next == null && !slain(m, b)) next = name(b);
+                if (!slain(m, b)) t.leads.add(Guide.boss(b));
             }
             t.hint = stage == SEED ? t("hint.season.plant") : t("hint.season.hunt", next == null ? "" : next);
             return;

@@ -41,7 +41,7 @@ public class FolkTest {
   static JsonObject LANG, EN, TREE;
   static JsonObject json(String f){ try(var i=new InputStreamReader(Rasy.class.getResourceAsStream("/assets/rasy/"+f),java.nio.charset.StandardCharsets.UTF_8)){ return JsonParser.parseReader(i).getAsJsonObject(); }catch(IOException e){ throw new RuntimeException(e); } }
   static void text(Component c){ if(c.getContents() instanceof TranslatableContents t){ if(t.getKey().contains("rasy")) for(var l:List.of(LANG,EN)) if(!l.has(t.getKey())) throw new GameTestAssertException("немає тексту "+t.getKey()); for(var a:t.getArgs()) if(a instanceof Component k) text(k); } c.getSiblings().forEach(FolkTest::text); }
-  static void told(ServerPlayer p){ var q=Quests.describe(p); text(q.name()); text(q.hint()); text(q.time()); q.steps().forEach(s->text(s.name())); }
+  static void told(ServerPlayer p){ var q=Quests.describe(p); text(q.name()); text(q.hint()); text(q.time()); text(q.offer().text()); q.steps().forEach(s->text(s.name())); }
   static Object field(Object o,String n){ for(Class<?> c=o.getClass();c!=null;c=c.getSuperclass()) try{ var f=c.getDeclaredField(n); f.setAccessible(true); return f.get(o); }catch(NoSuchFieldException e){}catch(Exception e){ throw new RuntimeException(e); } return null; }
   static void sec(ServerPlayer p,int n){ for(int i=0;i<n&&act(p);i++){ p.tickCount+=20; p.setHealth(p.getMaxHealth()); Quests.second(p); } }
   static void ticks(ServerPlayer p){ p.tickCount++; if(p.tickCount%20==0) p.tickCount++; NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(p)); }

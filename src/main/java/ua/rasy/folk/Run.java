@@ -241,14 +241,6 @@ public final class Run {
         for (int i = 0; i < height; i += 2) l().sendParticles(p, o, true, at.getX() + .5, at.getY() + 1 + i, at.getZ() + .5, 1, .05, .3, .05, 0);
     }
 
-    /** Нитка частинок від очей у бік місця. */
-    public void thread(ParticleOptions o, BlockPos to) {
-        Vec3 eye = Site.pos(p).add(0, 1.2, 0), dir = new Vec3(to.getX() + .5 - eye.x, 0, to.getZ() + .5 - eye.z);
-        if (dir.lengthSqr() < 36) return;
-        dir = dir.normalize();
-        for (int i = 2; i < 7; i++) l().sendParticles(p, o, true, eye.x + dir.x * i, eye.y, eye.z + dir.z * i, 1, .05, .05, .05, 0);
-    }
-
     /** Чи дивиться гравець на точку: в межах range і не далі як на slack блоків від лінії погляду. */
     public boolean aims(Vec3 at, double range, double slack) {
         Vec3 eye = p.getEyePosition(), to = at.subtract(eye);

@@ -106,6 +106,10 @@ public final class UpyrQuests {
             case FIRST -> {
                 boolean ray = d.getBoolean("ray"), sun = d.getBoolean("sun");
                 steps.add(new RasyNet.Step(t("step.first.ray"), ray ? PREY : Integer.bitCount(d.getInt("prey")), PREY, false)); steps.add(done("first.sun", sun));
+                if (!ray && night(p.level())) for (int i = 0; i < PREY; i++) if ((d.getInt("prey") & 1 << i) == 0) {
+                    int k = i;
+                    tale.leads.add(Guide.mob("prey" + i, t("first.prey." + i), e -> e instanceof LivingEntity m && kind(m) == k && !m.getPersistentData().getBoolean(DIRTY)));
+                }
                 hint = ray ? t("hint.first.sun") : t("hint.first.ray", prey(d));
             }
             case GUEST -> {
@@ -114,10 +118,14 @@ public final class UpyrQuests {
                 time = t(run ? "time.dawn" : "time.dusk");
                 left = (int) (run ? DAWN - clock : Math.floorMod(DUSK - clock, 24000L)) / 20;
                 hint = t(run ? "hint.guest" : "hint.dusk");
+                int gap = RasyConfig.VILLAGE_GAP.get();
+                tale.leads.add(Guide.village(at -> d.getList("bites", Tag.TAG_LONG).stream().map(b -> BlockPos.of(((LongTag) b).getAsLong()))
+                        .allMatch(b -> Math.hypot(b.getX() - at.getX(), b.getZ() - at.getZ()) > gap)));
             }
             case DUEL -> {
                 boolean found = d.hasUUID("boss");
                 steps.add(new RasyNet.Step(name(KING), found ? hurt(duelBoss(p)) : 0, 100, true));
+                if (!found) tale.leads.add(Guide.boss(KING));
                 hint = t(found ? "hint.duel" : "hint.duel.find");
             }
             case ROAD -> {
@@ -142,6 +150,7 @@ public final class UpyrQuests {
                     boolean eaten = kills.contains(StringTag.valueOf(b));
                     steps.add(new RasyNet.Step(name(b), eaten ? 1 : 0, 1, false));
                     if (!eaten && next == null) next = name(b);
+                    if (!eaten) tale.leads.add(Guide.boss(b));
                 }
                 time = t(run ? "time.feast" : "time.dusk");
                 left = (int) (run ? Math.max(0, d.getLong("end") - ow.getDayTime()) : Math.floorMod(DUSK - clock, 24000L)) / 20;

@@ -8,7 +8,7 @@ import static ua.rasy.client.gfx.Art.*;
 
 /** Оверлей квесту: назва, кроки, відлік і підказка, що робити. Малюється біля верху полотна, притиснутий до свого боку. */
 public final class QuestHud extends Board {
-    public static final int W = 200, H = 150, COUNT = 3;
+    public static final int W = 200, H = 180, COUNT = 3;
     private static final int TOP = 6, BLACK = 0xFF000000, OLD = 0xFFB9A4AA;
     /** Стрілки 7×7: угору і вгору праворуч; решта — повороти. */
     private static final String[] UP = {"...#...", "..###..", ".#####.", "...#...", "...#...", "...#...", "......."}, SLANT = {".......", "..####.", "...###.", "..####.", ".###.#.", ".##....", "......."};
@@ -25,6 +25,8 @@ public final class QuestHud extends Board {
         String count() { return health() ? have + "%" : percent ? 100 - have + "%" : need == 1 ? "" : Math.round(shown) + "/" + need; }
     }
 
+    public enum Kind { SELL, POOR, ON, INFO }
+
     public static final class Data {
         public Race race = Races.ALL[0];
         public String name = "", time = "", hint = "";
@@ -33,6 +35,11 @@ public final class QuestHud extends Board {
         public int left = -1;
         /** Напрям до мети: 0..7 за годинниковою стрілкою від «прямо», -1 — стрілки немає. */
         public int arrow = -1;
+        /** Рядок про лінію до мети й чим він є: кнопка, кнопка без досвіду, куплено, просто пояснення. */
+        public String offer = "";
+        public Kind kind = Kind.INFO;
+        /** Скільки кнопку вже утримують, 0..1. */
+        public double fill;
         /** Наскільки висунута підказка 0..1. */
         public double open = 1;
         double part() { return steps.stream().filter(s -> !s.health()).mapToDouble(s -> c1(s.shown / s.need)).average().orElse(1); }
@@ -97,7 +104,7 @@ public final class QuestHud extends Board {
 
     /** Підказка висувається з-під віконця. */
     private void tray(List<String> hint, int x, int y, int w) {
-        int h = 13 + hint.size() * 7, s = (int) Math.round((h + 1) * d.open) - h, tx = right ? x + w - 6 : x + 6, al = right ? RIGHT : LEFT;
+        int all = 13 + hint.size() * 7, h = all + offerH(w - 12), s = (int) Math.round((h + 1) * d.open) - h, tx = right ? x + w - 6 : x + 6, al = right ? RIGHT : LEFT;
         R(BLACK, x, y, w, Math.max(0, s + h + 1));
         R(tone(c, -.84), x + 1, y, w - 2, Math.max(0, s + h));
         R(GOLD, right ? x + w - 3 : x + 1, y + 1, 2, Math.max(0, s + h - 1));
@@ -106,7 +113,26 @@ public final class QuestHud extends Board {
         g.alpha = c1((d.open - .7) / .3);
         text(todo, tx, y + s + 8, GOLD, al);
         for (int i = 0; i < hint.size(); i++) text(hint.get(i), tx, y + s + 15 + i * 7, WHITE, al);
+        offer(x + 6, y + s + all - 1, w - 12);
         g.alpha = was;
+    }
+
+    /** Висота рядка про лінію разом із проміжком. */
+    private int offerH(int w) { return d.offer.isEmpty() ? 0 : d.kind == Kind.SELL || d.kind == Kind.POOR ? 14 : 2 + wrap(d.offer, w).size() * 7; }
+
+    /** Кнопка купівлі, яка наповнюється, поки тримають клавішу, або рядок пояснення. */
+    private void offer(double x, double y, int w) {
+        if (d.offer.isEmpty()) return;
+        if (d.kind == Kind.ON || d.kind == Kind.INFO) {
+            List<String> l = wrap(d.offer, w);
+            for (int i = 0; i < l.size(); i++) text(l.get(i), right ? x + w : x, y + 7 + i * 7, d.kind == Kind.ON ? 0xFF9BE36A : 0xFFB4ADB8, right ? RIGHT : LEFT);
+            return;
+        }
+        boolean live = d.kind == Kind.SELL;
+        R(BLACK, x - 1, y, w + 2, 12); R(live ? 0xFF56505C : 0xFF3A363E, x, y + 1, w, 10); R(live ? 0xFF38343C : 0xFF26232A, x + 1, y + 2, w - 1, 9);
+        int f = (int) Math.round(w * c1(d.fill));
+        if (f > 0) { R(tone(c, .45), x, y + 1, f, 10); R(tone(c, -.15), x + 1, y + 2, Math.max(0, f - 1), 9); }
+        text(cut(d.offer, w - 4), x + w / 2.0, y + 8, live ? WHITE : 0xFF8B8490, MID);
     }
 
     /** Притемнена сцена раси за текстом; оновлюється рідко, бо велика. */
@@ -152,7 +178,7 @@ public final class QuestHud extends Board {
     private void branch() {
         int n = d.steps.size(), y = TOP, k = right ? -1 : 1, x = right ? W - 7 : 7, al = right ? RIGHT : LEFT;
         List<String> hint = wrap(d.hint, 112);
-        int h = 14 + n * 11 + (d.left >= 0 ? 11 : 0), tail = hint.isEmpty() ? 0 : 9 + hint.size() * 7;
+        int h = 14 + n * 11 + (d.left >= 0 ? 11 : 0), tail = hint.isEmpty() ? 0 : 9 + hint.size() * 7 + offerH(112);
         double[][] p = new double[h + tail + 3][];
         for (int i = 0; i < p.length; i++) p[i] = pt(x + Math.sin(i * .13) * 1.4, y - 2 + i);
         double[][][] twig = new double[n + 1][][];
@@ -173,6 +199,7 @@ public final class QuestHud extends Board {
         if (hint.isEmpty()) return;
         text(todo, x + k * 9, y + h + 6, GOLD, al);
         for (int i = 0; i < hint.size(); i++) text(hint.get(i), x + k * 9, y + h + 13 + i * 7, WHITE, al);
+        offer(right ? x - 9 - 112 : x + 9, y + h + 9 + hint.size() * 7, 112);
     }
 
     // ── 3. Орб ─────────────────────────────────────────────────────────────
@@ -181,13 +208,15 @@ public final class QuestHud extends Board {
         int x = right ? W - 20 : 20, y = TOP + 18, k = right ? -1 : 1, al = right ? RIGHT : LEFT;
         List<String> hint = wrap(d.hint, 104);
         if (d.open > 0 && !hint.isEmpty()) {
-            int h = 13 + hint.size() * 7;
-            double w = Math.round((hint.stream().mapToDouble(this::width).reduce(width(todo), Math::max) + 27) * d.open), u = right ? x - w : x, v = y - h / 2;
+            int text = 13 + hint.size() * 7, h = text + offerH(104);
+            double full = d.offer.isEmpty() ? hint.stream().mapToDouble(this::width).reduce(width(todo), Math::max) : 104;
+            double w = Math.round((full + 27) * d.open), u = right ? x - w : x, v = Math.max(1, y - h / 2);
             R(BLACK, u - 1, v - 1, w + 2, h + 2); R(tone(c, -.82), u, v, w, h); R(GOLD, right ? u : u + w - 2, v, 2, h);
             if (d.open > .7) {
                 g.alpha = c1((d.open - .7) / .3);
                 text(todo, x + k * 19, v + 7, GOLD, al);
                 for (int i = 0; i < hint.size(); i++) text(hint.get(i), x + k * 19, v + 14 + i * 7, WHITE, al);
+                offer(right ? x - 19 - 104 : x + 19, v + text - 2, 104);
                 g.alpha = 1;
             }
         }

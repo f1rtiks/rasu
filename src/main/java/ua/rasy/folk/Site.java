@@ -14,7 +14,11 @@ import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
+import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
 import net.minecraft.world.phys.*;
 
 /** Пошук місця: де стати, де поставити, де найближчий біом чи споруда. */
@@ -92,14 +96,62 @@ public final class Site {
     }
 
     /** Найближча споруда; працює в основному потоці, як команда /locate. */
-    static BlockPos structure(ServerLevel l, BlockPos from, int chunks, List<String> names) {
+    static BlockPos structure(ServerLevel l, BlockPos from, int chunks, List<String> names) { return structure(l, from, chunks, names, false); }
+
+    /** Чи є в цьому світі така споруда взагалі: мод міг її прибрати, а сервер міг вимкнути. */
+    public static boolean known(ServerLevel l, String name) {
+        return name.startsWith("#") || l.registryAccess().registryOrThrow(Registries.STRUCTURE).containsKey(ResourceLocation.parse(name));
+    }
+
+    /** Те саме, але споруда щоразу інша: знайдену раз гра позначає й удруге так не дає. */
+    public static BlockPos fresh(ServerLevel l, BlockPos from, int chunks, List<String> names) { return structure(l, from, chunks, names, true); }
+
+    private static BlockPos structure(ServerLevel l, BlockPos from, int chunks, List<String> names, boolean fresh) {
         var reg = l.registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (String n : names) {
             HolderSet<Structure> set = n.startsWith("#") ? reg.getTag(TagKey.create(Registries.STRUCTURE, ResourceLocation.parse(n.substring(1)))).map(t -> (HolderSet<Structure>) t).orElse(null)
                     : reg.getHolder(ResourceLocation.parse(n)).map(h -> (HolderSet<Structure>) HolderSet.direct(h)).orElse(null);
             if (set == null || set.size() == 0) continue;
-            Pair<BlockPos, Holder<Structure>> at = l.getChunkSource().getGenerator().findNearestMapStructure(l, set, from, chunks, false);
+            if (own(l, set)) {
+                BlockPos near = scan(l, set, from, chunks, fresh);
+                if (near != null) return near;
+                continue;
+            }
+            Pair<BlockPos, Holder<Structure>> at = l.getChunkSource().getGenerator().findNearestMapStructure(l, set, from, chunks, fresh);
             if (at != null) return at.getFirst();
+        }
+        return null;
+    }
+
+    /** Чи розставляє цю споруду мод за власними правилами (Сутінковий ліс), а не звичайними сітками гри. */
+    private static boolean own(ServerLevel l, HolderSet<Structure> set) {
+        var state = l.getChunkSource().getGeneratorState();
+        for (Holder<Structure> h : set) for (StructurePlacement w : state.getPlacementsForStructure(h))
+            if (!(w instanceof RandomSpreadStructurePlacement) && !(w instanceof ConcentricRingsStructurePlacement)) return true;
+        return false;
+    }
+
+    /**
+     * Пошук для таких споруд. Власний пошук Сутінкового лісу рахує рельєф у кожному місці навколо й спиняє сервер більш ніж на хвилину,
+     * тож тут спершу дешеві перевірки (місце й біом), а сама споруда рахується лише там, де вони пройшли.
+     */
+    private static BlockPos scan(ServerLevel l, HolderSet<Structure> set, BlockPos from, int chunks, boolean fresh) {
+        var src = l.getChunkSource();
+        var state = src.getGeneratorState();
+        int cx = from.getX() >> 4, cz = from.getZ() >> 4, tries = 0;
+        for (int r = 0; r <= chunks; r++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz += Math.abs(dx) == r || r == 0 ? 1 : 2 * r) {
+            int x = cx + dx, z = cz + dz;
+            for (Holder<Structure> h : set) for (StructurePlacement w : state.getPlacementsForStructure(h)) {
+                if (!w.isStructureChunk(state, x, z)) continue;
+                var biome = src.getGenerator().getBiomeSource().getNoiseBiome(x * 4 + 2, l.getSeaLevel() >> 2, z * 4 + 2, src.randomState().sampler());
+                if (!h.value().biomes().contains(biome)) continue;
+                if (++tries > 8) return null;
+                var chunk = l.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS);
+                var start = l.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), h.value(), chunk);
+                if (start == null || !start.isValid() || fresh && !start.canBeReferenced()) continue;
+                if (fresh) l.structureManager().addReference(start);
+                return w.getLocatePos(start.getChunkPos());
+            }
         }
         return null;
     }

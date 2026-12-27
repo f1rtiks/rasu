@@ -1,5 +1,5 @@
 plugins { id 'java'; id 'net.neoforged.moddev' version '2.0.141' }
-version = '0.10.0'
+version = '0.11.0'
 base { archivesName = 'rasy-1.21.1' }
 java.toolchain.languageVersion = JavaLanguageVersion.of(21)
 tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
@@ -13,7 +13,7 @@ neoForge {
         if (!providers.gradleProperty('real').isPresent()) irons_spellbooks { sourceSet sourceSets.iss }   // -Preal: справжній Iron's Spells лежить у run/mods
         rasytest { sourceSet sourceSets.gametest }
     }
-    runs { client { client(); systemProperty(providers.gradleProperty('look').isPresent() ? 'rasy.look' : providers.gradleProperty('folk').isPresent() ? 'rasy.folk' : providers.gradleProperty('mavka').isPresent() ? 'rasy.mavka' : providers.gradleProperty('ui').isPresent() ? 'rasy.ui' : providers.gradleProperty('wheel').isPresent() ? 'rasy.wheel' : providers.gradleProperty('hud').isPresent() ? 'rasy.hud' : 'rasy.shots', 'true'); systemProperty 'rasy.look.only', providers.gradleProperty('look').getOrElse(''); systemProperty 'rasy.folk.only', providers.gradleProperty('folk').getOrElse(''); systemProperty 'rasy.mavka.only', providers.gradleProperty('mavka').getOrElse(''); systemProperty 'rasy.ui.only', providers.gradleProperty('ui').getOrElse(''); if (providers.gradleProperty('real').isPresent()) systemProperty 'rasy.real', 'true'; programArguments.addAll '--width','1280','--height','720' }
+    runs { client { client(); systemProperty(providers.gradleProperty('look').isPresent() ? 'rasy.look' : providers.gradleProperty('guide').isPresent() ? 'rasy.guide' : providers.gradleProperty('folk').isPresent() ? 'rasy.folk' : providers.gradleProperty('mavka').isPresent() ? 'rasy.mavka' : providers.gradleProperty('ui').isPresent() ? 'rasy.ui' : providers.gradleProperty('wheel').isPresent() ? 'rasy.wheel' : providers.gradleProperty('hud').isPresent() ? 'rasy.hud' : 'rasy.shots', 'true'); systemProperty 'rasy.look.only', providers.gradleProperty('look').getOrElse(''); systemProperty 'rasy.guide.only', providers.gradleProperty('guide').getOrElse(''); systemProperty 'rasy.folk.only', providers.gradleProperty('folk').getOrElse(''); systemProperty 'rasy.mavka.only', providers.gradleProperty('mavka').getOrElse(''); systemProperty 'rasy.ui.only', providers.gradleProperty('ui').getOrElse(''); if (providers.gradleProperty('real').isPresent()) systemProperty 'rasy.real', 'true'; programArguments.addAll '--width','1280','--height','720' }
            server { server(); programArgument '--nogui'; gameDirectory = file('run-server') }   // -Preal: справжній світ із модами з run-server/mods
            gameTestServer { type = 'gameTestServer'; systemProperty 'neoforge.enabledGameTestNamespaces', 'rasytest' } }
 }

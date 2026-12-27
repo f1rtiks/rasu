@@ -48,6 +48,9 @@ public final class Quests {
         public Component time = Component.empty(), hint = Component.empty();
         public int left = -1, x, z;
         public boolean goal;
+        /** Кого чи що треба знайти самому: туди лінію можна купити. */
+        public final List<Guide.Lead> leads = new ArrayList<>();
+        public RasyNet.Offer offer = RasyNet.Offer.NONE;
 
         public void step(Component name, boolean done) { step(name, done ? 1 : 0, 1); }
         public void step(Component name, int have, int need) { steps.add(new RasyNet.Step(name, have, need, false)); }
@@ -412,11 +415,12 @@ public final class Quests {
         int q = quest(p);
         if (q == 0) return RasyNet.Quest.NONE;
         Component name = Component.translatable(title(p));
-        if (d.getBoolean("done")) return new RasyNet.Quest(name, List.of(), Component.empty(), -1, false, 0, 0, t("hint.done", RasyConfig.LEVEL_COST[q - 2].get()));
+        if (d.getBoolean("done")) return new RasyNet.Quest(name, List.of(), Component.empty(), -1, false, 0, 0, t("hint.done", RasyConfig.LEVEL_COST[q - 2].get()), RasyNet.Offer.NONE);
         if (!d.getBoolean("active")) return RasyNet.Quest.NONE;
         Tale t = new Tale();
         Kins.of(p).describe(p, d, q, t);
-        return new RasyNet.Quest(name, List.copyOf(t.steps), t.time, t.left, t.goal, t.x, t.z, t.hint);
+        Guide.tell(p, t);
+        return new RasyNet.Quest(name, List.copyOf(t.steps), t.time, t.left, t.goal, t.x, t.z, t.hint, t.offer);
     }
 
     // ── чесний бій, смерть ─────────────────────────────────────────────────
@@ -482,7 +486,7 @@ public final class Quests {
 
     @SubscribeEvent
     static void quit(PlayerEvent.PlayerLoggedOutEvent e) {
-        if (e.getEntity() instanceof ServerPlayer p) { TOLD.remove(p.getUUID()); bar(p, null, 0); }
+        if (e.getEntity() instanceof ServerPlayer p) { TOLD.remove(p.getUUID()); Guide.forget(p); bar(p, null, 0); }
     }
 
     private Quests() {}

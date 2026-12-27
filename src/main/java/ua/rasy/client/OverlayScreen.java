@@ -13,11 +13,11 @@ import ua.rasy.client.gfx.*;
 
 import static ua.rasy.client.CanvasScreen.*;
 
-/** Меню оверлеїв навичок, квесту й часу дії закляття: варіант, місце, розмір. Сам оверлей видно на своєму місці, і його можна тягнути мишкою. */
+/** Меню оверлеїв навичок, квесту, часу дії закляття й лінії до мети: варіант, місце, розмір. Сам оверлей видно на своєму місці, і його можна тягнути мишкою. */
 final class OverlayScreen extends Screen {
     /** Розміри віконця в одиницях сітки 1600×900; у вкладці закляття воно вужче, щоб не закривати приціл. */
     private static final int LX = 24, TAB = 66, TOP = 126, LW = 360, ROW = 42, RX = 408, RW = 368, MH = 207, SY = 384, BY = 494, BH = 48, OY = 474, KY = 636;
-    private static final int SKILLS = 0, QUEST = 1, CAST = 2;
+    private static final int SKILLS = 0, QUEST = 1, CAST = 2, LINE = 3, TABS = 4;
     private static final int GOLD = 0xFFFFE08A, TEXT = 0xFFF2F2F2, DIM = 0xFFB4ADB8;
     private static final int COLOR = Races.ALL[0].color;
 
@@ -27,10 +27,10 @@ final class OverlayScreen extends Screen {
             new Pin(Place.L, 8, 88), new Pin(Place.C, 164, 88), new Pin(Place.R, 320, 88),
             new Pin(Place.BL, 8, 167), new Pin(Place.H, 56, 167), new Pin(Place.B, 272, 167), new Pin(Place.BR, 320, 167));
     private static final int PIN_W = 40, PIN_H = 32;
-    private static final List<BooleanValue> SHOW = List.of(OverlayConfig.SHOW, OverlayConfig.QUEST_SHOW, OverlayConfig.CAST_SHOW);
-    private static final List<IntValue> VARIANT = List.of(OverlayConfig.VARIANT, OverlayConfig.QUEST_VARIANT, OverlayConfig.CAST_VARIANT),
-            SIZE = List.of(OverlayConfig.SIZE, OverlayConfig.QUEST_SIZE, OverlayConfig.CAST_SIZE);
-    private static final int[] COUNT = {Hud.COUNT, QuestHud.COUNT, CastHud.COUNT};
+    private static final List<BooleanValue> SHOW = List.of(OverlayConfig.SHOW, OverlayConfig.QUEST_SHOW, OverlayConfig.CAST_SHOW, OverlayConfig.LINE_SHOW);
+    private static final List<IntValue> VARIANT = List.of(OverlayConfig.VARIANT, OverlayConfig.QUEST_VARIANT, OverlayConfig.CAST_VARIANT, OverlayConfig.LINE_VARIANT),
+            SIZE = List.of(OverlayConfig.SIZE, OverlayConfig.QUEST_SIZE, OverlayConfig.CAST_SIZE, OverlayConfig.LINE_SIZE);
+    private static final int[] COUNT = {Hud.COUNT, QuestHud.COUNT, CastHud.COUNT, GuideLine.COUNT};
     /** Відкрита вкладка; меню пам'ятає її до виходу з гри. */
     private static int tab;
 
@@ -48,13 +48,13 @@ final class OverlayScreen extends Screen {
     /** У грі тло лишаємо чистим: оверлей треба бачити там, де він стоятиме. */
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { if (minecraft.level == null) super.renderBackground(g, mx, my, pt); }
 
-    private static int pw() { return tab == CAST ? 560 : 800; }
-    private static int ph() { return tab == CAST ? 444 : tab == SKILLS ? 736 : 570; }
-    private static int sizeX() { return tab == CAST ? LX : RX; }
-    private static int sizeW() { return tab == CAST ? 512 : RW; }
-    private static int sizeY() { return tab == CAST ? 258 : SY; }
-    private static int doneY() { return tab == CAST ? 372 : tab == SKILLS ? 532 : BY; }
-    private static Overlay.Spot spot(int tab) { return tab == SKILLS ? Overlay.spot() : tab == QUEST ? QuestOverlay.spot() : CastOverlay.spot(); }
+    private static int pw() { return tab >= CAST ? 620 : 800; }
+    private static int ph() { return tab >= CAST ? 444 : tab == SKILLS ? 736 : 570; }
+    private static int sizeX() { return tab >= CAST ? LX : RX; }
+    private static int sizeW() { return tab >= CAST ? pw() - LX * 2 : RW; }
+    private static int sizeY() { return tab >= CAST ? 258 : SY; }
+    private static int doneY() { return tab >= CAST ? 372 : tab == SKILLS ? 532 : BY; }
+    private static Overlay.Spot spot(int tab) { return tab == SKILLS ? Overlay.spot() : tab == QUEST ? QuestOverlay.spot() : tab == CAST ? CastOverlay.spot() : null; }
     private static boolean show() { return SHOW.get(tab).get(); }
     private static Place place() { return tab == SKILLS ? OverlayConfig.place(OverlayConfig.VARIANT.get()) : OverlayConfig.QUEST_PLACE.get(); }
 
@@ -99,15 +99,15 @@ final class OverlayScreen extends Screen {
         boolean show = show();
         panel(g, 0, 0, pw(), ph(), Art.tone(COLOR, -.88), Art.tone(COLOR, -.25), 1);
         Txt.draw(g, title.getString(), LX, 20, 32, Art.tone(COLOR, .62), Txt.BODY, 4, 0xFF000000, 1);
-        for (int i = 0; i < 3; i++) button(g, tabX(i), TAB, tabW(), 44, Rasy.t("overlay.tab." + (i + 1)).getString(), tab == i, true, true, mx, my);
-        String names = tab == SKILLS ? "overlay." : tab == QUEST ? "overlay.quest." : "overlay.cast.";
+        for (int i = 0; i < TABS; i++) button(g, tabX(i), TAB, tabW(), 44, Rasy.t("overlay.tab." + (i + 1)).getString(), tab == i, true, true, mx, my);
+        String names = tab == SKILLS ? "overlay." : tab == QUEST ? "overlay.quest." : tab == CAST ? "overlay.cast." : "overlay.line.";
         for (int i = 0; i < COUNT[tab]; i++)
-            button(g, LX, TOP + i * ROW, tab == CAST ? sw : LW, ROW - 6, i + 1 + ". " + Rasy.t(names + (i + 1)).getString(), v == i + 1, true, true, mx, my);
+            button(g, LX, TOP + i * ROW, tab >= CAST ? sw : LW, ROW - 6, i + 1 + ". " + Rasy.t(names + (i + 1)).getString(), v == i + 1, true, true, mx, my);
         if (tab == QUEST) Txt.para(g, Rasy.t("overlay.drag").getString(), LX, TOP + 3 * ROW + 14, LW, 30, DIM, false, 1);
-        if (tab != CAST) screen(g, mx, my);
+        if (tab < CAST) screen(g, mx, my);
 
-        Txt.body(g, Rasy.t("overlay.size").getString(), sx, sy, TEXT, 1);
-        int size = SIZE.get(tab).get(), real = !show ? 0 : tab == SKILLS ? Overlay.size() : tab == QUEST ? QuestOverlay.size() : CastOverlay.size();
+        Txt.body(g, Rasy.t(tab == LINE ? "overlay.line.size" : "overlay.size").getString(), sx, sy, TEXT, 1);
+        int size = SIZE.get(tab).get(), real = !show ? 0 : tab == SKILLS ? Overlay.size() : tab == QUEST ? QuestOverlay.size() : tab == CAST ? CastOverlay.size() : size;
         if (real > 0 && real < size) {
             String note = Rasy.t("overlay.fits", real).getString();
             Txt.body(g, note, sx + sw - Txt.width(note, Txt.BODY, 24), sy, DIM, 1);
@@ -132,7 +132,7 @@ final class OverlayScreen extends Screen {
     }
 
     private static int halfW() { return (pw() - LX * 2 - 8) / 2; }
-    private static int tabW() { return (pw() - LX * 2 - 16) / 3; }
+    private static int tabW() { return (pw() - LX * 2 - 8 * (TABS - 1)) / TABS; }
     private static int tabX(int i) { return LX + i * (tabW() + 8); }
 
     /** Маленький екран із місцями. */
@@ -171,16 +171,16 @@ final class OverlayScreen extends Screen {
         if (b != 0) return true;
         double x = (mouseX - px) / scale, y = (mouseY - py) / scale;
         if (!in(x, y, 0, 0, pw(), ph())) { grab(mouseX, mouseY); return true; }
-        for (int i = 0; i < 3; i++) if (i != tab && in(x, y, tabX(i), TAB, tabW(), 44)) { tab = i; click(); return true; }
+        for (int i = 0; i < TABS; i++) if (i != tab && in(x, y, tabX(i), TAB, tabW(), 44)) { tab = i; click(); return true; }
         int size = SIZE.get(tab).get(), sx = sizeX(), sw = sizeW(), sy = sizeY(), by = doneY(), half = (sw - 8) / 2;
-        for (int i = 0; i < COUNT[tab]; i++) if (in(x, y, LX, TOP + i * ROW, tab == CAST ? sw : LW, ROW - 6)) {
+        for (int i = 0; i < COUNT[tab]; i++) if (in(x, y, LX, TOP + i * ROW, tab >= CAST ? sw : LW, ROW - 6)) {
             Place p = place();
             VARIANT.get(tab).set(i + 1);
             if (tab == SKILLS) { OverlayConfig.PLACE.set(p); OverlayConfig.PLACE.set(OverlayConfig.place(i + 1)); }
             SHOW.get(tab).set(true);
             click();
         }
-        if (tab != CAST) for (Pin p : PINS) if (fits(p.place) && in(x, y, RX + p.x, TOP + p.y, PIN_W, PIN_H)) { move(p.place); click(); }
+        if (tab < CAST) for (Pin p : PINS) if (fits(p.place) && in(x, y, RX + p.x, TOP + p.y, PIN_W, PIN_H)) { move(p.place); click(); }
         if (in(x, y, sx, sy + 32, 60, 44)) resize(size - OverlayConfig.STEP);
         if (in(x, y, sx + 68, sy + 32, sw - 136, 44)) resize(100);
         if (in(x, y, sx + sw - 60, sy + 32, 60, 44)) resize(size + OverlayConfig.STEP);
@@ -196,7 +196,7 @@ final class OverlayScreen extends Screen {
         for (int i : new int[]{tab, SKILLS, QUEST}) {
             Overlay.Spot s = spot(i);
             boolean seen = i == tab ? show() : i == SKILLS ? Overlay.shown() : QuestOverlay.shown();
-            if (i == CAST || s == null || !seen || !s.over(mx, my)) continue;
+            if (i >= CAST || s == null || !seen || !s.over(mx, my)) continue;
             tab = i;
             drag = true;
             grabX = (i == SKILLS ? s.x() + 200 * s.z() : (s.x0() + s.x1()) / 2) - mx;
@@ -243,6 +243,9 @@ final class OverlayScreen extends Screen {
     }
 
     @Override public void onClose() { minecraft.setScreen(parent); }
+
+    /** Чи відкрито вкладку лінії: тоді її видно й без квесту. */
+    static boolean showsLine() { return tab == LINE && net.minecraft.client.Minecraft.getInstance().screen instanceof OverlayScreen; }
 
     @Override public void removed() { OverlayConfig.SPEC.save(); }
 

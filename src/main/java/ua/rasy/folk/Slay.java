@@ -55,6 +55,11 @@ public class Slay extends Stage {
         else { Quests.step(r.p, "slain", dead.getType().getDescription(), k.size(), need(r)); Quests.sendState(r.p, false); }
     }
 
+    @Override
+    protected List<Guide.Lead> leads(Run r) {
+        return bosses().stream().distinct().filter(b -> !slain(r, b)).limit(order ? 1 : 99).map(Guide::boss).toList();
+    }
+
     protected void won(Run r, String id) {}
 
     @Override protected int have(Run r) { return kills(r).size(); }

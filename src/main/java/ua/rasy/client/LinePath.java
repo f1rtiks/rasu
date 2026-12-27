@@ -1,0 +1,251 @@
+package ua.rasy.client;
+
+import it.unimi.dsi.fastutil.doubles.DoubleArrayList;
+import it.unimi.dsi.fastutil.longs.*;
+import java.util.*;
+import net.minecraft.core.*;
+import net.minecraft.tags.*;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.shapes.VoxelShape;
+
+/**
+ * Шлях лінії в завантаженій частині світу. Пошук кроками обходить стіни й провалля, а знайдене стає плавною кривою:
+ * відліки за STEP блока, місце двічі згладжене, висота — найвищий блок поруч, теж двічі згладжений, тож лінія не ріже землю.
+ * Готові відліки більше не міняються: продовження лише дописує нові, і лінія не сіпається.
+ */
+final class LinePath {
+    static final double STEP = .2;
+    /** Радіус згладжування у відліках і скільки відліків наприкінці ще може змінити продовження. */
+    private static final int R = 6, TAIL = R * 2, LAST = TAIL + R * 2;
+
+    private final Level level;
+    final int goalX, goalZ;
+    /** Ламана за клітинками, зглажене місце, висота землі під ним і висота лінії. */
+    private final DoubleArrayList rx = new DoubleArrayList(), ry = new DoubleArrayList(), rz = new DoubleArrayList(),
+            x = new DoubleArrayList(), z = new DoubleArrayList(), h = new DoubleArrayList(), y = new DoubleArrayList();
+    private BlockPos last;
+    /** Далі шляху немає: мета тут або глухий кут. */
+    boolean closed;
+    /** Дійшли до мети, а не до глухого кута. */
+    boolean there;
+
+    LinePath(Level level, BlockPos from, double px, double pz, int goalX, int goalZ) {
+        this.level = level; this.goalX = goalX; this.goalZ = goalZ; last = from;
+        rx.add(px); ry.add(ground(level, from)); rz.add(pz);
+    }
+
+    BlockPos last() { return last; }
+    double end() { return Math.max(0, y.size() - 1) * STEP; }
+
+    // ── крива ──────────────────────────────────────────────────────────────
+
+    /** Дописує знайдені клітинки; done — далі дороги немає. */
+    void add(List<BlockPos> cells, boolean done, boolean there) {
+        for (BlockPos c : cells) {
+            double ax = rx.getDouble(rx.size() - 1), ay = ry.getDouble(ry.size() - 1), az = rz.getDouble(rz.size() - 1);
+            double bx = c.getX() + .5, by = ground(level, c), bz = c.getZ() + .5;
+            int n = Math.max(1, (int) Math.round(Math.hypot(bx - ax, bz - az) / STEP));
+            for (int i = 1; i <= n; i++) { double k = i / (double) n; rx.add(ax + (bx - ax) * k); ry.add(ay + (by - ay) * k); rz.add(az + (bz - az) * k); }
+            last = c;
+        }
+        closed = done;
+        this.there = there;
+        int n = rx.size();
+        for (int i = x.size(); i < (done ? n : n - TAIL); i++) {
+            x.add(smooth(rx, i));
+            z.add(smooth(rz, i));
+            h.add(probe(i));
+        }
+        for (int i = y.size(); i < (done ? n : n - LAST); i++) {
+            double m = 0, w = 0;
+            for (int a = -R; a <= R; a++) { int k = R + 1 - Math.abs(a); m += k * top(i + a); w += k; }
+            y.add(m / w);
+        }
+    }
+
+    /** Два проходи коробкового згладжування разом: трикутні ваги на ±2R відліків. Початок і кінець лишаються на місці. */
+    private static double smooth(DoubleArrayList v, int i) {
+        int reach = Math.min(TAIL, Math.min(i, v.size() - 1 - i));
+        double m = 0, w = 0;
+        for (int a = -reach; a <= reach; a++) { int k = reach + 1 - Math.abs(a); m += k * v.getDouble(i + a); w += k; }
+        return m / w;
+    }
+
+    private double top(int i) {
+        double m = -1e9;
+        for (int a = -R; a <= R; a++) m = Math.max(m, h.getDouble(Math.max(0, Math.min(h.size() - 1, i + a))));
+        return m;
+    }
+
+    /** Найвища земля під лінією та на пів її товщини обабіч. */
+    private double probe(int i) {
+        double px = x.getDouble(i), pz = z.getDouble(i), base = ry.getDouble(i), m = -1e9;
+        for (int k = 0; k < 5; k++) m = Math.max(m, floor(px + (k == 1 ? .22 : k == 2 ? -.22 : 0), pz + (k == 3 ? .22 : k == 4 ? -.22 : 0), base));
+        return m < -1e8 ? base : m;
+    }
+
+    /** Верх землі в цій точці, найближчий до висоти base; стіну поруч не рахує. */
+    private double floor(double px, double pz, double base) {
+        BlockPos.MutableBlockPos at = new BlockPos.MutableBlockPos();
+        for (int q = (int) Math.floor(base + 1.05); q >= base - 4; q--) {
+            at.set((int) Math.floor(px), q, (int) Math.floor(pz));
+            BlockState s = level.getBlockState(at);
+            double t = 0;
+            if (!s.getFluidState().isEmpty()) t = s.getFluidState().getHeight(level, at);
+            VoxelShape v = shape(level, at, s);
+            if (!v.isEmpty()) t = Math.max(t, v.max(Direction.Axis.Y));
+            if (t > 0) return q + t > base + 1.3 ? -1e9 : q + t;
+        }
+        return -1e9;
+    }
+
+    /** Чи змінилася земля на відтинку: хтось поставив або зламав блок. */
+    boolean stale(double from, double to) {
+        for (int i = Math.max(0, (int) (from / STEP)); i < Math.min(h.size(), to / STEP); i += 2) {
+            if (!level.isLoaded(BlockPos.containing(x.getDouble(i), ry.getDouble(i), z.getDouble(i)))) continue;
+            if (Math.abs(probe(i) - h.getDouble(i)) > .05) return true;
+        }
+        return false;
+    }
+
+    private static double at(DoubleArrayList v, double u) {
+        if (v.isEmpty()) return 0;
+        double f = Math.max(0, Math.min(v.size() - 1, u / STEP));
+        int i = (int) f;
+        return i + 1 >= v.size() ? v.getDouble(i) : v.getDouble(i) + (v.getDouble(i + 1) - v.getDouble(i)) * (f - i);
+    }
+
+    double x(double u) { return at(x, u); }
+    double y(double u) { return at(y, u); }
+    double z(double u) { return at(z, u); }
+    /** Напрям у точці, радіани в площині xz. */
+    double turn(double u) { double a = Math.max(0, u - .3), b = Math.min(end(), u + .3); return Math.atan2(z(b) - z(a), x(b) - x(a)); }
+
+    // ── клітинки, де можна йти ─────────────────────────────────────────────
+
+    private static VoxelShape shape(Level l, BlockPos at, BlockState s) {
+        // крізь двері й хвіртки гравець пройде
+        if (s.getBlock() instanceof FenceGateBlock || s.getBlock() instanceof DoorBlock && s.is(BlockTags.MOB_INTERACTABLE_DOORS)) return net.minecraft.world.phys.shapes.Shapes.empty();
+        return s.getCollisionShape(l, at);
+    }
+
+    private static boolean free(Level l, BlockPos at) {
+        BlockState s = l.getBlockState(at);
+        if (s.getFluidState().is(FluidTags.LAVA) || s.is(BlockTags.FIRE) || s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.COBWEB) || s.is(Blocks.POWDER_SNOW)) return false;
+        VoxelShape v = shape(l, at, s);
+        return v.isEmpty() || v.max(Direction.Axis.Y) <= .2;           // килим і тонкий сніг не заважають
+    }
+
+    private static boolean wet(Level l, BlockPos at) { return l.getFluidState(at).is(FluidTags.WATER); }
+
+    /** Чи можна стояти або плисти в цій клітинці. */
+    private static boolean stand(Level l, BlockPos at) {
+        BlockPos up = at.above(), down = at.below();
+        if (wet(l, at)) return free(l, at) && !wet(l, up) && free(l, up);
+        BlockState f = l.getBlockState(down);
+        VoxelShape v = f.getCollisionShape(l, down);
+        double top = v.isEmpty() ? 0 : v.max(Direction.Axis.Y);
+        BlockState s = l.getBlockState(at);
+        VoxelShape own = shape(l, at, s);
+        // плита чи сходи в самій клітинці: стоїмо на них
+        boolean slab = !own.isEmpty() && own.max(Direction.Axis.Y) <= .6;
+        if (!slab && (top <= 0 || top > 1 || !free(l, at))) return false;
+        if (s.getFluidState().is(FluidTags.LAVA) || f.is(Blocks.MAGMA_BLOCK) || f.is(Blocks.CACTUS) || f.is(BlockTags.CAMPFIRES)) return false;
+        return free(l, up);
+    }
+
+    private static double ground(Level l, BlockPos at) {
+        if (wet(l, at)) return at.getY() + l.getFluidState(at).getHeight(l, at);
+        VoxelShape own = shape(l, at, l.getBlockState(at)), v = l.getBlockState(at.below()).getCollisionShape(l, at.below());
+        if (!own.isEmpty() && own.max(Direction.Axis.Y) <= .6) return at.getY() + own.max(Direction.Axis.Y);
+        return at.getY() - 1 + (v.isEmpty() ? 1 : Math.min(1, v.max(Direction.Axis.Y)));
+    }
+
+    /** Де стоїть гравець; null — летить або під водою. */
+    static BlockPos start(Level l, BlockPos feet) {
+        for (int d = 1; d >= -6; d--) if (stand(l, feet.above(d))) return feet.above(d);
+        return null;
+    }
+
+    // ── пошук ──────────────────────────────────────────────────────────────
+
+    /** Пошук дороги від клітинки в бік мети; рахує потроху, щоб гра не смикалась. */
+    static final class Search {
+        private static final int REACH = 34, BUDGET = 5000;
+        private record Node(BlockPos at, Node from, double cost, double rank) {}
+
+        private final Level l;
+        private final BlockPos from;
+        private final int gx, gz;
+        private final double dx, dz;
+        private final PriorityQueue<Node> open = new PriorityQueue<>(Comparator.comparingDouble(Node::rank));
+        private final Long2DoubleOpenHashMap best = new Long2DoubleOpenHashMap();
+        private Node top;
+        private int spent;
+        private boolean done;
+        /** Дійшли до мети; дійшли до межі пошуку, а далі шукатиме продовження. */
+        boolean there, far;
+
+        Search(Level l, BlockPos from, int gx, int gz) {
+            this.l = l; this.from = from; this.gx = gx; this.gz = gz;
+            double d = Math.max(1, left(from));
+            dx = (gx - from.getX()) / d; dz = (gz - from.getZ()) / d;
+            best.defaultReturnValue(Double.MAX_VALUE);
+            top = new Node(from, null, 0, left(from));
+            best.put(from.asLong(), 0);
+            open.add(top);
+        }
+
+        private double left(BlockPos a) { return Math.hypot(gx - a.getX(), gz - a.getZ()); }
+
+        /** Продовжує пошук; true — готово. */
+        boolean run(int n) {
+            while (!done && n-- > 0) {
+                Node a = open.poll();
+                if (a == null || ++spent > BUDGET) { done = true; break; }
+                if (a.cost > best.get(a.at.asLong())) continue;
+                if (left(a.at) + a.cost * .02 < left(top.at) + top.cost * .02) top = a;
+                if (left(a.at) <= 1.5) { top = a; there = done = true; break; }
+                if (Math.hypot(a.at.getX() - from.getX(), a.at.getZ() - from.getZ()) >= REACH) { top = a; far = done = true; break; }
+                for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (i != 0 || j != 0) step(a, i, j);
+            }
+            return done;
+        }
+
+        private void step(Node a, int i, int j) {
+            BlockPos to = a.at.offset(i, 0, j);
+            if (!l.isLoaded(to)) return;
+            if (i != 0 && j != 0 && !(open(a.at.offset(i, 0, 0)) && open(a.at.offset(0, 0, j)))) return;
+            BlockPos at = null;
+            for (int d = 1; d >= -3 && at == null; d--) {
+                BlockPos q = to.above(d);
+                if (d == 1 && !free(l, a.at.above(2))) continue;
+                if (stand(l, q)) at = q;
+                else if (d <= 0 && !free(l, q)) break;                // крізь землю не падаємо
+            }
+            if (at == null || at.getY() < a.at.getY() && !free(l, to.above(1))) return;
+            int up = at.getY() - a.at.getY();
+            if (i != 0 && j != 0 && up > 0) return;                   // на блок застрибують прямо, а не через ріг
+            double cost = a.cost + (i != 0 && j != 0 ? 1.414 : 1) + (up > 0 ? .5 : -.25 * up);
+            if (wet(l, at)) cost += 2;
+            if (l.getBlockState(at.below()).is(BlockTags.LEAVES)) cost += 3;
+            for (Direction s : Direction.Plane.HORIZONTAL) if (!free(l, at.relative(s).above())) { cost += .4; break; }
+            if (cost >= best.get(at.asLong())) return;
+            best.put(at.asLong(), cost);
+            // трохи тягне до прямої, щоб дорога рівниною не була зубчастою
+            double off = Math.abs((at.getX() - from.getX()) * dz - (at.getZ() - from.getZ()) * dx);
+            this.open.add(new Node(at, a, cost, cost + left(at) + off * .02));
+        }
+
+        private boolean open(BlockPos at) { return free(l, at) && free(l, at.above()); }
+
+        /** Знайдені клітинки без першої. */
+        List<BlockPos> cells() {
+            LinkedList<BlockPos> o = new LinkedList<>();
+            for (Node a = top; a.from != null; a = a.from) o.addFirst(a.at);
+            return o;
+        }
+    }
+}

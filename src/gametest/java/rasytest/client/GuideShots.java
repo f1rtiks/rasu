@@ -1,0 +1,83 @@
+package rasytest.client;
+import java.util.*;
+import net.minecraft.client.*;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.*;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.level.*;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.levelgen.*;
+import net.minecraft.world.level.levelgen.presets.WorldPresets;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.ClientTickEvent;
+import ua.rasy.*;
+/** Знімки лінії до мети: gradle runClient -Pguide. Смуга землі зі сходами, стіною, водою й провалом, а тоді справжня купівля клавішею. */
+@EventBusSubscriber(modid="rasytest",value=Dist.CLIENT)
+public class GuideShots {
+  static int t=0,wait=0,at=0,gx,gz,X,Y,Z; static boolean made,real; static final List<UiShots.Do> LIST=new ArrayList<>(); static final Minecraft mc=Minecraft.getInstance();
+  static void add(int w,UiShots.Act a){ LIST.add(new UiShots.Do(w,a)); }
+  static void shot(String n){ add(3,()->{ Shots.shot("guide/"+n); System.out.println("[GUIDE] "+n+" "+state()); }); }
+  static Object f(Object o,Class<?> c,String n) throws Exception { var q=c.getDeclaredField(n); q.setAccessible(true); return q.get(o); }
+  static double num(Object o,String n) throws Exception { return (double)f(o,o.getClass(),n); }
+  static String state() throws Exception { var c=Class.forName("ua.rasy.client.GuideLine"); Object l=f(null,c,"now"); return "at "+mc.player.position()+(l==null?" no line":String.format(Locale.ROOT," s %.2f head %.2f gap %.2f",num(l,"s"),num(l,"head"),num(l,"head")-num(l,"s")))+(f(null,c,"old")==null?"":" melting"); }
+  static void goal(int x,int z){ gx=x; gz=z; real=false; }
+  static void look(int v){ add(4,()->HudShots.cfg("LINE_VARIANT").set(v)); }
+  static void tp(double x,double y,double z,float yaw,float pitch,int w){ add(w,()->Shots.srv(p->{ p.teleportTo(p.serverLevel(),X+x,Y+y,Z+z,yaw,pitch); })); }
+  static void key(int k,boolean d,int w){ add(w,()->HudShots.key(k,d)); }
+  static void put(net.minecraft.server.level.ServerLevel l,int x,int y,int z,net.minecraft.world.level.block.Block b){ l.setBlock(new BlockPos(X+x,Y+y,Z+z),b.defaultBlockState(),2); }
+  static void build(net.minecraft.server.level.ServerPlayer p){ var l=p.serverLevel(); X=0; Y=120; Z=0; p.setNoGravity(true); p.teleportTo(l,.5,124,.5,0,0);
+    for(int x=-14;x<=14;x++) for(int z=-6;z<=74;z++){ int h=z<8?0:z<14?(z-8)/2:z<20?3:z<24?3-(z-20):0;       // сходи вгору й крутий спуск
+      if(z>=18&&z<22) h=3; for(int y=-3;y<=9;y++) put(l,x,y,z,y<h-1?Blocks.DIRT:y==h-1?Blocks.GRASS_BLOCK:Blocks.AIR);
+      if(z>=30&&z<33&&x>-14) for(int y=0;y<4;y++) if(x<9) put(l,x,y,z,Blocks.STONE_BRICKS);                  // стіна з проходом праворуч
+      if(z>=42&&z<48){ put(l,x,-1,z,Blocks.WATER); put(l,x,-2,z,Blocks.DIRT); }
+      if(z>=54&&z<58&&(x<-3||x>-1)) for(int y=-3;y<0;y++) put(l,x,y,z,Blocks.AIR); }                          // провал із містком
+    p.setNoGravity(false); p.teleportTo(l,.5,120,.5,0,18); }
+  static {
+    add(20,()->{ if(!(mc.screen instanceof ua.rasy.client.RaceScreen)) at--; }); add(60,()->mc.screen.keyPressed(257,0,0));
+    add(80,()->{ mc.setScreen(null); io.redspace.ironsspellbooks.player.ClientMagicData.casting=""; Shots.srv(p->{ p.serverLevel().setDayTime(23600); p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"gamerule doDaylightCycle false"); p.setGameMode(GameType.CREATIVE); p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"effect give @p minecraft:night_vision infinite 0 true"); build(p); }); });
+    add(80,()->goal(0,70)); if("2".equals(System.getProperty("rasy.guide.only"))) second(); else first(); add(9,()->{ System.out.println("[GUIDE] DONE"); mc.stop(); });
+  }
+  /** Довгий біг і найдовші підказки: -Pguide=2. */
+  static void second(){
+    tp(10.5,0,.5,0,18,50); key(341,true,1); key(32,true,1); key(87,true,20); for(int i=0;i<12;i++){ shot("far_"+i); add(4,()->{}); } key(87,false,2); key(32,false,2); key(341,false,2);
+    for(int v=1;v<=3;v++) for(int b=0;b<2;b++){ int k=v,c=b; add(8,()->{ UiShots.quest(k,c==0?"TR":"L",100); show(c); }); shot("long_"+v+c); }
+    add(4,()->{ UiShots.quest(1,"TR",100); show=null; }); add(20,()->KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(73,0))); shot("uk_skills"); add(20,()->HudShots.click(300,86)); shot("uk_quest"); add(20,()->HudShots.click(500,86)); shot("uk_cast"); add(20,()->HudShots.click(500,86)); shot("uk_line");
+  }
+  static RasyNet.Quest show;
+  /** Найдовша підказка про дім боса під найдовшою підказкою квесту. */
+  static void show(int c){ String h="",m=""; for(var k:LONG){ String x=net.minecraft.client.resources.language.I18n.get(k); if(k.startsWith("rasy.home.")){ if(x.length()>m.length()) m=x; } else if(x.length()>h.length()) h=x; }
+    System.out.println("[GUIDE] long "+h+" | "+m); var st=new RasyNet.Step(Component.literal("Переможи боса"),0,1,false); show=new RasyNet.Quest(Component.literal("Лінія"),List.of(st,st,st),Component.empty(),-1,false,0,0,Component.literal(h+" Архіворожбит: "+m+"."),new RasyNet.Offer(Component.translatable(c==0?"rasy.guide.other":"rasy.guide.buy"),5,false)); }
+  static final String[] LONG={"rasy.hint.guest","rasy.home.fire_boss"};
+  static void first(){
+    for(int v=1;v<=3;v++){ look(v); tp(.5,0,.5,0,18,60); shot("flat_"+v); tp(.5,0,5.5,0,25,60); shot("steps_"+v); }
+    look(1); tp(3.5,3,17.5,20,35,60); shot("down"); tp(.5,0,25.5,-30,15,60); shot("wall"); tp(10.5,0,38.5,20,20,60); shot("water"); tp(-1.5,0,50.5,0,22,60); shot("bridge");
+    // біг уздовж лінії: кінець відступає плавно
+    tp(.5,0,.5,0,18,50); key(87,true,6); for(int i=0;i<9;i++) shot("run_"+i); key(87,false,2);
+    // відійшов убік: стара тане, нова росте
+    tp(.5,0,.5,0,18,50); tp(-7.5,0,2.5,-20,18,7); shot("stray_0"); shot("stray_1"); add(10,()->{}); shot("stray_2"); add(30,()->{}); shot("stray_3");
+    // блок на дорозі
+    tp(.5,0,.5,0,18,40); add(40,()->Shots.srv(p->{ for(int x=-3;x<=3;x++) for(int y=0;y<3;y++) put(p.serverLevel(),x,y,4,Blocks.OAK_PLANKS); })); shot("blocked"); 
+    // вкладка меню без квесту
+    add(10,()->{ goal(0,0); gx=Integer.MIN_VALUE; }); tp(.5,0,-4.5,90,18,40); shot("off"); add(10,()->KeyMapping.click(com.mojang.blaze3d.platform.InputConstants.getKey(73,0))); add(50,()->HudShots.click(720,86)); shot("tab_1"); add(20,()->HudShots.click(100,126+42+10)); shot("tab_2"); add(10,()->HudShots.click(570,258+50)); add(20,()->HudShots.click(100,126+84+10)); shot("tab_3"); add(10,()->mc.setScreen(null));
+    // справжня купівля клавішею H
+    add(20,()->{ real=true; look0(); Shots.srv(p->{ var l=p.serverLevel(); for(int x=-3;x<=3;x++) for(int y=0;y<3;y++) put(l,x,y,4,Blocks.AIR); l.setDayTime(18000); p.setGameMode(GameType.SURVIVAL); p.setExperienceLevels(2); p.setInvulnerable(true); p.teleportTo(l,X+.5,Y,Z+.5,0,18); System.out.println("[GUIDE] start "+Quests.start(p)); var z=EntityType.ZOMBIE.create(l); z.moveTo(X+.5,Y,Z+27.5); z.setNoAi(true); z.setPersistenceRequired(); l.addFreshEntity(z); }); });
+    add(170,()->{}); shot("buy_poor"); add(30,()->Shots.srv(p->p.setExperienceLevels(10)));
+    for(int v=1;v<=3;v++){ int k=v; add(12,()->UiShots.quest(k,"TR",100)); shot("buy_"+v); }
+    add(4,()->UiShots.quest(1,"TR",100)); key(72,true,10); shot("buy_hold"); add(20,()->{}); key(72,false,40); shot("bought"); add(5,()->Shots.srv(p->System.out.println("[GUIDE] levels "+p.experienceLevel)));
+    for(int v=2;v<=3;v++){ int k=v; add(12,()->UiShots.quest(k,"TR",100)); shot("bought_"+v); }
+  }
+  static void look0() throws Exception { HudShots.cfg("LINE_VARIANT").set(1); HudShots.cfg("LINE_SIZE").set(100); }
+  @SubscribeEvent static void tick(ClientTickEvent.Post e) throws Exception {
+    if(!Boolean.getBoolean("rasy.guide")) return;
+    if(!made){ if(mc.screen instanceof TitleScreen && ++t>20){ made=true; t=0; var s=new LevelSettings("guide"+System.currentTimeMillis(),GameType.SURVIVAL,false,Difficulty.EASY,true,new GameRules(),WorldDataConfiguration.DEFAULT); s.gameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,null);
+        mc.createWorldOpenFlows().createFreshLevel(s.levelName(),s,new WorldOptions(42,false,false),r->r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),mc.screen); } return; }
+    if(mc.player==null) return;
+    if(!real&&at>4) ua.rasy.client.QuestOverlay.show(show!=null?show:gx==Integer.MIN_VALUE?RasyNet.Quest.NONE:new RasyNet.Quest(Component.literal("Лінія"),List.of(new RasyNet.Step(Component.literal("Дійди до мети"),0,1,false)),Component.empty(),-1,true,gx,gz,Component.empty(),RasyNet.Offer.NONE));
+    if(++t<wait||at>=LIST.size()) return; t=0; var d=LIST.get(at++); wait=d.after(); d.a().run();
+  }
+}
