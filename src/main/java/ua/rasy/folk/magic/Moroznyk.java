@@ -1,5 +1,6 @@
 package ua.rasy.folk.magic;
 
+import java.util.*;
 import net.minecraft.core.*;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.material.Fluids;
 import net.neoforged.neoforge.event.entity.living.*;
+import net.minecraft.world.phys.Vec3;
 import ua.rasy.*;
 import ua.rasy.folk.*;
 
@@ -36,22 +38,29 @@ public final class Moroznyk extends Folk {
         flaw("ice_blade", "irons_spellbooks:ice_spell_power", PART, p -> iceBlade(p.getMainHandItem()), .1);
 
         trail(1).from(Level.OVERWORLD).night().add(0, new Marks(5, Marks.How.SPELL, ICICLE.spell, () -> fire(true), () -> fire(false)).spread(16, 30).glow(ParticleTypes.SNOWFLAKE)
+                .drawn(r -> Look.show(r.p, Marks.all(r).stream().map(c -> Look.at(Look.FROST, BlockPos.of(c.getLong("p"))).v(c.getInt("lit") > 0 ? 1 : 0, 0)).toList()))
+                .done((r, i) -> freeze(r, i))
                 .dress((r, at) -> r.spawn("minecraft:pillager", Site.near(r.l(), at, 1, 3, r.p.getRandom()), 0, 0, null))
                 .second(r -> { for (var c : Marks.all(r)) if (c.getInt("lit") == 0 && BlockPos.of(c.getLong("p")).closerToCenterThan(r.p.position(), 8)) { r.broken("warmed"); return; } }).soft());
         trail(2).from(Level.OVERWORLD)
                 .add(0, new Reach(16, 200, "#c:is_snowy", "minecraft:snowy_plains", "minecraft:snowy_taiga", "minecraft:frozen_river"))
-                .add(1, new Carry("ice", 2000).biome("terralith:ancient_sands", "terralith:desert_canyon", "minecraft:desert").melts(300, r -> chill(r.p)));
+                .add(1, new Carry("ice", 2000).biome("terralith:ancient_sands", "terralith:desert_canyon", "minecraft:desert").melts(300, r -> chill(r.p)).each(r -> Look.show(r.p, Look.on(Look.HEART, r.p).v(((Carry) r.stage()).left(r) / 100.0, chill(r.p) ? 0 : 1))));
         trail(3).add(0, new Slay(FROSTMAW) {
             @Override protected void second(Run r) {
-                if (r.p.tickCount / 20 % 60 < 5 && !r.l().getEntitiesOfClass(LivingEntity.class, r.p.getBoundingBox().inflate(40), e -> bosses().contains(Quests.id(e))).isEmpty()) {
-                    r.effect(MobEffects.BLINDNESS, 2, 0);
-                    r.puff(ParticleTypes.SNOWFLAKE, r.p.getEyePosition(), 80, 4, .2);
-                }
+                // щохвилини над босом здіймається хурделиця: десять секунд сунеться, п'ятнадцять мете
+                var near = r.l().getEntitiesOfClass(LivingEntity.class, r.p.getBoundingBox().inflate(40), e -> bosses().contains(Quests.id(e)));
+                int t = r.s().getInt("snow") + 1;
+                r.s().putInt("snow", near.isEmpty() ? 0 : t);
+                if (near.isEmpty()) return;
+                if (t % 60 == 34) { r.s().putFloat("wind", r.p.getRandom().nextFloat() * 360); r.say("storm"); }
+                double k = t % 60 < 34 ? 0 : t % 60 < 44 ? (t % 60 - 34) / 25.0 : 1;
+                if (k > 0) Look.tell(r.p, List.of(Look.on(Look.SNOW, r.p).v(k, 0).yaw(r.s().getFloat("wind"))));
+                Look.tell(r.p, near.stream().map(e -> Look.on(Look.GLARE, e)).toList());
             }
         }.deadly().rules(Rule.fatal("no_fire", p -> !fiery(p.getMainHandItem()) && !fiery(p.getOffhandItem()))));
         trail(4).from(Level.NETHER)
-                .add(0, new Marks(5, Marks.How.SPELL, ICICLE.spell, () -> Blocks.MAGMA_BLOCK.defaultBlockState(), () -> Blocks.BLUE_ICE.defaultBlockState()).spread(10, 26).ordered().hidden()
-                        .second(r -> { var all = Marks.all(r); for (int i = 0; i < all.size(); i++) if (all.get(i).getInt("lit") == 0) r.beacon(ParticleTypes.FLAME, BlockPos.of(all.get(i).getLong("p")), 3 + 4 * i); })
+                .add(0, new Marks(5, Marks.How.SPELL, ICICLE.spell, () -> Rasy.MARK.get().defaultBlockState(), () -> Rasy.MARK.get().defaultBlockState()).spread(10, 26).ordered().hidden().drawn(Moroznyk::springs).done((r, i) -> freeze(r, i))
+                        .oops((r, l) -> Look.show(r.p, l.stream().map(at -> Look.at(Look.SHATTER, at)).toList()))
                         .soft().rules(Rule.NOT_BURNING))
                 .add(1, new Duel(Foe.of("", "", "cataclysm:ignited_revenant", "minecraft:blaze"), 0, 0, null).with(2, "minecraft:blaze").deadly());
         trail(5).add(0, new Slay(Foe.of("Ігніса", "Візера", "cataclysm:ignis", "minecraft:wither"), Foe.of("Тироса", "Вардена", "irons_spellbooks:fire_boss", "minecraft:warden")) {
@@ -64,6 +73,20 @@ public final class Moroznyk extends Folk {
                 if (n >= 3) r.broken("rule.burning"); else r.note("burns", n);
             }
         }.deadly().rules(Rule.blow("ice", Moroznyk::icy)));
+    }
+
+    private static void freeze(Run r, int i) { Look.show(r.p, Look.at(Look.FREEZE, BlockPos.of(Marks.all(r).get(i).getLong("p")))); }
+
+    /** Джерела: висота стовпа показує чергу, жила в землі тягнеться до наступного. */
+    private static void springs(Run r) {
+        var all = Marks.all(r);
+        List<Look> out = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++) {
+            BlockPos at = BlockPos.of(all.get(i).getLong("p"));
+            Vec3 d = i + 1 < all.size() ? BlockPos.of(all.get(i + 1).getLong("p")).getCenter().subtract(at.getCenter()) : Vec3.ZERO;
+            out.add(Look.at(Look.GEYSER, at).n(i).v(all.get(i).getInt("lit") > 0 ? 1 : 0, d.horizontalDistance()).yaw(Math.toDegrees(Math.atan2(-d.x, d.z))));
+        }
+        Look.show(r.p, out);
     }
 
     // ── холод і спека ──────────────────────────────────────────────────────

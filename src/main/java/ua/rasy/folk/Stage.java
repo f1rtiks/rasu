@@ -51,7 +51,10 @@ public abstract class Stage {
     protected void cast(Run r, String what) {}
     /** Снаряд гравця влучив у блок. */
     protected void hit(Run r, BlockPos at, Projectile by) {}
-    protected void dealt(Run r, LivingEntity to, DamageSource s, float amount) {}
+    private java.util.function.BiConsumer<Run, LivingEntity> dealt = (r, to) -> {};
+    /** Гравець завдав шкоди істоті квесту. */
+    public Stage onDealt(java.util.function.BiConsumer<Run, LivingEntity> f) { dealt = f; return this; }
+    protected void dealt(Run r, LivingEntity to, DamageSource s, float amount) { dealt.accept(r, to); }
     protected void hurt(Run r, DamageSource s, float amount) {}
     protected void answer(Run r, int n) {}
     protected void ate(Run r, ItemStack s) {}

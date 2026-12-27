@@ -38,6 +38,8 @@ public final class Poses {
             m.leftArm.xRot += (-1 - m.leftArm.xRot) * k; m.leftArm.zRot += .35f * k;
             m.rightArm.xRot += (-1 - m.rightArm.xRot) * k; m.rightArm.zRot -= .35f * k;
         }
+        for (Prop p : Props.ALL.values()) if (p.now.entity() == e.getId()) for (Act a : Act.ALL) a.pose(p, m, pt);
+        for (Prop p : Props.CUES) if (p.now.entity() == e.getId()) for (Act a : Act.ALL) a.pose(p, m, pt);
         for (Prop p : Props.CUES) if (p.now.kind() == BITE && p.now.n() == e.getId() && p.s(pt) < 1.6) {
             float k = (float) Math.sin(Math.min(1, p.s(pt) / 1.6) * Math.PI);
             m.head.xRot += .7f * k;
@@ -53,7 +55,7 @@ public final class Poses {
     static final class Setup {
         @SubscribeEvent
         static void layers(EntityRenderersEvent.AddLayers e) {
-            for (PlayerSkin.Model s : e.getSkins()) if (e.getSkin(s) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r) r.addLayer(new Upyr.Worn(r));
+            for (PlayerSkin.Model s : e.getSkins()) if (e.getSkin(s) instanceof net.minecraft.client.renderer.entity.player.PlayerRenderer r) { r.addLayer(new Upyr.Worn(r)); r.addLayer(new Act.Gear(r)); }
         }
     }
 

@@ -14,6 +14,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.Vec3;
 import ua.rasy.*;
 import ua.rasy.folk.*;
@@ -39,7 +40,7 @@ public final class Vovkulaka extends Folk {
         flaw("killer", "generic.attack_damage", ADD, p -> beast(p) && Quests.data(p).getString("alpha").equals("killed"), 1);
 
         trail(1).from(Level.OVERWORLD).night()
-                .add(0, new Marks(1, Marks.How.STAND, "", () -> Blocks.STRIPPED_OAK_LOG.defaultBlockState(), () -> Blocks.STRIPPED_OAK_LOG.defaultBlockState()).spread(28, 50).hidden()
+                .add(0, new Marks(1, Marks.How.STAND, "", () -> MARK(), () -> MARK()).spread(28, 50).hidden().drawn(r -> Marks.all(r).forEach(c -> Look.show(r.p, Look.at(Look.STUMP, BlockPos.of(c.getLong("p"))))))
                         .second(Vovkulaka::call).done((r, i) -> r.m.putLong("stump", Marks.all(r).get(0).getLong("p"))))
                 .add(1, new Stump().rules(Rule.FISTS));
         trail(2).from(Level.OVERWORLD).night()
@@ -47,12 +48,23 @@ public final class Vovkulaka extends Folk {
                 .add(1, new Clues());
         trail(3).add(0, new Alpha().deadly().rules(Rule.FISTS, Rule.NO_ARMOR));
         trail(4).from(Level.OVERWORLD).when("full_moon_only", p -> fullMoon(p.level()))
-                .add(0, new Hold(600, 30, (r, i) -> Hold.foes(r, 2 + i / 5, i % 3 == 2 ? HUNTER.id() : "minecraft:pillager")) {
+                .add(0, new Hold(600, 30, Vovkulaka::party) {
+                    @Override protected void second(Run r) { super.second(r); Look.show(r.p, r.mine(64).stream().map(m -> Look.on(Look.HUNTER, m).n(1)).toList()); }
                     @Override protected void died(Run r, LivingEntity dead, Entity killer) { if (dead instanceof AbstractVillager && dead.distanceToSqr(r.p) < 4096) r.fail("villager"); }
                 }.deadly())
-                .add(1, new Duel(HUNTER, 140, 10, "leader").with(2, "irons_spellbooks:priest").each(Vovkulaka::priests).deadly());
+                .add(1, new Duel(HUNTER, 140, 10, "leader").with(2, "irons_spellbooks:priest").each(Vovkulaka::priests).deadly()
+                        // удар по священнику рве нитку лікування на три секунди
+                        .onDealt((r, to) -> { if (r.s().hasUUID("foe") && !to.getUUID().equals(r.s().getUUID("foe"))) { r.s().putInt("cut", 3); Look.show(r.p, Look.at(Look.SNAP, to.position())); } }));
         trail(5).add(0, new Slay(Foe.of("Фростмо", "Спустошувача", "mowziesmobs:frostmaw", "minecraft:ravager"), Foe.of("Альфа-єті", "Древнього вартового", "twilightforest:alpha_yeti", "minecraft:elder_guardian"),
                 Foe.of("", "", "minecraft:warden")).rules(Rule.NO_ARMOR, Rule.keep("beast_form", this::formed)).within(9600));
+    }
+
+    private static BlockState MARK() { return Rasy.MARK.get().defaultBlockState(); }
+
+    /** Хвиля мисливців: перед нею з того ж боку гуде ріг. */
+    private static void party(Run r, int i) {
+        Hold.foes(r, 2 + i / 5, i % 3 == 2 ? HUNTER.id() : "minecraft:pillager");
+        r.mine(24).stream().max(Comparator.comparingInt(Entity::getId)).ifPresent(m -> r.l().playSound(null, m.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.HOSTILE, 8, 1.2f));
     }
 
     public static boolean fullMoon(Level l) { return l.dimension() == Level.OVERWORLD && Quests.night(l) && l.getMoonPhase() == 0; }
@@ -100,7 +112,7 @@ public final class Vovkulaka extends Folk {
         ServerLevel l = p.serverLevel();
         if (s == FORM) {
             run(p, FORM, on(p, FORM) ? 0 : 36000);
-            l.sendParticles(ParticleTypes.LARGE_SMOKE, p.getX(), p.getY(.5), p.getZ(), 30, .4, .5, .4, .02);
+            Look.show(p, Look.on(Look.MORPH, p));
             l.playSound(null, p.blockPosition(), SoundEvents.WOLF_GROWL, SoundSource.PLAYERS, 1, .7f);
             return 2;
         }
@@ -128,12 +140,16 @@ public final class Vovkulaka extends Folk {
             Vec3 at = eye.add(to.subtract(eye).normalize().scale(6));
             r.p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(net.minecraft.core.registries.BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.WOLF_HOWL), SoundSource.NEUTRAL, at.x, at.y, at.z, (float) Math.max(.25, 1.6 - far / 36), 1, r.l().random.nextLong()));
         }
-        if (far < 24) r.puff(ParticleTypes.SOUL, to, 2, .3, .02);
     }
 
     private static void priests(Run r, Mob m) {
         long n = r.mine(32).stream().filter(o -> o != m).count();
-        if (n > 0 && m.getHealth() < m.getMaxHealth()) { m.heal(1.5f * n); r.puff(ParticleTypes.HEART, m.position().add(0, 2, 0), (int) n, .3, 0); }
+        List<Look> all = new ArrayList<>(List.of(Look.on(Look.HUNTER, m).n(3)));
+        int cut = r.s().getInt("cut");
+        r.s().putInt("cut", Math.max(0, cut - 1));
+        for (Mob o : r.mine(32)) if (o != m) { all.add(Look.on(Look.HUNTER, o).n(1)); if (cut == 0) all.add(Look.on(Look.THREAD, o).n(m.getId())); }
+        Look.show(r.p, all);
+        if (cut == 0 && n > 0 && m.getHealth() < m.getMaxHealth()) { m.heal(1.5f * n); }
     }
 
     /** I. Тричі торкнутися меча в пеньку, щоразу здолавши привида. */
@@ -142,28 +158,34 @@ public final class Vovkulaka extends Folk {
 
         @Override
         protected void begin(Run r) {
-            r.place(at(r), Blocks.STRIPPED_OAK_LOG.defaultBlockState());
-            r.show(new ItemStack(Items.IRON_SWORD), at(r).getCenter().add(0, 1, 0), 1);
+            r.place(at(r), MARK());
+            look(r);
+        }
+
+        private static void look(Run r) {
+            Look.show(r.p, Look.at(Look.STUMP, at(r)).n(r.s().getInt("n")));
+            if (r.entity("w") instanceof Mob w) Look.show(r.p, Look.on(Look.GHOST, w).n(r.s().getInt("n")));
         }
 
         @Override protected void second(Run r) {
             if (!Quests.night(r.l())) { r.fail("dawn"); return; }
-            r.beacon(ParticleTypes.SOUL, at(r), 8);
+            look(r);
             if (r.s().hasUUID("w") && r.entity("w") == null) r.s().remove("w");
         }
 
         @Override
         protected boolean click(Run r, BlockPos b, ItemStack held) {
             if (!b.equals(at(r))) return false;
-            if (r.s().hasUUID("w")) { r.note("kill_first"); return true; }
+            if (r.s().hasUUID("w")) { r.note("kill_first"); Look.show(r.p, Look.at(Look.CLANG, at(r)).v(1, 0)); return true; }
             int n = r.s().getInt("n");
-            if (n >= 3) { r.give(new ItemStack(Items.IRON_SWORD)); r.next(); return true; }
+            if (n >= 3) { Look.show(r.p, Look.at(Look.PULL, at(r)), Look.on(Look.PULL, r.p)); r.sound(SoundEvents.TRIDENT_RETURN, .7f); r.give(new ItemStack(Items.IRON_SWORD)); r.next(); return true; }
             Mob w = r.spawn("minecraft:wolf", Site.near(r.l(), at(r), 4, 7, r.p.getRandom()), 12 + 8 * n, 3 + n, r.text("ghost"));
             if (w == null) return true;
             w.setTarget(r.p);
             if (w instanceof NeutralMob u) { u.setPersistentAngerTarget(r.p.getUUID()); u.setRemainingPersistentAngerTime(6000); }
-            w.addEffect(new MobEffectInstance(MobEffects.GLOWING, MobEffectInstance.INFINITE_DURATION, 0, false, false));
             r.s().putUUID("w", w.getUUID());
+            Look.show(r.p, Look.at(Look.CLANG, at(r)), Look.at(Look.SMOKE, w.position()));
+            look(r);
             r.sound(SoundEvents.WOLF_GROWL, .8f);
             return true;
         }
@@ -173,6 +195,8 @@ public final class Vovkulaka extends Folk {
             if (!r.s().hasUUID("w") || !dead.getUUID().equals(r.s().getUUID("w"))) return;
             r.s().remove("w");
             r.s().putInt("n", r.s().getInt("n") + 1);
+            Look.show(r.p, Look.at(Look.SMOKE, dead.position()), Look.at(Look.CLANG, at(r)));
+            look(r);
         }
 
         @Override protected int have(Run r) { return r.s().getInt("n"); }
@@ -193,27 +217,27 @@ public final class Vovkulaka extends Folk {
             r.s().putLong("no", put(r, a + (flip ? -.5 : .5)).asLong());
         }
 
+        private static void look(Run r) {
+            List<Look> all = new ArrayList<>();
+            for (String k : List.of("yes", "no")) if (r.s().contains(k)) all.add(Look.at(Look.SCENT, BlockPos.of(r.s().getLong(k))).n(k.equals("yes") ? 1 : 0));
+            Look.tell(r.p, all);
+        }
+
         private static BlockPos put(Run r, double a) {
             BlockPos c = r.p.blockPosition().offset((int) (Math.cos(a) * 26), 0, (int) (Math.sin(a) * 26)), at = Site.near(r.l(), c, 0, 6, r.p.getRandom());
-            r.place(at, Blocks.DEAD_BUSH.defaultBlockState());
+            r.place(at, MARK());
             return at;
         }
 
         @Override
         protected void second(Run r) {
             if (!Quests.night(r.l())) { r.fail("dawn"); return; }
-            BlockPos yes = BlockPos.of(r.s().getLong("yes"));
-            for (String k : List.of("yes", "no")) if (r.s().contains(k)) {
-                BlockPos b = BlockPos.of(r.s().getLong(k));
-                r.beacon(ParticleTypes.SNOWFLAKE, b, 8);
-                r.puff(ParticleTypes.CLOUD, b.getBottomCenter(), 2, .3, 0);
-            }
-            r.l().sendParticles(r.p, new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, Blocks.WHITE_WOOL.defaultBlockState()), false, yes.getX() + .5, yes.getY() + .6, yes.getZ() + .5, 5, .25, .2, .25, 0);
+            look(r);
         }
 
         @Override
         protected boolean click(Run r, BlockPos b, ItemStack held) {
-            if (r.s().contains("no") && b.asLong() == r.s().getLong("no")) { r.note("false_trail"); Hold.foes(r, 3, "minecraft:stray"); r.place(b, Blocks.AIR.defaultBlockState()); r.s().remove("no"); return true; }
+            if (r.s().contains("no") && b.asLong() == r.s().getLong("no")) { r.note("false_trail"); Look.show(r.p, Look.at(Look.CAW, b)); Hold.foes(r, 3, "minecraft:stray"); r.place(b, Blocks.AIR.defaultBlockState()); r.s().remove("no"); return true; }
             if (b.asLong() != r.s().getLong("yes")) return false;
             int n = r.s().getInt("n") + 1;
             r.s().putInt("n", n);
@@ -239,9 +263,11 @@ public final class Vovkulaka extends Folk {
             dress((r, m) -> { Run.set(m, net.minecraft.world.entity.ai.attributes.Attributes.SCALE, 1.7); Run.set(m, net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED, .38); });
             each((r, m) -> {
                 if (m instanceof NeutralMob u && !r.s().getBoolean("down")) { u.setPersistentAngerTarget(r.p.getUUID()); u.setRemainingPersistentAngerTime(600); m.setTarget(r.p); }
+                Look.show(r.p, Look.on(Look.ALPHA, m).v(r.s().getBoolean("down") ? 1 : 0, 0));
                 if (m.getHealth() > m.getMaxHealth() * .14 || r.s().getBoolean("down")) return;
                 r.s().putBoolean("down", true);
                 m.setNoAi(true);
+                Look.show(r.p, Look.on(Look.ALPHA, m).v(1, 0));
                 r.say("mercy");
             });
         }
@@ -251,12 +277,13 @@ public final class Vovkulaka extends Folk {
             if (!r.s().getBoolean("down") || !held.is(Items.BONE) || e != foe(r)) return false;
             held.consume(1, r.p);
             Quests.data(r.p).putString("alpha", "spared");
-            r.puff(ParticleTypes.HEART, e.position().add(0, 1, 0), 12, .5, 0);
+            Look.show(r.p, Look.at(Look.MERCY, e.position()).yaw(((LivingEntity) e).yBodyRot));
+            r.l().playSound(null, e.blockPosition(), SoundEvents.WOLF_HOWL, SoundSource.NEUTRAL, 4, .7f);
             r.next();
             return true;
         }
 
-        @Override protected void died(Run r, LivingEntity dead, Entity killer) { if (dead == foe(r)) Quests.data(r.p).putString("alpha", "killed"); super.died(r, dead, killer); }
+        @Override protected void died(Run r, LivingEntity dead, Entity killer) { if (dead == foe(r)) { Quests.data(r.p).putString("alpha", "killed"); Look.show(r.p, Look.at(Look.ASH, dead.position()).yaw(dead.yBodyRot)); } super.died(r, dead, killer); }
         @Override protected net.minecraft.network.chat.Component hint(Run r) { return r.text(r.s().getBoolean("down") ? "mercy" : "h0"); }
     }
 }

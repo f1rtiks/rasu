@@ -35,20 +35,52 @@ public final class Chuhaister extends Folk {
         gift(MOUNT, "generic.max_health", ADD, 8, 10, 12);
         gift(SHOULDERS, "generic.step_height", ADD, .5);
 
-        trail(1).add(0, new Marks(5, Marks.How.SKILL, STOMP.spell, () -> Blocks.MOSSY_COBBLESTONE.defaultBlockState(), () -> Blocks.MOSS_BLOCK.defaultBlockState()).spread(30, 55).oneByOne()
+        trail(1).add(0, new Marks(5, Marks.How.SKILL, STOMP.spell, Chuhaister::mark, Chuhaister::mark).drawn(Chuhaister::tracks).done((r, i) -> Look.show(r.p, Look.at(Look.STOMPED, BlockPos.of(Marks.all(r).get(i).getLong("p"))))).spread(30, 55).oneByOne()
                 .glow(ParticleTypes.HAPPY_VILLAGER).shown((r, i) -> { if (i >= 2) Hold.foes(r, 4, "minecraft:zombie"); })
                 .allow((r, at) -> { if (r.mine(32).isEmpty()) return true; r.note("kill_first"); return false; }).rules(Rule.RACIAL));
         Trail bells = trail(2).from(Level.OVERWORLD);
         for (int i = 0; i < 2; i++) bells.add(2 * i, new Reach(24, 230))
                 .add(2 * i, new Marks(1, Marks.How.CLICK, "", () -> Blocks.BELL.defaultBlockState(), () -> Blocks.AIR.defaultBlockState()).spread(8, 16).dress(Chuhaister::camp))
-                .add(2 * i + 1, new Carry("bell", 230).heavy().to(r -> r.m.contains("village") ? BlockPos.of(r.m.getLong("village")) : null).ambush(70, (r, n) -> { r.sound(SoundEvents.BELL_BLOCK, 1); Hold.foes(r, 2 + n, "minecraft:zombie"); }));
+                .add(2 * i + 1, new Carry("bell", 230).heavy().each(Chuhaister::bell).to(r -> r.m.contains("village") ? BlockPos.of(r.m.getLong("village")) : null).ambush(70, (r, n) -> { r.sound(SoundEvents.BELL_BLOCK, 1); Hold.foes(r, 2 + n, "minecraft:zombie"); }));
         Trail dance = trail(3).from(Level.OVERWORLD).add(0, new Reach(32, 200, "@mowziesmobs:umvuthana_grove", "minecraft:savanna"));
-        for (int i = 0; i < 3; i++) dance.add(1 + i, new Rhythm(120, 32 - 6 * i, 3).each(r -> { if (r.p.tickCount / 20 % 20 == 0 && r.mine(40).size() < 6) Hold.foes(r, 2, Quests.exists("mowziesmobs:umvuthana_raptor") && r.p.getRandom().nextBoolean() ? "mowziesmobs:umvuthana_raptor" : "minecraft:husk"); }));
+        for (int i = 0; i < 3; i++) { int no = i; dance.add(1 + i, new Rhythm(120, 32 - 6 * i, 3).beat((r, ok) -> Look.show(r.p, Look.at(Look.BEAT, r.p.position()).n(ok ? 1 : 0))).each(r -> {
+            Look.show(r.p, Look.at(Look.DANCE, BlockPos.of(r.s().getLong("c"))).n(no | 32 - 6 * no << 4).v(1 - r.s().getInt("clock") / 120.0, 0).age(r.s().getInt("t")));
+            if (r.p.tickCount / 20 % 20 == 0 && r.mine(40).size() < 6) Hold.foes(r, 2, Quests.exists("mowziesmobs:umvuthana_raptor") && r.p.getRandom().nextBoolean() ? "mowziesmobs:umvuthana_raptor" : "minecraft:husk"); })); }
         trail(4).add(0, new Slay(Foe.of("Вротнаута", "Візера", "mowziesmobs:ferrous_wroughtnaut", "minecraft:wither")).deadly())
                 .add(1, new Slay(Foe.of("Кобольдіатора", "Вардена", "cataclysm:kobolediator", "minecraft:warden")).deadly())
                 .add(2, new Duel(Foe.of("", "", "minecraft:ravager"), 160, 14, "rival").deadly().rules(Rule.FISTS));
         trail(5).add(0, new Climb(0)).add(1, new Climb(1)).add(2, new Climb(2)).add(3, new Climb(3))
                 .add(4, new Duel(Foe.of("Незеритову потвору", "Вардена", "cataclysm:netherite_monstrosity", "minecraft:warden"), 0, 0, null).rules(Rule.keep("no_shield", p -> !p.isBlocking() && !(p.getOffhandItem().getItem() instanceof ShieldItem)), Rule.blow("melee", (p, s) -> s.isDirect() || Rule.RACIAL.blow().test(p, s))));
+    }
+
+    private static BlockState mark() { return Rasy.MARK.get().defaultBlockState(); }
+
+    /** Сліди сестри: пройдений розквітає, а земля хвилею веде до наступного. */
+    private static void tracks(Run r) {
+        var all = Marks.all(r);
+        List<Look> out = new ArrayList<>();
+        for (int i = 0; i < all.size(); i++) {
+            BlockPos at = BlockPos.of(all.get(i).getLong("p"));
+            boolean on = i + 1 < all.size();
+            Vec3 d = on ? BlockPos.of(all.get(i + 1).getLong("p")).getCenter().subtract(at.getCenter()) : Vec3.ZERO;
+            out.add(Look.at(Look.TRACK, at).n(i).v(all.get(i).getInt("lit") > 0 ? 1 : 0, on ? 1 : 0).yaw(on ? Math.toDegrees(Math.atan2(-d.x, d.z)) : i * 57));
+        }
+        Look.show(r.p, out);
+    }
+
+    /** Дзвін мовчить, поки йдеш рівно. Стрибок чи різкий поворот чує зомбі поблизу. */
+    private static void bell(Run r) {
+        Look.show(r.p, Look.on(Look.BELL, r.p));
+        float yaw = r.p.getYRot(), was = r.s().contains("yaw") ? r.s().getFloat("yaw") : yaw;
+        r.s().putFloat("yaw", yaw);
+        int quiet = Math.max(0, r.s().getInt("quiet") - 1);
+        boolean loud = quiet == 0 && (!r.p.onGround() || Math.abs(net.minecraft.util.Mth.wrapDegrees(yaw - was)) > 100);
+        if (loud) {
+            Look.show(r.p, Look.at(Look.DONG, r.p.position()).v(1, 0));
+            if (r.mine(40).size() < 4 && Quests.night(r.l())) Hold.foes(r, 1, "minecraft:zombie");
+            quiet = 4;
+        } else if (r.p.tickCount / 20 % 4 == 0) Look.show(r.p, Look.at(Look.DONG, r.p.position()).v(.12, 0));
+        r.s().putInt("quiet", quiet);
     }
 
     private static void camp(Run r, BlockPos at) {
@@ -153,16 +185,20 @@ public final class Chuhaister extends Folk {
             boolean held = p.getMainHandItem().is(Rasy.RELICS.get("stone").get()) || p.getOffhandItem().is(Rasy.RELICS.get("stone").get());
             if (!held) { r.effect(MobEffects.MOVEMENT_SLOWDOWN, 2, 3); r.bar(r.text("hold").withStyle(net.minecraft.ChatFormatting.RED)); }
             int t = p.tickCount / 20;
+            boolean gust = zone == 2 && t % 20 < 5, thin = zone == 3 && t % 25 < 8;
             BlockPos peak = Trials.peak(r.m.getInt("slot"));
+            Vec3 down = p.position().subtract(peak.getBottomCenter());
+            Look.show(p, Look.on(Look.BELT, p).n(zone).v(gust || thin ? 1 : .1, 0).yaw(Math.toDegrees(Math.atan2(-down.x, down.z))));
             switch (zone) {
                 case 0 -> { if (t % 45 == 0 && r.mine(40).size() < 5) Hold.foes(r, 2, p.getRandom().nextBoolean() ? "minecraft:spider" : "minecraft:zombie"); }
                 case 1 -> { if (t % 6 == 0) rock(r); }
                 case 2 -> {
-                    if (t % 20 < 5) { Vec3 d = p.position().subtract(peak.getBottomCenter()).multiply(1, 0, 1).normalize().scale(.35); p.push(d.x, .05, d.z); p.hurtMarked = true; r.puff(ParticleTypes.SNOWFLAKE, p.getEyePosition(), 60, 3, .3); }
+                    if (gust && !p.isCrouching()) { Vec3 d = down.multiply(1, 0, 1).normalize().scale(.35); p.push(d.x, .05, d.z); p.hurtMarked = true; }
+                    if (gust && t % 20 == 0) r.l().playSound(null, p.blockPosition(), SoundEvents.ELYTRA_FLYING, SoundSource.WEATHER, .8f, .7f);
                     p.setTicksFrozen(Math.min(p.getTicksFrozen() + 25, 160));
                     if (near(r, Blocks.CAMPFIRE) || near(r, Blocks.TORCH)) p.setTicksFrozen(0);
                 }
-                default -> { if (t % 25 < 8) { r.effect(MobEffects.WEAKNESS, 3, 0); r.effect(MobEffects.MOVEMENT_SLOWDOWN, 3, 1); p.causeFoodExhaustion(.6f); r.bar(r.text("thin")); } }
+                default -> { if (thin) { r.effect(MobEffects.WEAKNESS, 3, 0); r.effect(MobEffects.MOVEMENT_SLOWDOWN, 3, 1); p.causeFoodExhaustion(.6f); r.bar(r.text("thin")); } }
             }
             if (!p.onGround() || p.getY() < goalY()) return;
             r.m.putLong("camp", (zone == 3 ? new BlockPos(peak.getX(), Trials.TOP + 1, 0) : p.blockPosition()).asLong());
@@ -175,6 +211,7 @@ public final class Chuhaister extends Folk {
 
         private static void rock(Run r) {
             Vec3 v = r.p.position().add((r.p.getRandom().nextDouble() - .5) * 5, 14, (r.p.getRandom().nextDouble() - .5) * 5);
+            Look.show(r.p, Look.at(Look.ROCK, new Vec3(Math.floor(v.x) + .5, r.p.getY(), Math.floor(v.z) + .5)));
             FallingBlockEntity f = FallingBlockEntity.fall(r.l(), BlockPos.containing(v), Blocks.COBBLESTONE.defaultBlockState());
             f.setHurtsEntities(1.2f, 8);
             f.disableDrop();

@@ -17,7 +17,10 @@ public class Rhythm extends Stage {
     /** Щосекунди танцю. */
     public Rhythm each(Consumer<Run> f) { each = f; return this; }
 
-    @Override protected void begin(Run r) { r.s().putInt("clock", seconds); }
+    /** Влучив чи схибив. */
+    public Rhythm beat(java.util.function.BiConsumer<Run, Boolean> f) { beat = f; return this; }
+    private java.util.function.BiConsumer<Run, Boolean> beat = (r, ok) -> {};
+    @Override protected void begin(Run r) { r.s().putInt("clock", seconds); r.s().putLong("c", r.p.blockPosition().asLong()); }
 
     @Override
     protected void second(Run r) {
@@ -35,7 +38,7 @@ public class Rhythm extends Stage {
         r.s().putBoolean("down", down);
         if (at == half) { r.sound(SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 1); }
         if (down && !was) {
-            if (off <= 3 && !r.s().getBoolean("hit")) { r.s().putBoolean("hit", true); r.sound(SoundEvents.NOTE_BLOCK_BELL.value(), 1.2f); r.puff(net.minecraft.core.particles.ParticleTypes.NOTE, r.p.position().add(0, 2, 0), 3, .4, 1); }
+            if (off <= 3 && !r.s().getBoolean("hit")) { r.s().putBoolean("hit", true); beat.accept(r, true); r.sound(SoundEvents.NOTE_BLOCK_BELL.value(), 1.2f); r.puff(net.minecraft.core.particles.ParticleTypes.NOTE, r.p.position().add(0, 2, 0), 3, .4, 1); }
             else miss(r);
         }
         if (at == 0) {
@@ -52,6 +55,7 @@ public class Rhythm extends Stage {
     private void miss(Run r) {
         int n = r.s().getInt("miss") + 1;
         r.s().putInt("miss", n);
+        beat.accept(r, false);
         r.sound(SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), .6f);
         if (n >= misses) r.redo("rhythm");
     }

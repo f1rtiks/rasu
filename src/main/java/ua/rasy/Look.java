@@ -25,6 +25,18 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     /** Разові. BITE n номер Упиря. KNOCK yaw бік світу. SHAKE a сила. GIFT n дар. FALL — гілка. WAVE n порядок. FLY n стихія. */
     public static final int SEAL = 40, BITE = 41, KNOCK = 42, KNEEL = 43, BATS = 44, PETAL = 45, GIFT = 46, FALL = 47, STEAM = 48, SINK = 49, BLOOM = 50, FLASH = 51, WAVE = 52, FLY = 53, SHAKE = 54;
 
+    /** Вовкулака. STUMP n скільки кілець згасло. GHOST n розмір 0..2. SCENT n 1 рівний слід, 0 рваний. ALPHA a чи ліг, n слід вибору. HUNTER n біт 1 смолоскип, 2 прапор. THREAD n кого лікує. */
+    public static final int STUMP = 100, GHOST = 101, SCENT = 102, ALPHA = 103, HUNTER = 104, THREAD = 105;
+    /** Чугайстер. TRACK a чи прокинувся, yaw куди далі, n номер. BELL — дзвін на плечах. DANCE n номер танцю й період від четвертого біта, a поступ. BELT n пояс гори, a сила вітру чи задухи. */
+    public static final int TRACK = 110, BELL = 111, DANCE = 112, BELT = 113;
+    /** Морозник. FROST a чи замерзло. HEART a запас холоду. SNOW a сила хурделиці. EYES2 — очі боса крізь сніг. GEYSER n черговість, a крига, yaw і b — де наступне джерело. */
+    public static final int FROST = 120, HEART = 121, SNOW = 122, GLARE = 123, GEYSER = 124;
+    /** Чорт. CLOUD n предмет, a 1 хитрун. SAY n слова й кого стосуються, a чи нахилилась свічка. POTS yaw бік, n де вогник від одиниці. CROWN на п'єдесталі. CROWNED на голові, a близькість погоні. GAZER n 0 спить, 1 шукає, 2 бачить. SLAB n обрані прокляття. BRANDS те саме на тілі. */
+    public static final int CLOUD = 130, SAY = 131, POTS = 132, CROWN = 133, CROWNED = 134, GAZER = 135, SLAB = 136, BRANDS = 137;
+    /** Разові цих чотирьох рас. */
+    public static final int CLANG = 1000, PULL = 1001, SMOKE = 1002, CAW = 1003, MERCY = 1004, ASH = 1005, SNAP = 1006, MORPH = 1007, STOMPED = 1010, DONG = 1011, BEAT = 1012, ROCK = 1013,
+            FREEZE = 1020, SHATTER = 1021, TRADE = 1030, HORNS = 1031, SWAP = 1032, OPEN = 1033, ALARM = 1034, BRAND = 1035, SIGN = 1036;
+
     private static final double RANGE = 96;
 
     public static Look at(int kind, Vec3 at) { return new Look(kind, -1, at, 0, 0, 0, 0, 0); }
@@ -32,13 +44,14 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public static Look on(int kind, Entity e) { return new Look(kind, e.getId(), e.position(), e.getYRot(), 0, 0, 0, 0); }
 
     public Look v(double a, double b) { return new Look(kind, entity, at, yaw, (float) a, (float) b, n, age); }
+    public Look at(Vec3 to) { return new Look(kind, entity, to, yaw, a, b, n, age); }
     public Look n(int n) { return new Look(kind, entity, at, yaw, a, b, n, age); }
     public Look yaw(double y) { return new Look(kind, entity, at, (float) y, a, b, n, age); }
     public Look age(int t) { return new Look(kind, entity, at, yaw, a, b, n, t); }
 
     /** Та сама річ щосекунди має той самий ключ. */
     public long key() { return kind * 1_000_003L ^ (entity >= 0 ? entity * 31L + 7 : BlockPos.containing(at).asLong()); }
-    public boolean cue() { return kind >= SEAL; }
+    public boolean cue() { return kind >= 1000 || kind >= SEAL && kind < 100; }
 
     /** Показує всім поруч; сам гравець бачить завжди. */
     public static void show(ServerPlayer p, List<Look> all) {
@@ -56,6 +69,6 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public static void tell(ServerPlayer p, List<Look> all) { PacketDistributor.sendToPlayer(p, new RasyNet.Scene(all)); }
 
     static final StreamCodec<RegistryFriendlyByteBuf, Look> CODEC = StreamCodec.of((b, l) -> {
-        b.writeByte(l.kind); b.writeVarInt(l.entity + 1); b.writeVec3(l.at); b.writeFloat(l.yaw); b.writeFloat(l.a); b.writeFloat(l.b); b.writeInt(l.n); b.writeVarInt(l.age);
-    }, b -> new Look(b.readByte(), b.readVarInt() - 1, b.readVec3(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt(), b.readVarInt()));
+        b.writeVarInt(l.kind); b.writeVarInt(l.entity + 1); b.writeVec3(l.at); b.writeFloat(l.yaw); b.writeFloat(l.a); b.writeFloat(l.b); b.writeInt(l.n); b.writeVarInt(l.age);
+    }, b -> new Look(b.readVarInt(), b.readVarInt() - 1, b.readVec3(), b.readFloat(), b.readFloat(), b.readFloat(), b.readInt(), b.readVarInt()));
 }

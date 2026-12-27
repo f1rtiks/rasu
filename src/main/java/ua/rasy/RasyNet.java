@@ -129,7 +129,7 @@ public final class RasyNet {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("12");
+        var r = e.registrar("13");
         r.playToServer(Action.TYPE, Action.CODEC, (a, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (a.what == WHEEL) { Wheel.set(p, a.arg != 0); return; }

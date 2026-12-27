@@ -62,9 +62,10 @@ public final class Props {
 
     public static void receive(List<Look> all) {
         for (Look l : all) {
-            if (l.cue()) { Prop p = new Prop(l); CUES.add(p); Upyr.cue(p); Mavka.cue(p); Molfar.cue(p); if (l.kind() == SHAKE) Edge.shake(l.a()); continue; }
+            if (l.cue()) { Prop p = new Prop(l); CUES.add(p); Upyr.cue(p); Mavka.cue(p); Molfar.cue(p); for (Act a : Act.ALL) a.cue(p); if (l.kind() == SHAKE) Edge.shake(l.a()); continue; }
             Prop p = ALL.get(l.key());
             if (p == null) ALL.put(l.key(), p = new Prop(l));
+            if (l.kind() == DANCE && Math.abs(p.age - l.age()) > 2) p.age = l.age();      // такт рахує сервер
             p.now = l;
             p.heard = clock;
             p.gone = -1;
@@ -84,7 +85,7 @@ public final class Props {
 
     private static int lasts(int kind) {
         return switch (kind) {
-            case SEAL -> 70; case BITE -> 100; case KNOCK, STEAM -> 24; case KNEEL -> 70; case BATS -> 16; case PETAL -> 40; case GIFT -> 70; case FALL -> 30; case SINK -> 50; case BLOOM -> 30; case WAVE -> 60; case FLY -> 36; default -> 1;
+            case SEAL -> 70; case BITE -> 100; case KNOCK, STEAM -> 24; case KNEEL -> 70; case BATS -> 16; case PETAL -> 40; case GIFT -> 70; case FALL -> 30; case SINK -> 50; case BLOOM -> 30; case WAVE -> 60; case FLY -> 36; default -> Act.ALL.stream().mapToInt(a -> a.lasts(kind)).max().orElse(1);
         };
     }
 
@@ -105,6 +106,7 @@ public final class Props {
             if (p.gone < 0 && clock - p.heard > SILENCE) p.gone = 0;
             if (p.gone >= 0 && ++p.gone > FADE) { i.remove(); continue; }
             Upyr.tick(p); Mavka.tick(p); Molfar.tick(p);
+            for (Act a : Act.ALL) a.tick(p);
         }
         CUES.removeIf(p -> ++p.age > lasts(p.now.kind()));
         Edge.tick();
@@ -135,6 +137,7 @@ public final class Props {
         Pix x = new Pix(ps, buf, LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x, at.y + .6, at.z)), time(pt));
         x.far = d > NEAR;
         Upyr.draw(p, x, pt); Mavka.draw(p, x, pt); Molfar.draw(p, x, pt);
+        for (Act a : Act.ALL) a.draw(p, x, pt);
         ps.popPose();
     }
 
@@ -146,13 +149,17 @@ public final class Props {
         PoseStack ps = e.getPoseStack();
         Prop deer = on(DEER, m), wisp = on(WISP, m), old = on(ANCESTOR, m), bite = cueOn(BITE, m);
         if (bite != null) sway(m, ps, bite.s(e.getPartialTick()));
-        if (deer == null && wisp == null && old == null) return;
+        Prop own = null;
+        Act who = null;
+        if (deer == null && wisp == null && old == null) for (Prop p : ALL.values()) if (p.now.entity() == m.getId()) for (Act a : Act.ALL) if (a.replaces(p)) { own = p; who = a; }
+        if (deer == null && wisp == null && old == null && own == null) return;
         e.setCanceled(true);
         ps.pushPose();
         ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
         Pix x = new Pix(ps, e.getMultiBufferSource(), e.getPackedLight(), time(e.getPartialTick()));
         x.far = m.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > NEAR * NEAR;
-        if (deer != null) Mavka.deer(deer, m, x, e.getPartialTick());
+        if (own != null) who.entity(own, m, x, e.getPartialTick());
+        else if (deer != null) Mavka.deer(deer, m, x, e.getPartialTick());
         else if (wisp != null) Mavka.wisp(wisp, x, e.getPartialTick());
         else Upyr.ancestor(old, m, x, e.getPartialTick());
         ps.popPose();

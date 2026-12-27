@@ -41,6 +41,9 @@ public class Marks extends Stage {
     public Marks away(double blocks) { away = blocks; return this; }
     /** Що показати клієнтам: щосекунди й щойно щось змінилося. */
     public Marks drawn(Consumer<Run> f) { drawn = f; return this; }
+    /** Збився з порядку: які мітки щойно згасли. */
+    public Marks oops(BiConsumer<Run, List<BlockPos>> f) { oops = f; return this; }
+    private BiConsumer<Run, List<BlockPos>> oops = (r, l) -> {};
     /** Мітки з'являються одна по одній, кожна за min..max блоків від гравця. */
     public Marks oneByOne() { single = true; return this; }
     /** Порядок має значення; помилка гасить усі. */
@@ -124,6 +127,7 @@ public class Marks extends Stage {
         if (lit(c) || !allow.test(r, at)) return;
         List<CompoundTag> all = all(r);
         if (order && all.stream().filter(o -> !lit(o)).findFirst().orElse(c) != c) {
+            oops.accept(r, all.stream().filter(Marks::lit).map(Marks::at).toList());
             for (CompoundTag o : all) { o.putInt("lit", 0); r.place(at(o), cold.get()); }
             r.note("wrong_order");
             r.sound(SoundEvents.FIRE_EXTINGUISH, .7f);

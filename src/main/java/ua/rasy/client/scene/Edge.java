@@ -18,6 +18,8 @@ final class Edge {
     private static float edge, was, want, flash, shake;
     /** Поштовхи з боків: ліворуч, праворуч, угорі, внизу. */
     private static final float[] SIDE = new float[4];
+    private static float veil, veilWas, veilWant;
+    private static int veilColor;
     private static int hush;
     private static boolean hushed;
 
@@ -26,6 +28,8 @@ final class Edge {
     static void flash(int c, double a) { if (LookConfig.FLASH.get()) { flashColor = c; flash = Math.max(flash, (float) a); } }
     static void shake(double a) { if (LookConfig.SHAKE.get()) shake = Math.max(shake, (float) a); }
     static void side(int i) { SIDE[i] = 1; }
+    /** Пелена на весь екран цього кольору, на цей такт. */
+    static void veil(int c, double a) { if (a > veilWant) { veilWant = (float) Math.min(1, a); veilColor = c; } }
     /** Світ стихає на стільки тактів. */
     static void hush(int ticks) { hush = Math.max(hush, ticks); }
 
@@ -33,6 +37,9 @@ final class Edge {
         was = edge;
         edge += (want - edge) * .25f;
         want = 0;
+        veilWas = veil;
+        veil += (veilWant - veil) * .2f;
+        veilWant = 0;
         flash *= .72f;
         shake *= .88f;
         for (int i = 0; i < 4; i++) SIDE[i] *= .86f;
@@ -44,7 +51,7 @@ final class Edge {
         }
     }
 
-    static void reset() { edge = was = want = flash = shake = 0; hush = 0; }
+    static void reset() { veil = veilWas = veilWant = edge = was = want = flash = shake = 0; hush = 0; }
 
     @SubscribeEvent
     static void draw(RenderGuiEvent.Pre e) {
@@ -66,6 +73,8 @@ final class Edge {
                 else if (x * 2 < w) g.fill(x, s == 2 ? d : h - d - cell, w - x, s == 2 ? d + cell : h - d, c);
             }
         }
+        float v = Mth.lerp(pt, veilWas, veil);
+        if (v > .02 && LookConfig.EDGE.get()) g.fill(0, 0, w, h, (int) (v * 255) << 24 | veilColor);
         if (flash > .03) g.fill(0, 0, w, h, (int) (Math.min(1, flash) * 150) << 24 | flashColor);
     }
 
