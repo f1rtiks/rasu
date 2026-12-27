@@ -20,7 +20,9 @@
 
 ## Збірка
 Потрібна Java 21. `./gradlew jar` (у Windows `gradlew.bat jar`), результат у `build/libs`. Автотест: `./gradlew runGameTestServer`.
-GitHub збирає мод після кожного push: вкладка Actions → останній запуск → Artifacts → `rasy`.
+GitHub збирає й перевіряє мод після кожного push. Готові версії лежать у [релізах](https://github.com/f1rtiks/rasu/releases).
+
+Нова версія: змінити `version` у `build.gradle` і додати розділ у `CHANGELOG.md`. Після злиття в `main` реліз зʼявиться сам, коли пройдуть перевірки.
 `src/iss` містить лише підставні класи Iron's Spells для компіляції й тестів, у jar вони не входять.
 
 ## Шрифти
