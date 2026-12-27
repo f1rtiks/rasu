@@ -5,7 +5,7 @@ import glob, json, os, shutil, subprocess, sys, urllib.parse, urllib.request
 NEO = "21.1.268"
 MODS = ["neo-origins", "irons-spells-n-spellbooks", "create", "create-aeronautics", "sable",
         "l_enders-cataclysm", "mowzies-mobs", "farmers-delight",
-        "hazentouvelib", "soul-fire-d", "aces-spell-utils", "tectonic", "terralith",
+        "azurelib", "hazentouvelib", "soul-fire-d", "aces-spell-utils", "tectonic", "terralith",
         # серверна оптимізація збірки (клієнтська на сервері не працює); список у HANDOFF.md
         "lithium", "ferrite-core", "modernfix", "noisiumforked", "clumps", "chunky", "spark"]
 # Twilight Forest є лише на CurseForge. Hazen 'n Stuff на Modrinth старіший (1.4.0.13) і падає без Apothic Attributes
