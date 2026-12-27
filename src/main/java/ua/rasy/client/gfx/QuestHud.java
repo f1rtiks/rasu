@@ -35,7 +35,7 @@ public final class QuestHud extends Board {
         public int left = -1;
         /** Напрям до мети: 0..7 за годинниковою стрілкою від «прямо», -1 — стрілки немає. */
         public int arrow = -1;
-        /** Відстань до мети поруч зі стрілкою. */
+        /** Відстань до мети, поки є лінія; окремо її пише лише орб, у якого підказка ховається. */
         public String far = "";
         /** Рядок про лінію до мети й чим він є: кнопка, кнопка без досвіду, куплено, просто пояснення. */
         public String offer = "";
@@ -83,9 +83,7 @@ public final class QuestHud extends Board {
         R(tone(c, .45), x + 3, y, w - 6, 1);
         text(cut(d.name, w - (d.arrow < 0 ? 25 : 37)), side(x, w, 21), y + 9, GOLD, al);
         if (d.arrow >= 0) arrow(right ? x + 5 : x + w - 12, y + 3);
-        double room = d.arrow < 0 ? 0 : width(d.far) + 3;
-        bar((int) (right ? x + 6 + room : x + 21), y + 13, (int) (w - 27 - room));
-        if (d.arrow >= 0) text(d.far, side(x, w, w - 6), y + 17, GOLD, far);
+        bar(right ? x + 6 : x + 21, y + 13, w - 27);
         for (int i = 0; i < n; i++) {
             Step s = d.steps.get(i);
             int Y = y + 20 + i * 9;
@@ -191,10 +189,7 @@ public final class QuestHud extends Board {
         for (int i = 2; i < d.part() * (p.length - 4); i++) R(tone(c, mod1(i * .05 - t * .7) > .8 ? .8 : .2), p[i][0] - 1, p[i][1], 2, 1);
         for (int i = 0; i < 2; i++) { double[] q = p[(int) ((i == 0 ? .3 : .7) * h)]; double lx = q[0] - k * 4 - 1; R(T.edge(), lx - 1, q[1] - 1, 5, 4); R(T.leaf()[i], lx, q[1], 3, 2); }
         text(d.name, x + k * 13, y + 7, GOLD, al);
-        if (d.arrow >= 0) {
-            arrow(right ? x - 13 - width(d.name) - 13 : x + 13 + width(d.name) + 6, y + 1);
-            text(d.far, right ? x - 13 - width(d.name) - 16 : x + 13 + width(d.name) + 16, y + 7, GOLD, al);
-        }
+        if (d.arrow >= 0) arrow(right ? x - 13 - width(d.name) - 13 : x + 13 + width(d.name) + 6, y + 1);
         for (int i = 0; i < n; i++) {
             Step s = d.steps.get(i);
             int v = y + 17 + i * 11, u = x + k * 11, color = s.done() ? OLD : WHITE;

@@ -117,14 +117,19 @@ public final class QuestOverlay {
         boolean right = p == Place.TR || p == Place.R || p == Place.XY && OverlayConfig.QUEST_X.get() > .5;
         for (QuestHud.Step s : d.steps) { s.shown += (s.have - s.shown) * Math.min(1, dt * 6); s.flash = Math.max(0, s.flash - dt); }
         d.arrow = d == DATA ? arrow(mc.player) : -1;
-        int up = d.arrow >= 0 ? GuideLine.climb(mc.player) : 0;
-        d.far = d.arrow < 0 ? "" : up == 0 ? far(quest.x(), quest.z(), mc.player.position()) : Rasy.t(up > 0 ? "guide.up" : "guide.down", Math.abs(up)).getString();
         if (d == DATA) offer(d, quest.offer());
+        d.far = "";
+        if (d == DATA && quest.goal() && GuideLine.shown()) {
+            int up = GuideLine.climb(mc.player);
+            d.far = up == 0 ? far(quest.x(), quest.z(), mc.player.position()) : Rasy.t(up > 0 ? "guide.up" : "guide.down", Math.abs(up)).getString();
+            // віддаль стоїть у підказці квесту, поруч із назвою купленого шляху
+            if (d.kind != QuestHud.Kind.SELL && d.kind != QuestHud.Kind.POOR) { d.offer = (d.offer.isEmpty() ? Rasy.t("guide.goal").getString() : d.offer + ",") + " " + d.far; d.kind = QuestHud.Kind.ON; }
+        }
         d.fill = d == DATA ? GuideLine.held() : 0;
         double out = Math.min(1, since / SLIDE);
         if (d.fill > 0) since = Math.max(SLIDE, Math.min(since, READ - 1));     // поки тримають клавішу, орб показує кнопку
         if (v == 3) out = menu ? 1 : Math.min(out, Math.max(0, 1 - (since - READ) / SLIDE));
-        String key = v + "|" + right + d.name + d.hint + d.steps.size() + (d.left >= 0) + (d.arrow >= 0) + d.far.length() + d.offer;
+        String key = v + "|" + right + d.name + d.hint + d.steps.size() + (d.left >= 0) + (d.arrow >= 0) + d.far.length() + d.offer.replaceAll("\\d", "0");
         boolean fresh = !key.equals(boxKey);
         if (fresh) {                    // межі міряємо з висунутою підказкою, щоб оверлей не сіпався
             boxKey = key;

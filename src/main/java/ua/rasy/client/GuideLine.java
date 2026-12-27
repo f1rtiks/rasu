@@ -9,8 +9,8 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.GameRenderer;
 import net.minecraft.core.BlockPos;
 import net.minecraft.util.Mth;
-import net.minecraft.world.level.Level;
-import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.level.*;
+import net.minecraft.world.phys.*;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -22,13 +22,13 @@ import ua.rasy.client.gfx.Races;
 
 /**
  * Лінія над землею, що веде до мети квесту. Уся робота на клієнті: сервер каже лише, де мета.
- * Кінець лінії стоїть, доки до нього більше ніж NEAR блоків, а тоді плавно тікає на FAR. Відійшов далі ніж LOST — стара тане, нова росте від гравця.
+ * Кінець лінії стоїть, доки до нього більше ніж NEAR блоків, а тоді плавно тікає на FAR. Відійшов далі ніж LOST або довго не бачить лінії — стара тане, нова росте від гравця.
  */
 @EventBusSubscriber(modid = Rasy.ID, value = Dist.CLIENT)
 public final class GuideLine {
     static final int COUNT = 3;
     static final KeyMapping KEY = new KeyMapping("key.rasy.guide", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.KEY_H, "key.categories.rasy");
-    private static final double FAR = 15, NEAR = 5, LOST = 4, LIFT = .07, FROM = 1.2, HOLD = .8, MELT = .6;
+    private static final double FAR = 15, NEAR = 5, LOST = 15, LIFT = .07, FROM = 1.2, HOLD = .8, MELT = .6;
     /** Скільки тактів між пошуками й скільки клітинок за такт. */
     private static final int REST = 10, CELLS = 500;
 
@@ -66,7 +66,14 @@ public final class GuideLine {
     private static boolean fresh;
     private static BlockPos begin;
     private static double beginX, beginZ, held, speed, time;
+    /** Скільки тактів поспіль лінії не видно і скільки з цим миримося. */
+    private static int unseen;
+    private static final int BLIND = 30;
     private static int rest, gx, gz;
+    /** Скільки шляху тримати порахованим за кінцем лінії й скільки з нього вже не чіпати. */
+    private static final double AHEAD = 36, HIDDEN = 8;
+    /** Стик, від якого рахуємо продовження. */
+    private static Integer joint;
     private static boolean aimed, sent, lost;
     private static int gy = RasyNet.Quest.FLAT;
     private static int[] demo;
@@ -78,6 +85,8 @@ public final class GuideLine {
     private static double c1(double v) { return Math.max(0, Math.min(1, v)); }
     private static double ease(double k) { k = c1(k); return k * k * (3 - 2 * k); }
 
+    /** Чи є зараз лінія. */
+    static boolean shown() { return now != null; }
     static String keyName() { return KEY.getTranslatedKeyMessage().getString(); }
     /** Скільки клавішу купівлі вже утримують, 0..1. */
     static double held() { return Math.min(1, held); }
@@ -100,13 +109,25 @@ public final class GuideLine {
         LinePath w = now.path;
         double me = Math.hypot(p.getX() - w.x(now.s), p.getZ() - w.z(now.s)), high = p.onGround() ? w.off(now.s, p.getY()) : 0;
         double shift = Math.hypot(gx - w.goalX, gz - w.goalZ), left = Math.hypot(gx - p.getX(), gz - p.getZ());
-        boolean moved = shift > Math.max(2, left * .15);
+        boolean moved = shift > Math.max(4, left * .25);
+        if (p.tickCount % 5 == 0) unseen = me < 2.5 && high < 2 || seen(p, now) ? 0 : unseen + 5;
         // біля глухого кута шукаємо знову, лише коли гравець відійшов: інакше лінія метушилася б туди-сюди
         boolean stuck = w.closed && !w.there && now.head - now.s < NEAR && Math.hypot(p.getX() - beginX, p.getZ() - beginZ) > 6;
         boolean stale = p.tickCount % 20 == 0 && w.stale(now.s, now.head + 2);
-        lost = me > LOST || high > 5 || moved || stale;
-        if (rest == 0 && (lost || stuck)) seek(p);
-        else if (rest == 0 && !w.closed && w.end() - now.head < FAR + speed) { fresh = false; search = new LinePath.Search(p.level(), w.last(), gx, gz); }
+        lost = Math.hypot(me, high) > LOST || unseen >= BLIND || moved && left < FAR * 3 || stale;
+        if (rest > 0) return;
+        if (lost || stuck) seek(p);
+        else if (moved || !w.closed && w.end() - now.head < AHEAD) more(p);
+    }
+
+    /** Перераховує хвіст шляху, якого ще не видно, щоб лінія дивилася далеко вперед. */
+    private static void more(LocalPlayer p) {
+        LinePath w = now.path;
+        joint = w.joint(now.head + HIDDEN + speed * 2);
+        if (joint == null) joint = w.tail();
+        if (joint < 0) { rest = REST; return; }
+        fresh = false;
+        search = new LinePath.Search(p.level(), w.cell(joint), w.before(joint), gx, gz);
     }
 
     /** Мета з пакета квесту або зразок, поки відкрито вкладку лінії в меню. */
@@ -123,25 +144,48 @@ public final class GuideLine {
         if (aimed && Math.hypot(gx + .5 - p.getX(), gz + .5 - p.getZ()) < 3) aimed = false;
     }
 
+    /** Чи є між очима гравця й хоч якимось шматком лінії чиста дорога; куди він дивиться, байдуже. */
+    private static boolean seen(LocalPlayer p, Line l) {
+        Vec3 eye = p.getEyePosition();
+        double to = Math.min(l.head, l.path.end());
+        for (double u = Math.min(to, l.s + FROM); u <= to; u += 1.5) {
+            Vec3 at = new Vec3(l.path.x(u), l.path.y(u) + .3, l.path.z(u));
+            if (p.level().clip(new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS) return true;
+        }
+        return false;
+    }
+
     private static void seek(LocalPlayer p) {
         rest = REST;
+        unseen = 0;
         begin = LinePath.start(p.level(), p.blockPosition());
         if (begin == null) return;
         beginX = p.getX(); beginZ = p.getZ();
         fresh = true;
-        search = new LinePath.Search(p.level(), begin, gx, gz);
+        search = new LinePath.Search(p.level(), begin, null, gx, gz);
     }
 
     private static void found() {
         LinePath.Search f = search;
         search = null;
         rest = REST;
-        List<BlockPos> cells = f.cells();
+        List<LinePath.Point> cells = f.road();
         boolean end = f.there || !f.far;                          // не дійшли ні до мети, ні до межі пошуку: далі не пройти
-        if (!fresh) { if (now != null) { now.path.add(cells, end, f.there); if (end && !f.there) rest = 60; } return; }
+        if (!fresh) {
+            if (now == null) return;
+            LinePath w = now.path;
+            // лінія за час пошуку вже дійшла до стику: спробуємо далі
+            if (joint != w.tail() && w.safe(joint) <= now.head + .5) return;
+            // далі не пройти: лишаємо старий хвіст, якщо новий не ближчий до мети
+            if (end && !f.there) { rest = 60; if (cells.isEmpty() || left(cells.getLast().cell()) > left(w.last()) - 2) return; }
+            w.cut(joint);
+            w.goalX = gx; w.goalZ = gz;
+            w.add(cells, end, f.there);
+            return;
+        }
         if (cells.size() < 2) { rest = 60; return; }
         // новий глухий кут не ближчий за старий: лишаємо стару лінію
-        if (end && !f.there && !lost && now != null && now.path.closed && left(cells.getLast()) > left(now.path.last()) - 2) { rest = 60; return; }
+        if (end && !f.there && !lost && now != null && now.path.closed && left(cells.getLast().cell()) > left(now.path.last()) - 2) { rest = 60; return; }
         LinePath w = new LinePath(world, begin, beginX, beginZ, gx, gz);
         w.add(cells, end, f.there);
         // мета лише посунулась: нова лінія одразу тієї ж довжини
@@ -185,8 +229,9 @@ public final class GuideLine {
         Line n = now;
         if (n == null) return;
         double best = 1e9, s = n.s;
-        for (double u = Math.max(0, n.s - 2); u <= Math.min(n.path.end(), n.s + 3); u += .1) {
-            double d = Math.hypot(n.path.x(u) - at.x, n.path.z(u) - at.z);
+        // гравець може йти осторонь і зрізати кут, тож дивимось далеко вперед, але дальше місце має бути помітно ближчим
+        for (double u = Math.max(0, n.s - 3); u <= Math.min(n.path.end(), n.s + FAR + NEAR); u += .1) {
+            double d = Math.hypot(n.path.x(u) - at.x, n.path.z(u) - at.z) + .3 * Math.max(0, Math.abs(u - n.s) - 1);
             if (d < best) { best = d; s = u; }
         }
         n.s += (s - n.s) * Math.min(1, dt * 15);
@@ -225,10 +270,6 @@ public final class GuideLine {
         RenderSystem.disableCull();
         BufferUploader.drawWithShader(m);
         RenderSystem.enableCull();
-        if (now != null) {
-            double u = Math.min(now.head, now.path.end());
-            label(mc, e.getCamera(), now.path.x(u), now.path.y(u) + 1.15, now.path.z(u), QuestOverlay.far(gx, gz, mc.player.position()), climb(mc.player) != 0 ? 0 : ease((now.head - now.s - 2) / 2));
-        }
         for (Sign s : signs) label(mc, e.getCamera(), s.x, s.y - .55, s.z, Rasy.t(s.up > 0 ? "guide.up" : "guide.down", Math.abs(s.up)).getString(), s.k);
     }
 

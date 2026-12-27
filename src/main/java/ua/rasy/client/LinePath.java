@@ -13,7 +13,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 /**
  * Шлях лінії в завантаженій частині світу. Пошук кроками обходить стіни й провалля, а знайдене стає плавною кривою:
  * відліки за STEP блока, місце двічі згладжене, висота — найвищий блок поруч, теж двічі згладжений, тож лінія не ріже землю.
- * Готові відліки більше не міняються: продовження лише дописує нові, і лінія не сіпається.
+ * Показані відліки більше не міняються, а ще не показаний хвіст перераховується наново, коли видно далі: так обхід починається завчасу, без зламів.
  */
 final class LinePath {
     static final double STEP = .2;
@@ -22,7 +22,7 @@ final class LinePath {
     private static final int R = 6, TAIL = R * 2, LAST = TAIL + R * 2;
 
     private final Level level;
-    final int goalX, goalZ;
+    int goalX, goalZ;
     /** Ламана за клітинками, зглажене місце, висота землі під ним і висота лінії. */
     private final DoubleArrayList rx = new DoubleArrayList(), ry = new DoubleArrayList(), rz = new DoubleArrayList(),
             x = new DoubleArrayList(), z = new DoubleArrayList(), h = new DoubleArrayList(), y = new DoubleArrayList();
@@ -45,15 +45,49 @@ final class LinePath {
 
     // ── крива ──────────────────────────────────────────────────────────────
 
-    /** Дописує знайдені клітинки; done — далі дороги немає. */
-    void add(List<BlockPos> cells, boolean done, boolean there) {
-        for (BlockPos c : cells) {
+    /** Точка дороги: клітинка й місце в ній, бо пряма йде не лише через середини. */
+    record Point(BlockPos cell, double x, double z) {}
+    /** Де в ламаній стоїть кожна клітинка: звідси шлях можна продовжити заново. */
+    private record Mark(int i, BlockPos cell) {}
+    private final List<Mark> marks = new ArrayList<>();
+
+    /** Перше місце не ближче ніж u, звідки можна перерахувати шлях далі; null — такого немає. */
+    Integer joint(double u) {
+        for (int k = 0; k < marks.size() - 1; k++) if (marks.get(k).i * STEP >= u) return k;
+        return null;
+    }
+
+    /** Найдальший стик: від нього нічого не відкидаємо. */
+    int tail() { return marks.size() - 1; }
+    BlockPos cell(int joint) { return marks.get(joint).cell; }
+    /** Клітинка трохи перед стиком: щоб продовження не зламалося в інший бік. */
+    BlockPos before(int joint) { return marks.get(Math.max(0, joint - 4)).cell; }
+    double place(int joint) { return marks.get(joint).i * STEP; }
+
+    /** Доки лінію вже не змінить обрізання на цьому стику. */
+    double safe(int joint) { return (marks.get(joint).i + 1 - LAST) * STEP; }
+
+    /** Відкидає ще не показаний хвіст шляху після стику. */
+    void cut(int joint) {
+        int n = marks.get(joint).i + 1;
+        last = marks.get(joint).cell;
+        marks.subList(joint + 1, marks.size()).clear();
+        for (DoubleArrayList v : List.of(rx, ry, rz)) v.size(n);
+        for (DoubleArrayList v : List.of(x, z, h)) v.size(Math.max(0, Math.min(v.size(), n - TAIL)));
+        y.size(Math.max(0, Math.min(y.size(), n - LAST)));
+        cliffs.removeIf(c -> c.u > (n - 1) * STEP - 1e-6);
+    }
+
+    /** Дописує знайдену дорогу; done — далі дороги немає. */
+    void add(List<Point> road, boolean done, boolean there) {
+        for (Point c : road) {
             double ax = rx.getDouble(rx.size() - 1), ay = ry.getDouble(ry.size() - 1), az = rz.getDouble(rz.size() - 1);
-            double bx = c.getX() + .5, by = ground(level, c), bz = c.getZ() + .5;
+            double bx = c.x, by = ground(level, c.cell), bz = c.z;
             if (Math.abs(by - ay) > STEEP) cliffs.add(new Cliff((rx.size() - 1) * STEP, (int) Math.round(by - ay), ay));
             int n = Math.max(1, (int) Math.round(Math.hypot(bx - ax, bz - az) / STEP));
             for (int i = 1; i <= n; i++) { double k = i / (double) n; rx.add(ax + (bx - ax) * k); ry.add(ay + (by - ay) * k); rz.add(az + (bz - az) * k); }
-            last = c;
+            last = c.cell;
+            marks.add(new Mark(rx.size() - 1, c.cell));
         }
         closed = done;
         this.there = there;
@@ -110,7 +144,7 @@ final class LinePath {
     boolean stale(double from, double to) {
         for (int i = Math.max(0, (int) (from / STEP)); i < Math.min(h.size(), to / STEP); i += 2) {
             if (!level.isLoaded(BlockPos.containing(x.getDouble(i), ry.getDouble(i), z.getDouble(i)))) continue;
-            if (Math.abs(probe(i) - h.getDouble(i)) > .05) return true;
+            if (Math.abs(probe(i) - h.getDouble(i)) > .3) return true;
         }
         return false;
     }
@@ -185,7 +219,7 @@ final class LinePath {
 
     /** Пошук дороги від клітинки в бік мети; рахує потроху, щоб гра не смикалась. */
     static final class Search {
-        private static final int REACH = 40, BUDGET = 10000, FALL = 64, CLIMB = 24;
+        private static final int REACH = 72, BUDGET = 24000, FALL = 64, CLIMB = 24;
         private record Node(BlockPos at, Node from, double cost, double rank) {}
 
         private final Level l;
@@ -200,7 +234,11 @@ final class LinePath {
         /** Дійшли до мети; дійшли до межі пошуку, а далі шукатиме продовження. */
         boolean there, far;
 
-        Search(Level l, BlockPos from, int gx, int gz) {
+        /** Звідки прийшли до початку; null — напрям будь-який. */
+        private final BlockPos back;
+
+        Search(Level l, BlockPos from, BlockPos back, int gx, int gz) {
+            this.back = back;
             this.l = l; this.from = from; this.gx = gx; this.gz = gz;
             double d = Math.max(1, left(from));
             dx = (gx - from.getX()) / d; dz = (gz - from.getZ()) / d;
@@ -216,15 +254,18 @@ final class LinePath {
         boolean run(int n) {
             while (!done && n-- > 0) {
                 Node a = open.poll();
-                if (a == null || ++spent > BUDGET) { done = true; break; }
+                // усе навколо обійдено; якщо ж лише забракло часу, а просунулися добре, решту дорахує продовження
+                if (a == null || ++spent > BUDGET) { far = a != null && left(from) - left(top.at) > REACH / 3.0; done = true; break; }
                 if (a.cost > best.get(a.at.asLong())) continue;
                 if (left(a.at) + a.cost * .02 < left(top.at) + top.cost * .02) top = a;
                 if (left(a.at) <= 1.5) { top = a; there = done = true; break; }
                 if (Math.hypot(a.at.getX() - from.getX(), a.at.getZ() - from.getZ()) >= REACH) {
                     // край пошуку збоку від мети ще не дорога: інакше перед урвищем лінія тікала б уздовж нього й верталась
-                    if (left(from) - left(a.at) < REACH * .8) continue;
+                    if (left(from) - left(a.at) < REACH * .6) continue;
                     top = a; far = done = true; break;
                 }
+                // край завантаженого світу: далі дорогу порахуємо, коли підійдемо
+                if (left(from) - left(a.at) > REACH / 4.0 && !l.isLoaded(a.at.offset((int) Math.round(dx * 2), 0, (int) Math.round(dz * 2)))) { top = a; far = done = true; break; }
                 for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (i != 0 || j != 0) step(a, i, j);
             }
             return done;
@@ -249,6 +290,7 @@ final class LinePath {
             if (wet(l, at)) cost += 2;
             if (l.getBlockState(at.below()).is(BlockTags.LEAVES)) cost += 3;
             for (Direction s : Direction.Plane.HORIZONTAL) if (!free(l, at.relative(s).above())) { cost += .4; break; }
+            cost += turn(a, i, j);
             if (cost >= best.get(at.asLong())) return;
             best.put(at.asLong(), cost);
             // трохи тягне до прямої, щоб дорога рівниною не була зубчастою
@@ -275,11 +317,73 @@ final class LinePath {
 
         private boolean open(BlockPos at) { return free(l, at) && free(l, at.above()); }
 
-        /** Знайдені клітинки без першої. */
-        List<BlockPos> cells() {
-            LinkedList<BlockPos> o = new LinkedList<>();
-            for (Node a = top; a.from != null; a = a.from) o.addFirst(a.at);
+        /** Ціна повороту: легкий майже даром, а назад лише тоді, коли іншої дороги немає. */
+        private double turn(Node a, int i, int j) {
+            BlockPos was = a.from != null ? a.from.at : back;
+            if (was == null) return 0;
+            double px = a.at.getX() - was.getX(), pz = a.at.getZ() - was.getZ(), d = Math.hypot(px, pz);
+            if (d < .5) return 0;
+            double cos = (px * i + pz * j) / d / Math.hypot(i, j);
+            return cos > .9 ? 0 : cos > .5 ? .1 : cos > -.1 ? 1 : 4;
+        }
+
+        /** Скільки клітинок обійшов пошук. */
+        int spent() { return spent; }
+
+        /** Знайдена дорога без початку: де можна, навпростець, а не зубцями по клітинках. */
+        List<Point> road() {
+            List<BlockPos> way = new ArrayList<>();
+            for (Node a = top; a != null; a = a.from) way.add(a.at);
+            Collections.reverse(way);
+            List<Point> o = new ArrayList<>();
+            for (int i = 0; i < way.size() - 1; ) {
+                List<Point> good = null;
+                int next = i + 1;
+                for (int j = i + 2, miss = 0; j < Math.min(way.size(), i + 32) && miss < 3; j++) {
+                    List<Point> line = straight(way, i, j);
+                    if (line == null) miss++; else { good = line; next = j; miss = 0; }
+                }
+                BlockPos c = way.get(next);
+                if (good == null) o.add(new Point(c, c.getX() + .5, c.getZ() + .5)); else o.addAll(good);
+                i = next;
+            }
             return o;
         }
+
+        /** Прямий відтинок між двома клітинками дороги; null — навпростець не пройти або там більше підйомів, води чи листя. */
+        private List<Point> straight(List<BlockPos> way, int i, int j) {
+            int climb = 1;
+            boolean swim = false, tree = false;
+            for (int k = i; k <= j; k++) {
+                BlockPos c = way.get(k);
+                if (k > i) { int up = Math.abs(c.getY() - way.get(k - 1).getY()); if (up > 3) return null; climb += up; }
+                swim |= wet(l, c);
+                tree |= leaves(c);
+            }
+            BlockPos a = way.get(i), b = way.get(j), at = a;
+            double len = Math.hypot(b.getX() - a.getX(), b.getZ() - a.getZ());
+            int n = (int) Math.ceil(len * 2);
+            List<Point> o = new ArrayList<>();
+            for (int k = 1; k <= n; k++) {
+                double x = a.getX() + .5 + (b.getX() - a.getX()) * k / (double) n, z = a.getZ() + .5 + (b.getZ() - a.getZ()) * k / (double) n;
+                int i1 = (int) Math.floor(x) - at.getX(), j1 = (int) Math.floor(z) - at.getZ();
+                if (i1 == 0 && j1 == 0) { if (k == n) o.add(new Point(at, x, z)); continue; }
+                if (i1 != 0 && j1 != 0 && !(open(at.offset(i1, 0, 0)) && open(at.offset(0, 0, j1)))) return null;
+                BlockPos q = null;
+                for (int d = 1; d >= -2 && q == null; d--) {
+                    BlockPos t = at.offset(i1, d, j1);
+                    if (d == 1 && (!free(l, at.above(2)) || i1 != 0 && j1 != 0)) continue;
+                    if (stand(l, t)) q = t; else if (d <= 0 && !free(l, t)) break;
+                }
+                if (q == null || q.getY() < at.getY() && !free(l, q.atY(at.getY() + 1))) return null;
+                climb -= Math.abs(q.getY() - at.getY());
+                if (climb < 0 || !swim && wet(l, q) || !tree && leaves(q)) return null;
+                at = q;
+                o.add(new Point(q, x, z));
+            }
+            return at.equals(b) ? o : null;
+        }
+
+        private boolean leaves(BlockPos at) { return l.getBlockState(at.below()).is(BlockTags.LEAVES); }
     }
 }
