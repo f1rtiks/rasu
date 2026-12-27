@@ -227,7 +227,7 @@ public final class GuideLine {
         RenderSystem.enableCull();
         if (now != null) {
             double u = Math.min(now.head, now.path.end());
-            label(mc, e.getCamera(), now.path.x(u), now.path.y(u) + .75, now.path.z(u), QuestOverlay.far(gx, gz, mc.player.position()), climb(mc.player) != 0 ? 0 : ease((now.head - now.s - 2) / 2));
+            label(mc, e.getCamera(), now.path.x(u), now.path.y(u) + 1.15, now.path.z(u), QuestOverlay.far(gx, gz, mc.player.position()), climb(mc.player) != 0 ? 0 : ease((now.head - now.s - 2) / 2));
         }
         for (Sign s : signs) label(mc, e.getCamera(), s.x, s.y - .55, s.z, Rasy.t(s.up > 0 ? "guide.up" : "guide.down", Math.abs(s.up)).getString(), s.k);
     }
