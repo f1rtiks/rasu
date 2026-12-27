@@ -3,8 +3,10 @@ import json, math, os
 from PIL import Image
 R = 'src/main/resources/assets/rasy/'
 KNACKS = {'upyr': {'bat': 'bat_form'}, 'molfar': {'weather': 'weather'}, 'vovkulaka': {'form': 'form', 'howl': 'howl'},
-          'chuhaister': {'thump': 'thump'}, 'moroznyk': {'blizzard': 'blizzard'}, 'chort': {'deal': 'deal', 'gate': 'gate'}}
+          'chuhaister': {'thump': 'thump'}, 'moroznyk': {'blizzard': 'blizzard'}, 'chort': {'deal': 'deal', 'gate': 'gate'}, 'avtomat': {'slot': 'slot', 'slot2': 'slot2', 'overload': 'overload'}, 'hremlin': {'bomb': 'bomb', 'mine': 'mine', 'jam': 'jam'},
+          'domovyk': {'path': 'path', 'pantry': 'pantry'}, 'parovyk': {'steam': 'steam', 'jet': 'jet', 'boiler': 'boiler', 'blast': 'blast'}}
 INDEX = {'upyr': 0, 'molfar': 2, 'vovkulaka': 3}
+ORDER = {'chuhaister': 4, 'moroznyk': 5, 'chort': 6, 'avtomat': 7, 'hremlin': 8, 'domovyk': 9, 'koval': 10, 'parovyk': 11}
 races = json.load(open(R + 'ui/races.json', encoding='utf-8'))['races']
 langs = {l: json.load(open(R + f'lang/{l}.json', encoding='utf-8')) for l in ('uk_ua', 'en_us')}
 mix = lambda a, b, k: tuple(round(x + (y - x) * k) for x, y in zip(a, b))
@@ -12,7 +14,7 @@ DARK, WHITE = (9, 9, 15), (255, 255, 255)
 os.makedirs(R + 'textures/gui/spell_icons', exist_ok=True)
 for kin, skills in KNACKS.items():
     for skill, power in skills.items():
-        race = next(r for r in races if any(n['id'] == skill for n in r['nodes']))
+        race = next(r for r in races if any(n["id"] == skill for n in r["nodes"]) and (kin in INDEX or races.index(r) == ORDER.get(kin, races.index(r))))
         assert kin not in INDEX or race is races[INDEX[kin]], (kin, skill)
         h = race['c'].lstrip('#'); h = ''.join(q * 2 for q in h) if len(h) == 3 else h
         c = tuple(int(h[i:i + 2], 16) for i in (0, 2, 4))

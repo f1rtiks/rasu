@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:iron_pickaxe",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:spectral_hammer"
+  },
+  "name": "power.rasy.koval.sledge.name",
+  "description": "power.rasy.koval.sledge.description"
+}

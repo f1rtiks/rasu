@@ -20,6 +20,7 @@ final class Extra {
   /** Плита на висоті 150 замість справжнього хребта. */
   static void plate(ServerPlayer p,Block b){ for(var at:BlockPos.betweenClosed(FolkTest.X-30,150,FolkTest.Z-30,FolkTest.X+30,150,FolkTest.Z+30)) p.server.overworld().setBlock(at,b.defaultBlockState(),2); }
   static void before(ServerPlayer p,Folk k,int q){
+    p.setRespawnPosition(p.server.overworld().dimension(),p.server.overworld().getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,new BlockPos(FolkTest.X,0,FolkTest.Z)),0,true,false);
     if(k==Molfar.KIN&&q==3){ plate(p,Blocks.AIR); FolkTest.home(p,p.server.overworld()); }
     if(k==Chort.KIN&&q==3){ var s=new ItemStack(Items.NETHERITE_SWORD); var e=p.registryAccess().registryOrThrow(Registries.ENCHANTMENT); s.enchant(e.getHolderOrThrow(Enchantments.SHARPNESS),5); s.enchant(e.getHolderOrThrow(Enchantments.LOOTING),3); s.enchant(e.getHolderOrThrow(Enchantments.FIRE_ASPECT),2); p.setItemInHand(InteractionHand.MAIN_HAND,s); }
   }
@@ -36,11 +37,13 @@ final class Extra {
   static void skill(ServerPlayer p,Folk k,Skill s){
     var l=p.serverLevel(); double hp=p.getMaxHealth();
     if(k==Chort.KIN&&s==Chort.KIN.GATE){ var at=p.blockPosition(); l.setBlockAndUpdate(at.east(),Blocks.CAMPFIRE.defaultBlockState()); l.setBlockAndUpdate(at.south(20),Blocks.CAMPFIRE.defaultBlockState()); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,at.south(20).getCenter()); k.use(p,s.name); ok(p.distanceToSqr(at.south(20).getCenter())<16,"крізь вогонь: "+p.position()); l.setBlockAndUpdate(at.east(),Blocks.AIR.defaultBlockState()); l.setBlockAndUpdate(at.south(20),Blocks.AIR.defaultBlockState()); FolkTest.home(p,l); return; }
+    if(s.name.equals("MINE")&&k.id.equals("hremlin")) p.setXRot(90);
     k.use(p,s.name); ok(Folk.cooling(p,s)>0,k.id+": навичка "+s.name+" спрацювала");
     if(s==Chort.KIN.DEAL&&k==Chort.KIN){ ok(p.getMaxHealth()==hp-10,"угода забрала 5 сердець"); Quests.data(p).remove("on"); }
     if(s==Vovkulaka.KIN.HOWL&&k==Vovkulaka.KIN) ok(l.getEntitiesOfClass(net.minecraft.world.entity.animal.Wolf.class,p.getBoundingBox().inflate(10)).size()>=3,"вовки прийшли");
   }
   static void after(ServerPlayer p,Folk k){
+    Craft.after(p,k);
     var l=p.serverLevel(); double hp=p.getMaxHealth();
     if(k==Molfar.KIN){ ok(hp==12,"на 4 серця менше: "+hp); p.setHealth(5); p.invulnerableTime=0; p.hurt(p.damageSources().lightningBolt(),5); ok(p.getHealth()==5,"блискавка не шкодить"); }
     if(k==Vovkulaka.KIN){ ok(hp==28,"шкура +4 серця: "+hp); }

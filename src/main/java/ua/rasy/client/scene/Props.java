@@ -35,6 +35,8 @@ public final class Props {
         Vec3 last;
         /** Те, що річ запам'ятала для руху: куди дивиться паросток. */
         double look, plook;
+        /** Ще одне таке число: нахил потяга. */
+        double turn, pturn;
 
         Prop(Look l) { now = l; a = pa = l.a(); b = pb = l.b(); yaw = pyaw = l.yaw(); age = l.age(); fresh = l.age() < 40; }
 
@@ -65,7 +67,7 @@ public final class Props {
             if (l.cue()) { Prop p = new Prop(l); CUES.add(p); Upyr.cue(p); Mavka.cue(p); Molfar.cue(p); for (Act a : Act.ALL) a.cue(p); if (l.kind() == SHAKE) Edge.shake(l.a()); continue; }
             Prop p = ALL.get(l.key());
             if (p == null) ALL.put(l.key(), p = new Prop(l));
-            if (l.kind() == DANCE && Math.abs(p.age - l.age()) > 2) p.age = l.age();      // такт рахує сервер
+            if ((l.kind() == DANCE || l.kind() == PRESS || l.kind() == HEARTH || l.kind() == ANVIL) && Math.abs(p.age - l.age()) > 2) p.age = l.age();      // такт рахує сервер
             p.now = l;
             p.heard = clock;
             p.gone = -1;
@@ -98,7 +100,7 @@ public final class Props {
         clock++;
         for (Iterator<Prop> i = ALL.values().iterator(); i.hasNext(); ) {
             Prop p = i.next();
-            p.pa = p.a; p.pb = p.b; p.pyaw = p.yaw; p.plook = p.look;
+            p.pa = p.a; p.pb = p.b; p.pyaw = p.yaw; p.plook = p.look; p.pturn = p.turn;
             p.a += Mth.clamp((p.now.a() - p.a) * .2f, -.08f, .08f);
             p.b += Mth.clamp((p.now.b() - p.b) * .2f, -.08f, .08f);
             p.yaw = Mth.rotLerp(.15f, p.yaw, p.now.yaw());

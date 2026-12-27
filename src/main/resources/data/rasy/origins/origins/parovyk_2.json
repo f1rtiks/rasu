@@ -1,0 +1,14 @@
+{
+  "name": "origin.rasy.parovyk_2.name",
+  "description": "origin.rasy.parovyk_2.description",
+  "icon": "rasy:chronicle_parovyk",
+  "impact": "low",
+  "order": 1,
+  "powers": [
+    "rasy:parovyk/furnace",
+    "rasy:parovyk/steam",
+    "rasy:parovyk/proof",
+    "rasy:parovyk/cold"
+  ],
+  "unchoosable": true
+}

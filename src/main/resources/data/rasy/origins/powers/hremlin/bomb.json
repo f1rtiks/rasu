@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:fire_charge",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "bomb"
+  },
+  "name": "power.rasy.hremlin.bomb.name",
+  "description": "power.rasy.hremlin.bomb.description"
+}

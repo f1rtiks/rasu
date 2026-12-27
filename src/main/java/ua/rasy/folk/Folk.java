@@ -103,6 +103,12 @@ public abstract class Folk extends Kin {
     public void fell(ServerPlayer p, int tier, LivingFallEvent e) {}
     public void drops(ServerPlayer p, int tier, LivingDropsEvent e) {}
     public void broke(ServerPlayer p, int tier, net.minecraft.core.BlockPos at, BlockState s) {}
+    /** Снаряд гравця у щось влучив. */
+    public void landed(ServerPlayer p, int tier, net.minecraft.world.entity.projectile.Projectile by, net.minecraft.world.phys.Vec3 at) {}
+    /** Гравець щось скрафтив. */
+    public void made(ServerPlayer p, int tier, net.minecraft.world.item.ItemStack s) {}
+    /** Чи може тут сам з'явитися ворожий моб. */
+    public boolean spawns(ServerPlayer p, int tier, net.minecraft.world.phys.Vec3 at) { return true; }
     /** Чи може гравець користуватися цим предметом: лук, щит, їжа. */
     public boolean uses(ServerPlayer p, int tier, net.minecraft.world.item.ItemStack s) { return true; }
     /** Чи діє навичка просто зараз; якщо ні, раса сама каже чому. */

@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:barrel",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "pantry"
+  },
+  "name": "power.rasy.domovyk.pantry.name",
+  "description": "power.rasy.domovyk.pantry.description"
+}

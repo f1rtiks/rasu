@@ -1,0 +1,17 @@
+{
+  "name": "origin.rasy.parovyk_4.name",
+  "description": "origin.rasy.parovyk_4.description",
+  "icon": "rasy:chronicle_parovyk",
+  "impact": "high",
+  "order": 1,
+  "powers": [
+    "rasy:parovyk/furnace",
+    "rasy:parovyk/steam",
+    "rasy:parovyk/proof",
+    "rasy:parovyk/jet",
+    "rasy:parovyk/long",
+    "rasy:parovyk/driver",
+    "rasy:parovyk/cold"
+  ],
+  "unchoosable": true
+}

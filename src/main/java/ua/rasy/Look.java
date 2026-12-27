@@ -33,6 +33,20 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public static final int FROST = 120, HEART = 121, SNOW = 122, GLARE = 123, GEYSER = 124;
     /** Чорт. CLOUD n предмет, a 1 хитрун. SAY n слова й кого стосуються, a чи нахилилась свічка. POTS yaw бік, n де вогник від одиниці. CROWN на п'єдесталі. CROWNED на голові, a близькість погоні. GAZER n 0 спить, 1 шукає, 2 бачить. SLAB n обрані прокляття. BRANDS те саме на тілі. */
     public static final int CLOUD = 130, SAY = 131, POTS = 132, CROWN = 133, CROWNED = 134, GAZER = 135, SLAB = 136, BRANDS = 137;
+    /** Спільне для рас механізмів: CONE — погляд вартового, a чи бачить, b тривога. RAIL yaw напрям, a перепад, b довжина. BARREL n бік. TRAIN a швидкість, b нахил, n вагони й жар від шістнадцяти. BANDITS a швидкість. */
+    public static final int CONE = 140, RAIL = 141, BARREL = 142, TRAIN = 143, BANDITS = 144;
+    /** Мідний автомат. WOUND a завод, b чи крутять. CRATE n номер. MILL a поступ. PART n деталь. PRINT n знайдені. PRESS — {@link ua.rasy.folk.Dial}. GEAR n передача, a чи гаразд. SHAFT n швидкість, a чи гаразд. BOILER a жар, b міцність. */
+    public static final int WOUND = 150, CRATE = 151, MILL = 152, PART = 153, PRINT = 154, PRESS = 155, GEAR = 156, SHAFT = 157, BOILER = 158;
+    /** Гремлін. COG n 1 зайва, a швидкість. ENGINE n черговість, a зламано, b і yaw — де наступна. DOMINO yaw куди, n вид, a спрацював. BUTTON. KEG. LOOT n річ. BUNDLE a шум. SCALES a скільки лусок. */
+    public static final int COG = 160, ENGINE = 161, DOMINO = 162, BUTTON = 163, KEG = 164, LOOT = 165, BUNDLE = 166, SCALES = 167;
+    /** Домовик. DOOR n 0 тихо, 1 друг, 2 чужий, a чи відчинено. THING n річ. PLACE n річ, a чи на місці. GUEST n натяк, a настрій. STOVE a жар, b міцність. HUT a цілі стіни. */
+    public static final int DOOR = 170, THING = 171, PLACE = 172, GUEST = 173, STOVE = 174, HUT = 175;
+    /** Коваль. BUG a скільки зірок збито. HEARTH a жар. ANVIL a жар, b удари. TROUGH. RUBBLE a скільки лишилося. SCRAP n клапоть. FORGE a жар, b міцність. TEMPER n загартовані частини. */
+    public static final int BUG = 180, HEARTH = 181, ANVIL = 182, TROUGH = 183, RUBBLE = 184, SCRAP = 185, FORGE = 186, TEMPER = 187;
+    /** Паровик. STATION a скільки до розкладу, b де ми, n чи прибули. STRETCHER a спокій. STOP n хто чекає. BREAK — розбита колія. */
+    public static final int STATION = 190, STRETCHER = 191, STOP = 192, BREAK = 193;
+    /** Разові рас механізмів. */
+    public static final int STOKE = 1040, CRASH = 1041, CLICK = 1042, WIND = 1043, SPARK = 1044, BOOM = 1045, STEAL = 1046, TAP = 1047, FEED = 1048, FORGED = 1049, QUENCH = 1050, REPAIR = 1051, REBUILT = 1052;
     /** Разові цих чотирьох рас. */
     public static final int CLANG = 1000, PULL = 1001, SMOKE = 1002, CAW = 1003, MERCY = 1004, ASH = 1005, SNAP = 1006, MORPH = 1007, STOMPED = 1010, DONG = 1011, BEAT = 1012, ROCK = 1013,
             FREEZE = 1020, SHATTER = 1021, TRADE = 1030, HORNS = 1031, SWAP = 1032, OPEN = 1033, ALARM = 1034, BRAND = 1035, SIGN = 1036;
@@ -50,7 +64,7 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public Look age(int t) { return new Look(kind, entity, at, yaw, a, b, n, t); }
 
     /** Та сама річ щосекунди має той самий ключ. */
-    public long key() { return kind * 1_000_003L ^ (entity >= 0 ? entity * 31L + 7 : BlockPos.containing(at).asLong()); }
+    public long key() { return kind * 1_000_003L ^ (kind == BANDITS ? 3 : entity >= 0 ? entity * 31L + 7 : BlockPos.containing(at).asLong()); }
     public boolean cue() { return kind >= 1000 || kind >= SEAL && kind < 100; }
 
     /** Показує всім поруч; сам гравець бачить завжди. */

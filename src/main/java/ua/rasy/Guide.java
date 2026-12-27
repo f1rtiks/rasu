@@ -46,6 +46,9 @@ public final class Guide {
         home("twilightforest:naga", TWILIGHT, "twilightforest:naga_courtyard");
         home("twilightforest:lich", TWILIGHT, "twilightforest:lich_tower");
         home("twilightforest:alpha_yeti", TWILIGHT, "twilightforest:yeti_cave");
+        home("cataclysm:the_prowler", Level.OVERWORLD, "cataclysm:ancient_factory");
+        home("cataclysm:the_harbinger", Level.OVERWORLD, "cataclysm:ancient_factory");
+        home("cataclysm:netherite_monstrosity", Level.NETHER, "cataclysm:soul_black_smith");
         home("minecraft:warden", Level.OVERWORLD, "minecraft:ancient_city");
         home("minecraft:elder_guardian", Level.OVERWORLD, "minecraft:monument");
         home("minecraft:evoker", Level.OVERWORLD, "minecraft:mansion");

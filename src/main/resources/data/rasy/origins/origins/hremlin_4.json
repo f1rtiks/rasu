@@ -1,0 +1,19 @@
+{
+  "name": "origin.rasy.hremlin_4.name",
+  "description": "origin.rasy.hremlin_4.description",
+  "icon": "rasy:chronicle_hremlin",
+  "impact": "high",
+  "order": -2,
+  "powers": [
+    "rasy:hremlin/tiny",
+    "rasy:hremlin/breaker",
+    "rasy:hremlin/paws",
+    "rasy:hremlin/bomb",
+    "rasy:hremlin/used",
+    "rasy:hremlin/shade",
+    "rasy:hremlin/pick",
+    "rasy:hremlin/frail",
+    "rasy:hremlin/weak"
+  ],
+  "unchoosable": true
+}

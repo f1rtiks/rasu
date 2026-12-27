@@ -21,6 +21,14 @@ TEXT = {
     'redo.ruined': 'Не вберегли, ще раз', 'redo.melted': 'Розтануло, ще раз', 'redo.killed': 'Без убивств, ще раз', 'redo.outrun': 'Суперник швидший, ще раз', 'redo.relic_lost': 'Річ загублено, ще раз',
     'redo.rule.burning': 'Тебе охопив вогонь, спочатку', 'redo.rule.on_foot': 'Лише пішки, спочатку', 'redo.warmed': 'Заблизько до вогню, спочатку', 'redo.alarm': 'Тривога! Корону повернули на місце', 'redo.slipped': 'Падіння! Назад на стоянку',
 }
+TEXT.update({
+    'fading': 'Згасає, підкинь палива!', 'too_hot': 'Поки що досить', 'winding_down': 'Завод скінчується: присядь біля стіни', 'bump': 'Діжка! Хилися в інший бік',
+    'rule.wound': 'Завод скінчився: присядь біля стіни', 'rule.blast': 'Шкодять лише вибухи', 'rule.iron_pick': 'Шкодить лише кирка', 'rule.own_work': 'Шкодить лише зброя, яку ти скрафтив',
+    'fail.k.wound_down': 'Завод скінчився', 'fail.k.woken': 'Варден прокинувся', 'fail.k.offended': 'Гість образився й пішов', 'fail.k.walls': 'Від хати лишилася чверть', 'fail.k.stopped': 'Потяг став між станціями', 'fail.k.load': 'Вантаж розбито',
+    'redo.cold': 'Згасло, розпалюємо знову', 'redo.spotted': 'Тривога! Фабрика прокинулася, спочатку', 'redo.late': 'Запізнився, повертаємо на початок', 'redo.too_early': 'Зарано, повертаємо на початок', 'redo.wounded': 'Пораненим зле, їдемо знову',
+    'place.ancient_factory': 'давня фабрика', 'place.soul_black_smith': 'кузня душ', 'home.the_prowler': 'давня фабрика під землею', 'home.the_harbinger': 'давня фабрика під землею', 'home.netherite_monstrosity': 'кузня душ у Незері',
+})
 RELICS = {  # назва, модель, предмет
     'bell': ('Викрадений дзвін', 'minecraft:item/bell'), 'ice': ('Замерзле серце', 'minecraft:block/blue_ice'), 'crown': ('Корона бастіону', 'minecraft:item/golden_helmet'), 'stone': ('Камінь сестри', 'minecraft:block/mossy_cobblestone'),
+    'loot': ('Згорток із давнього міста', 'minecraft:item/bundle'),
 }

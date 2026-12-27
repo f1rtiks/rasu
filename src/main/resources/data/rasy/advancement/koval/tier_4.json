@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_koval"
+    },
+    "title": {
+      "translate": "advancement.rasy.koval_4.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.koval_4.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:koval/tier_3"
+}

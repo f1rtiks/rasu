@@ -1,0 +1,14 @@
+{
+  "name": "origin.rasy.domovyk_2.name",
+  "description": "origin.rasy.domovyk_2.description",
+  "icon": "rasy:chronicle_domovyk",
+  "impact": "low",
+  "order": -1,
+  "powers": [
+    "rasy:domovyk/path",
+    "rasy:domovyk/walls",
+    "rasy:domovyk/host",
+    "rasy:domovyk/homesick"
+  ],
+  "unchoosable": true
+}

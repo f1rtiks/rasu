@@ -1,0 +1,20 @@
+{
+  "name": "origin.rasy.avtomat_5.name",
+  "description": "origin.rasy.avtomat_5.description",
+  "icon": "rasy:chronicle_avtomat",
+  "impact": "high",
+  "order": -3,
+  "powers": [
+    "rasy:avtomat/fuel",
+    "rasy:avtomat/sealed",
+    "rasy:avtomat/slot",
+    "rasy:avtomat/slot2",
+    "rasy:avtomat/hull",
+    "rasy:avtomat/charge",
+    "rasy:avtomat/overload",
+    "rasy:avtomat/rebuild",
+    "rasy:avtomat/wet",
+    "rasy:avtomat/dry"
+  ],
+  "unchoosable": true
+}

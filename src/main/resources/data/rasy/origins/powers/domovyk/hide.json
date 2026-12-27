@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:glass",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:invisibility"
+  },
+  "name": "power.rasy.domovyk.hide.name",
+  "description": "power.rasy.domovyk.hide.description"
+}

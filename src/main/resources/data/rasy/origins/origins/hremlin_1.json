@@ -1,0 +1,13 @@
+{
+  "name": "origin.rasy.hremlin_1.name",
+  "description": "origin.rasy.hremlin_1.description",
+  "icon": "rasy:chronicle_hremlin",
+  "impact": "low",
+  "order": -2,
+  "powers": [
+    "rasy:hremlin/tiny",
+    "rasy:hremlin/breaker",
+    "rasy:hremlin/frail",
+    "rasy:hremlin/weak"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "name": "origin.rasy.avtomat_4.name",
+  "description": "origin.rasy.avtomat_4.description",
+  "icon": "rasy:chronicle_avtomat",
+  "impact": "high",
+  "order": -3,
+  "powers": [
+    "rasy:avtomat/fuel",
+    "rasy:avtomat/sealed",
+    "rasy:avtomat/slot",
+    "rasy:avtomat/slot2",
+    "rasy:avtomat/hull",
+    "rasy:avtomat/charge",
+    "rasy:avtomat/wet",
+    "rasy:avtomat/dry"
+  ],
+  "unchoosable": true
+}
