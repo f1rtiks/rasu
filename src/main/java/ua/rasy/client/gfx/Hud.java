@@ -84,8 +84,8 @@ public final class Hud {
     private Theme T;
     private boolean und, mirror;
     /** Чужі закляття. Коли вони є, підписи клавіш і час Невмирущого переходять на самі значки, щоб звільнити місце. */
-    private List<Spell> fr;
-    private int m;
+    private List<? extends Skill> fr;
+    private int m, pick;
 
     public Hud(Px g, ToDoubleFunction<String> wide, String minutes, String of) { this.g = g; this.wide = wide; this.minutes = minutes; this.of = of; }
 
@@ -94,7 +94,7 @@ public final class Hud {
      * down — на скільки опустити верхній оверлей під смугу боса; right — вільний оверлей стоїть у правій половині екрана.
      */
     public void paint(Data data, int v, String place, double time, double down, boolean right) {
-        d = data; sk = d.skills; n = Math.min(4, sk.size()); t = time; dy = down; c = d.race.color; T = d.race.theme; und = d.undying >= 0; fr = d.spells; m = Math.min(SPELLS, fr.size());
+        d = data; sk = d.skills; n = Math.min(4, sk.size()); t = time; dy = down; c = d.race.color; T = d.race.theme; und = d.undying >= 0; own(); m = Math.min(SPELLS, fr.size());
         g.reset().clear();
         labels.clear();
         shift = 0;
@@ -127,6 +127,18 @@ public final class Hud {
             mirror = false;
         }
         g.reset();
+    }
+
+    /** Варіанти мають чотири місця для навичок раси; п'ята й шоста стають першими в ряду заклять. */
+    private void own() {
+        fr = d.spells;
+        pick = d.picked;
+        int more = sk.size() - 4;
+        if (more <= 0) return;
+        List<Skill> all = new ArrayList<>(sk.subList(4, sk.size()));
+        all.addAll(d.spells);
+        fr = all;
+        if (pick >= 0) pick += more;
     }
 
     /** Межі намальованого разом із написами: ліво, верх, право, низ. */
@@ -344,8 +356,8 @@ public final class Hud {
 
     /** Чуже закляття з серединою в (cx, cy); вибране має золоту рамку. */
     private void spell(int j, double cx, double cy, On on) {
-        Spell s = fr.get(j);
-        int md = mode(s), frame = s.on ? WHITE : j == d.picked ? GOLD : 0, h = on == On.COIN ? 7 : 8;
+        Skill s = fr.get(j);
+        int md = mode(s), frame = s.on ? WHITE : j == pick ? GOLD : 0, h = on == On.COIN ? 7 : 8;
         double x = Math.round(cx) + shake(s), y = Math.round(cy);
         switch (on) {
             case COIN -> {
@@ -362,12 +374,18 @@ public final class Hud {
             default -> R(frame != 0 ? frame : on == On.BARE ? 0xFF000000 : 0xBF08080D, x - 9, y - 9, 18, 18);
         }
         if (on != On.COIN && frame != 0) R(0xFF14101A, x - 8, y - 8, 16, 16);        // під прозорим значком рамка не має просвічувати
-        Runnable pic = () -> art(s.art[md], x, y, on == On.COIN);
-        if (mirror) flip(on == On.COIN ? x + .5 : x, pic); else pic.run();
+        if (s instanceof Spell own) {
+            Runnable pic = () -> art(own.art[md], x, y, on == On.COIN);
+            if (mirror) flip(on == On.COIN ? x + .5 : x, pic); else pic.run();
+        } else {
+            if (on == On.COIN) disc(g, tone(c, md != 0 ? -.86 : -.68), x, y, 6); else R(tone(c, md != 0 ? -.86 : -.68), x - 8, y - 8, 16, 16);
+            ico(s, x, y, md);
+        }
         if (md == 1) {
             if (on != On.COIN) { double f = Math.ceil(16 * Math.min(1, s.left / s.cd)); R(0x73000000, x - 8, y + 8 - f, 16, f); R(0xFFB9B4C4, x - 8, y + 8 - f, 16, 1); }
             cool(s, x + .5, y + 3.5);
         }
+        if (!(s instanceof Spell)) tag(s, x - 5, y - 3);
         if (md == 2) drop(x + 3, y + 1);
         flash(s, () -> { if (on == On.COIN) disc(g, WHITE, x, y, h); else R(WHITE, x - h, y - h, 16, 16); });
     }
@@ -1383,8 +1401,8 @@ public final class Hud {
     /** Чужі закляття у віконці: назва вибраного й сітка під нею. */
     private void spells(double x, double y, double w, int cols) {
         R(tone(c, -.45), x + 4, y, w - 8, 1);
-        if (d.picked >= 0 && d.picked < m) {
-            Spell s = fr.get(d.picked);
+        if (pick >= 0 && pick < m) {
+            Skill s = fr.get(pick);
             int md = mode(s);
             R(GOLD, x + 5, y + 5, 3, 3);
             text(s.name, x + 11, y + 9.5, md != 0 ? 0xFFA59CAA : 0xFFFFE9A0, LEFT_AL);

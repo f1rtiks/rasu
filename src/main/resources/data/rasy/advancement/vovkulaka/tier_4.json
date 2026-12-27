@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_vovkulaka"
+    },
+    "title": {
+      "translate": "advancement.rasy.vovkulaka_4.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.vovkulaka_4.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:vovkulaka/tier_3"
+}

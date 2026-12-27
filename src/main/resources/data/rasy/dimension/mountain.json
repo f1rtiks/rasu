@@ -1,0 +1,11 @@
+{
+  "type": "rasy:mountain",
+  "generator": {
+    "type": "rasy:trials",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "minecraft:windswept_hills"
+    },
+    "mountain": true
+  }
+}

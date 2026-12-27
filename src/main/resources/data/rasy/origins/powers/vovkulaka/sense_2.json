@@ -1,0 +1,17 @@
+{
+  "type": "neoorigins:entity_glow",
+  "hidden": true,
+  "entity_condition": {
+    "type": "neoorigins:living"
+  },
+  "bientity_condition": {
+    "type": "neoorigins:distance",
+    "comparison": "<=",
+    "compare_to": 16.0
+  },
+  "red": 0.75,
+  "green": 0.82,
+  "blue": 0.95,
+  "name": "power.rasy.vovkulaka.sense_2.name",
+  "description": "power.rasy.vovkulaka.sense_2.description"
+}

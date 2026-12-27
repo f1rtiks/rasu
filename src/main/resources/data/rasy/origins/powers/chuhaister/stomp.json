@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:cobblestone",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:stomp"
+  },
+  "name": "power.rasy.chuhaister.stomp.name",
+  "description": "power.rasy.chuhaister.stomp.description"
+}

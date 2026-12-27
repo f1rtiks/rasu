@@ -1,0 +1,13 @@
+{
+  "name": "origin.rasy.molfar_2.name",
+  "description": "origin.rasy.molfar_2.description",
+  "icon": "rasy:chronicle_molfar",
+  "impact": "low",
+  "order": -8,
+  "powers": [
+    "rasy:molfar/shock",
+    "rasy:molfar/breath",
+    "rasy:molfar/frail"
+  ],
+  "unchoosable": true
+}

@@ -40,7 +40,9 @@ public final class UpyrQuests {
     private static final String RAY = "irons_spellbooks:ray_of_siphoning";
     private static final String DIRTY = "rasy_dirty";
     static final List<String> ATTEMPT = List.of("running", "bites", "boss", "bossSeen", "tx", "tz", "ambush",
-            "px", "pz", "lost", "kills", "end", "begin", "placed", "ray", "sun", "gaze");
+            "px", "pz", "len", "lost", "kills", "end", "begin", "placed", "ray", "prey", "night", "sun", "gaze");
+    /** Кого треба висушити Променем за одну ніч. */
+    private static final int PREY = 3;
 
     private static boolean active(ServerPlayer p, int quest) { return Quests.active(p, Upyr.KIN, quest); }
 
@@ -74,7 +76,7 @@ public final class UpyrQuests {
         return switch (q) {
             case FIRST -> t("first.go");
             case DUEL -> t("duel.find");
-            case ROAD -> t("road.go", d.getInt("tx"), d.getInt("tz"));
+            case ROAD -> t("road.seek");
             default -> t("wait_dusk");
         };
     }
@@ -101,8 +103,8 @@ public final class UpyrQuests {
         switch (q) {
             case FIRST -> {
                 boolean ray = d.getBoolean("ray"), sun = d.getBoolean("sun");
-                steps.add(done("first.ray", ray)); steps.add(done("first.sun", sun));
-                hint = t(ray || !sun && (clock >= DAWN || clock < 1000) ? "hint.first.sun" : "hint.first.ray");
+                steps.add(new RasyNet.Step(t("step.first.ray"), ray ? PREY : Integer.bitCount(d.getInt("prey")), PREY, false)); steps.add(done("first.sun", sun));
+                hint = ray ? t("hint.first.sun") : t("hint.first.ray", prey(d));
             }
             case GUEST -> {
                 boolean run = d.getBoolean("running");
@@ -118,8 +120,9 @@ public final class UpyrQuests {
             }
             case ROAD -> {
                 boolean placed = d.getBoolean("placed");
-                int len = RasyConfig.ROAD.get();
+                int len = Math.max(1, d.getInt("len"));
                 Vec3 at = Upyr.pos(p);
+                if (!d.contains("tx")) { hint = t("hint.seeking"); steps.add(new RasyNet.Step(t("step.road.carry"), 0, RasyConfig.ROAD.get(), false)); break; }
                 x = d.getInt("tx"); z = d.getInt("tz");
                 double far = Math.hypot(x - at.x, z - at.z);
                 boolean near = far <= 24;
@@ -163,18 +166,43 @@ public final class UpyrQuests {
     private static void firstStep(ServerPlayer p, String what) {
         CompoundTag d = data(p);
         d.putBoolean(what, true);
-        if (d.getBoolean("ray") && d.getBoolean("sun")) complete(p);
+        if (d.getBoolean("sun")) complete(p);
         else step(p, "first." + what);
     }
 
     /** Під дахом, дивлячись просто на сонце, що сходить, треба протриматися три секунди. */
     private static void firstSecond(ServerPlayer p, CompoundTag d) {
-        if (d.getBoolean("sun")) return;
+        long night = nightOf(p);
+        if (!d.getBoolean("ray") && d.getInt("prey") != 0 && d.getLong("night") != night) {      // ніч минула: здобич остигла
+            d.remove("prey");
+            step(p, "first.cold");
+        }
+        if (!d.getBoolean("ray") || d.getBoolean("sun")) return;
         if (!seesDawn(p)) { d.remove("gaze"); return; }
         int n = d.getInt("gaze") + 1;
         d.putInt("gaze", n);
         if (n >= 3) firstStep(p, "sun");
         else p.displayClientMessage(t("first.gaze").withStyle(ChatFormatting.GOLD), true);
+    }
+
+    /** Номер ночі: змінюється опівдні. */
+    private static long nightOf(ServerPlayer p) { return (p.server.overworld().getDayTime() + 18000) / 24000; }
+
+    /** Кого ще бракує, через кому. */
+    private static Component prey(CompoundTag d) {
+        MutableComponent c = Component.empty();
+        for (int i = 0; i < PREY; i++) if ((d.getInt("prey") & 1 << i) == 0) c.append(c.getSiblings().isEmpty() ? "" : ", ").append(t("first.prey." + i));
+        return c;
+    }
+
+    private static int kind(LivingEntity e) { return e instanceof Zombie ? 0 : e instanceof AbstractSkeleton ? 1 : e instanceof Spider ? 2 : -1; }
+
+    private static void dried(ServerPlayer p, CompoundTag d, LivingEntity dead) {
+        int k = kind(dead);
+        if (k < 0 || !night(p.server.overworld()) || (d.getInt("prey") & 1 << k) != 0) return;
+        d.putLong("night", nightOf(p));
+        d.putInt("prey", d.getInt("prey") | 1 << k);
+        if (Integer.bitCount(d.getInt("prey")) == PREY) firstStep(p, "ray"); else step(p, "first.dried", prey(d));
     }
 
     public static boolean seesDawn(ServerPlayer p) {
@@ -306,15 +334,39 @@ public final class UpyrQuests {
     // ── IV. Дорога без світанку ────────────────────────────────────────────
 
     private static boolean startRoad(ServerPlayer p, CompoundTag d) {
-        double a = p.getRandom().nextDouble() * Math.PI * 2;
-        int len = RasyConfig.ROAD.get();
         Vec3 at = Upyr.pos(p);
-        d.putInt("tx", (int) at.x + (int) (Math.cos(a) * len));
-        d.putInt("tz", (int) at.z + (int) (Math.sin(a) * len));
+        SEEK.put(p.getUUID(), valley(p.serverLevel(), BlockPos.containing(at), p.getRandom().nextDouble() * Math.PI * 2));
         d.putDouble("px", at.x); d.putDouble("pz", at.z);
         d.putInt("ambush", 1);
         ItemStack c = new ItemStack(Rasy.COFFIN.get());
         if (!p.getInventory().add(c)) { note(p, "fail.no_space"); return false; }
+        return true;
+    }
+
+    private static final Map<UUID, java.util.concurrent.CompletableFuture<BlockPos>> SEEK = new HashMap<>();
+
+    /** Кінець дороги приблизно за стільки блоків, скільки сказано в налаштуваннях: місячна долина Terralith, а як її немає, темний ліс чи просто пустка. */
+    private static java.util.concurrent.CompletableFuture<BlockPos> valley(ServerLevel l, BlockPos from, double a) {
+        int len = RasyConfig.ROAD.get();
+        var f = java.util.concurrent.CompletableFuture.completedFuture(Optional.<BlockPos>empty());
+        for (String biome : List.of("terralith:moonlight_valley", "minecraft:dark_forest")) for (int i = 0; i < 4; i++) {
+            BlockPos c = from.offset((int) (Math.cos(a + i * Math.PI / 2) * len), 0, (int) (Math.sin(a + i * Math.PI / 2) * len));
+            f = f.thenCompose(o -> o.isPresent() ? java.util.concurrent.CompletableFuture.completedFuture(o) : ua.rasy.folk.Site.biome(l, c, len / 2, List.of(biome)));
+        }
+        return f.exceptionally(e -> Optional.empty()).thenApply(o -> o.orElse(from.offset((int) (Math.cos(a) * len), 0, (int) (Math.sin(a) * len))));
+    }
+
+    /** Чи знайдено, куди нести; після перезапуску сервера шукає знову. */
+    private static boolean led(ServerPlayer p, CompoundTag d) {
+        if (d.contains("tx")) return true;
+        var f = SEEK.computeIfAbsent(p.getUUID(), u -> valley(p.serverLevel(), p.blockPosition(), p.getRandom().nextDouble() * Math.PI * 2));
+        if (!f.isDone()) return false;
+        SEEK.remove(p.getUUID());
+        BlockPos to = f.join();
+        Vec3 at = Upyr.pos(p);
+        d.putInt("tx", to.getX()); d.putInt("tz", to.getZ());
+        d.putInt("len", (int) Math.max(1, Math.hypot(to.getX() - at.x, to.getZ() - at.z)));
+        step(p, "road.go", to.getX(), to.getZ());
         return true;
     }
 
@@ -335,8 +387,9 @@ public final class UpyrQuests {
         if (step > 60) { fail(p, "teleport"); return; }
         if (p.isFallFlying()) p.stopFallFlying();
         p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 0, false, false, true));
+        if (!led(p, d)) return;
         double left = Math.hypot(d.getInt("tx") - at.x, d.getInt("tz") - at.z);
-        int len = RasyConfig.ROAD.get();
+        int len = d.getInt("len");
         // П'ять рівних відтинків; на межі кожного чекають мисливці на упирів.
         int leg = d.getInt("ambush");
         if (leg < 5 && len - left >= len * leg / 5.0) { d.putInt("ambush", leg + 1); ambush(p, leg); }
@@ -366,6 +419,7 @@ public final class UpyrQuests {
     public static void placeCoffin(ServerPlayer p, BlockPos at) {
         CompoundTag d = data(p);
         if (!active(p, ROAD) || d.getBoolean("placed")) { removeQuestItems(p); return; }
+        if (!d.contains("tx")) { note(p, "hint.seeking"); return; }
         double left = Math.hypot(d.getInt("tx") - at.getX(), d.getInt("tz") - at.getZ());
         if (left > 24) { note(p, "road.not_here", (int) left); return; }
         if (!night(p.level())) { note(p, "road.need_night"); return; }
@@ -432,7 +486,7 @@ public final class UpyrQuests {
     static void died(ServerPlayer p, CompoundTag d, LivingEntity dead, Entity killer) {
         boolean mine = d.hasUUID("boss") && d.getUUID("boss").equals(dead.getUUID());
         if (active(p, FIRST) && !d.getBoolean("ray") && killer == p && dead instanceof Enemy && castingRay(p)
-                && !dead.getPersistentData().getBoolean(DIRTY)) { firstStep(p, "ray"); return; }
+                && !dead.getPersistentData().getBoolean(DIRTY)) { dried(p, d, dead); return; }
         if (mine && (active(p, DUEL) || active(p, ROAD))) { complete(p); return; }
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()).toString();
         if (!active(p, FEAST) || !d.contains("end") || killer != p || !menu().contains(id)) return;

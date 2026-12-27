@@ -1,0 +1,12 @@
+{
+  "name": "origin.rasy.moroznyk_1.name",
+  "description": "origin.rasy.moroznyk_1.description",
+  "icon": "rasy:chronicle_moroznyk",
+  "impact": "low",
+  "order": -5,
+  "powers": [
+    "rasy:moroznyk/icicle",
+    "rasy:moroznyk/melt",
+    "rasy:moroznyk/heat"
+  ]
+}

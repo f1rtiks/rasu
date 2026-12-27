@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:trident",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:lightning_bolt"
+  },
+  "name": "power.rasy.molfar.bolt.name",
+  "description": "power.rasy.molfar.bolt.description"
+}

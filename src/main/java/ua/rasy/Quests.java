@@ -211,6 +211,7 @@ public final class Quests {
     }
 
     public static void fail(ServerPlayer p, String reason, Object... a) {
+        Rasy.LOG.info("Квест {} гравця {} провалено: {}", quest(p), p.getScoreboardName(), reason);
         clearAttempt(p);
         toast(p, RasyNet.FAIL, "rasy.failed", t("fail." + reason, a));
         sendState(p, false);

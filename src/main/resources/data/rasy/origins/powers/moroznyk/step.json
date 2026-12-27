@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:ender_pearl",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:frost_step"
+  },
+  "name": "power.rasy.moroznyk.step.name",
+  "description": "power.rasy.moroznyk.step.description"
+}

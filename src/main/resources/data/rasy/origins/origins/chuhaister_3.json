@@ -1,0 +1,18 @@
+{
+  "name": "origin.rasy.chuhaister_3.name",
+  "description": "origin.rasy.chuhaister_3.description",
+  "icon": "rasy:chronicle_chuhaister",
+  "impact": "medium",
+  "order": -6,
+  "powers": [
+    "rasy:chuhaister/stomp",
+    "rasy:chuhaister/tall",
+    "rasy:chuhaister/boulder",
+    "rasy:chuhaister/bark",
+    "rasy:chuhaister/lumber",
+    "rasy:chuhaister/slow",
+    "rasy:chuhaister/no_bow",
+    "rasy:chuhaister/dull"
+  ],
+  "unchoosable": true
+}

@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:chain",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:chain_lightning"
+  },
+  "name": "power.rasy.molfar.chain.name",
+  "description": "power.rasy.molfar.chain.description"
+}

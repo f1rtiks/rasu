@@ -38,7 +38,7 @@ public class MavkaTest {
   static void evolve(ServerPlayer p,int to){ p.setExperienceLevels(100); ok(Quests.evolve(p)&&Mavka.KIN.tier(p)==to,"Мавка: еволюція "+to); Quests.second(p); }
   static void give(ServerPlayer p,Item i){ p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(i)); }
 
-  @GameTest(template="empty",timeoutTicks=1200,batch="b") public static void mavka(GameTestHelper h){ if("real".equals(System.getenv("RASY_ONLY"))){ h.succeed(); return; }
+  @GameTest(template="empty",timeoutTicks=1200,batch="b") public static void mavka(GameTestHelper h){ if(!"mavka".equals(System.getenv().getOrDefault("RASY_ONLY","mavka"))){ h.succeed(); return; }
     ServerLevel l=h.getLevel();
     for(int x=-8;x<=8;x++) for(int z=-8;z<=8;z++) l.setChunkForced((FX>>4)+x,(FZ>>4)+z,true);
     var src=l.getServer().createCommandSourceStack().withSuppressedOutput().withLevel(l);
@@ -48,7 +48,7 @@ public class MavkaTest {
     });
   }
   /** Справжня хода: нечисть сама доходить до паростка й топче його, хоч гравець стоїть поруч і б'є її. */
-  @GameTest(template="empty",timeoutTicks=900,batch="d") public static void walk(GameTestHelper h){ if("real".equals(System.getenv("RASY_ONLY"))){ h.succeed(); return; }
+  @GameTest(template="empty",timeoutTicks=900,batch="d") public static void walk(GameTestHelper h){ if(!"mavka".equals(System.getenv().getOrDefault("RASY_ONLY","mavka"))){ h.succeed(); return; }
     ServerLevel l=h.getLevel(); int x0=FX+400; for(int x=-5;x<=5;x++) for(int z=-5;z<=5;z++) l.setChunkForced((x0>>4)+x,(FZ>>4)+z,true);
     ServerPlayer[] who={null}; boolean[] angry={false}; Set<Entity> hit=new HashSet<>(); Set<EntityType<?>> came=new HashSet<>();
     h.runAfterDelay(60,()->{ var p=who[0]=player(h); time(l,18000); go(p,x0+3.5,FZ+.5); mavka(p,1); RasyConfig.SPROUT_SECONDS.set(180); Quests.start(p); m(p).putInt("stage",1); ok(MavkaQuests.plant(p,ground(l,x0,FZ)),"паросток для ходи"); });

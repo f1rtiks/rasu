@@ -1,0 +1,11 @@
+{
+  "type": "rasy:void",
+  "generator": {
+    "type": "rasy:trials",
+    "biome_source": {
+      "type": "minecraft:fixed",
+      "biome": "minecraft:the_void"
+    },
+    "mountain": false
+  }
+}

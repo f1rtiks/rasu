@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:writable_book",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "deal"
+  },
+  "name": "power.rasy.chort.deal.name",
+  "description": "power.rasy.chort.deal.description"
+}

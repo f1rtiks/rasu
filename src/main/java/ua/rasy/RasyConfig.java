@@ -13,8 +13,8 @@ public final class RasyConfig {
             cost("II", 20), cost("III", 40), cost("IV", 70), cost("V", 100)};
     public static final IntValue VILLAGE_GAP = B.comment("Нічний гість: мінімальна відстань між селами, блоків")
             .defineInRange("upyr.village_gap", 150, 1, 10000);
-    public static final IntValue ROAD = B.comment("Дорога без світанку: довжина шляху, блоків")
-            .defineInRange("upyr.road_length", 5000, 50, 100000);
+    public static final IntValue ROAD = B.comment("Дорога без світанку: приблизна довжина шляху, блоків")
+            .defineInRange("upyr.road_blocks", 2000, 50, 100000);
     public static final IntValue FEAST_NIGHTS = B.comment("Кривавий бенкет: скільки ночей дається")
             .defineInRange("upyr.feast_nights", 3, 1, 100);
 

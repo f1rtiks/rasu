@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:anvil",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "thump"
+  },
+  "name": "power.rasy.chuhaister.thump.name",
+  "description": "power.rasy.chuhaister.thump.description"
+}

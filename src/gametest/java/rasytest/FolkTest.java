@@ -1,0 +1,139 @@
+package rasytest;
+import static rasytest.RasyTest.*;
+import static rasytest.MavkaTest.go;
+import com.cyberday1.neoorigins.api.NeoOriginsAPI;
+import com.google.gson.*;
+import io.redspace.ironsspellbooks.api.events.SpellPreCastEvent;
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import io.redspace.ironsspellbooks.api.registry.SpellRegistry;
+import io.redspace.ironsspellbooks.damage.SpellDamageSource;
+import java.io.*;
+import java.util.*;
+import java.util.function.*;
+import net.minecraft.core.*;
+import net.minecraft.core.registries.*;
+import net.minecraft.gametest.framework.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.*;
+import net.minecraft.network.chat.contents.TranslatableContents;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.*;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.projectile.Snowball;
+import net.minecraft.world.item.*;
+import net.minecraft.world.item.enchantment.Enchantments;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.ProjectileImpactEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.tick.PlayerTickEvent;
+import net.neoforged.neoforge.gametest.*;
+import ua.rasy.*;
+import ua.rasy.folk.*;
+
+/** Раси-Folk: кожна проходить усі п'ять квестів тими самими подіями, що й гравець; тексти, сили, навички й дерево звіряються між собою. RASY_ONLY=folk або назва раси. */
+@GameTestHolder("rasytest") @PrefixGameTestTemplate(false)
+public class FolkTest {
+  static final int X=3000, Z=3000;
+  static JsonObject LANG, EN, TREE;
+  static JsonObject json(String f){ try(var i=new InputStreamReader(Rasy.class.getResourceAsStream("/assets/rasy/"+f),java.nio.charset.StandardCharsets.UTF_8)){ return JsonParser.parseReader(i).getAsJsonObject(); }catch(IOException e){ throw new RuntimeException(e); } }
+  static void text(Component c){ if(c.getContents() instanceof TranslatableContents t){ if(t.getKey().contains("rasy")) for(var l:List.of(LANG,EN)) if(!l.has(t.getKey())) throw new GameTestAssertException("немає тексту "+t.getKey()); for(var a:t.getArgs()) if(a instanceof Component k) text(k); } c.getSiblings().forEach(FolkTest::text); }
+  static void told(ServerPlayer p){ var q=Quests.describe(p); text(q.name()); text(q.hint()); text(q.time()); q.steps().forEach(s->text(s.name())); }
+  static Object field(Object o,String n){ for(Class<?> c=o.getClass();c!=null;c=c.getSuperclass()) try{ var f=c.getDeclaredField(n); f.setAccessible(true); return f.get(o); }catch(NoSuchFieldException e){}catch(Exception e){ throw new RuntimeException(e); } return null; }
+  static void sec(ServerPlayer p,int n){ for(int i=0;i<n&&act(p);i++){ p.tickCount+=20; p.setHealth(p.getMaxHealth()); Quests.second(p); } }
+  static void ticks(ServerPlayer p){ p.tickCount++; if(p.tickCount%20==0) p.tickCount++; NeoForge.EVENT_BUS.post(new PlayerTickEvent.Post(p)); }
+  static Folk kin(ServerPlayer p){ return (Folk)Kins.of(p); }
+  static String spell(ServerPlayer p){ return kin(p).skills.stream().map(s->s.spell).filter(s->!s.isEmpty()).findFirst().orElse(""); }
+  static void slay(ServerPlayer p,LivingEntity e){ e.invulnerableTime=0; if(e instanceof net.minecraft.world.entity.boss.wither.WitherBoss w) w.setInvulnerableTicks(0); String s=spell(p); e.hurt(s.isEmpty()?p.damageSources().playerAttack(p):SpellDamageSource.source(p,SpellRegistry.getSpell(s)),1e6f);
+    if(e.isAlive()&&!(e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon)) throw new GameTestAssertException(kin(p).id+": не вбито "+e+" "+Quests.describe(p)); if(e instanceof net.minecraft.world.entity.boss.enderdragon.EnderDragon) { e.setHealth(0); e.die(p.damageSources().playerAttack(p)); } }
+  static void clear(ServerPlayer p,Predicate<Mob> f){ for(Mob m:new ArrayList<>(Trail.of(p)==null?List.<Mob>of():Trail.of(p).mine(100))) if(m.isAlive()&&f.test(m)) slay(p,m); }
+  static boolean click(ServerPlayer p,BlockPos at){ var e=new PlayerInteractEvent.RightClickBlock(p,InteractionHand.MAIN_HAND,at,new BlockHitResult(at.getCenter(),Direction.UP,at,false)); NeoForge.EVENT_BUS.post(e); return e.isCanceled(); }
+  static boolean touch(ServerPlayer p,Entity t,ItemStack i){ p.setItemInHand(InteractionHand.MAIN_HAND,i); var e=new PlayerInteractEvent.EntityInteract(p,InteractionHand.MAIN_HAND,t); NeoForge.EVENT_BUS.post(e); return e.isCanceled(); }
+  static void chant(ServerPlayer p,String s){ MagicData.getPlayerMagicData(p).setMana(1000); if(!ability(p,s.substring(s.indexOf(':')+1))) throw new GameTestAssertException(kin(p).id+": не читається "+s); MagicData.getPlayerMagicData(p).casting=""; }
+  static void moon(ServerLevel l,long t){ l.setDayTime(((l.getDayTime()/192000)+1)*192000+t); l.setWeatherParameters(100000,0,false,false); l.updateSkyBrightness(); }
+  static void hold(ServerPlayer p,Item i){ p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(i)); }
+
+  /** Один хід гравця на поточній сходинці. */
+  static void turn(ServerPlayer p){
+    Run r=Trail.of(p); Stage s=r.stage(); CompoundTag c=r.s(); ServerLevel l=p.serverLevel(); String n=s.getClass().getSimpleName();
+    switch(n){
+      case "Altars"->{ long end=System.currentTimeMillis()+60000; while(!c.contains("a3")&&System.currentTimeMillis()<end){ sec(p,1); try{ Thread.sleep(3); }catch(InterruptedException e){} } for(int i=0;i<4;i++){ p.setPos(X+20*i+.5,p.getY(),Z+.5); c.putLong("a"+i,p.blockPosition().asLong()); sec(p,1); }
+        int[] o=c.getIntArray("order"); ok(click(p,BlockPos.of(c.getLong("a"+o[1])))&&c.getInt("n")==0,"не той вівтар гасить"); told(p); for(int i:o){ told(p); click(p,BlockPos.of(c.getLong("a"+i))); } return; }
+      case "Stump"->{ var at=BlockPos.of(r.m.getLong("stump")); if(c.hasUUID("w")) slay(p,(LivingEntity)r.entity("w")); else click(p,at); return; }
+      case "Clues"->{ if(c.getInt("n")==2) click(p,BlockPos.of(c.getLong("no"))); click(p,BlockPos.of(c.getLong("yes"))); return; }
+      case "Traders"->{ var v=r.mine(32).stream().filter(e->e.getPersistentData().contains("rasy_want")).toList(); ok(v.size()==4,"четверо крамарів"); IntFunction<Entity> w=i->v.stream().filter(e->e.getPersistentData().getInt("rasy_want")==i).findFirst().get();
+        touch(p,w.apply(1),new ItemStack(Items.DIRT)); ok(c.getInt("n")==0,"не та річ"); touch(p,w.apply(0),new ItemStack(Items.MUSHROOM_STEW)); ok(p.getInventory().contains(new ItemStack(Items.STONE_PICKAXE)),"юшка → кирка"); touch(p,w.apply(1),new ItemStack(Items.STONE_PICKAXE)); touch(p,w.apply(3),new ItemStack(Items.BOOK)); ok(act(p)&&c.getInt("n")==0,"підробка: спочатку"); told(p); touch(p,w.apply(2),new ItemStack(Items.BOOK)); return; }
+      case "Errands"->{ sec(p,1); Item[] w=(Item[])stat(s,"WANT"); for(int i=0;i<3;i++){ var e=r.entity("v"+i); ok(e!=null,"житель "+i); touch(p,e,ItemStack.EMPTY); touch(p,e,new ItemStack(w[c.getInt("w"+i)])); } return; }
+      case "Liar"->{ int liar=r.m.getInt("liar"); p.setExperienceLevels(20); Folks.answer(p,(liar+1)%3); ok(p.experienceLevel==15&&act(p),"помилка коштує 5 рівнів"); Folks.answer(p,liar); return; }
+      case "Shells"->{ for(int i=0;i<400;i++) ticks(p); click(p,BlockPos.of(c.getLong("p"+c.getInt("ball")))); return; }
+      case "Climb"->{ if(!l.dimension().equals(Trials.MOUNTAIN)) throw new GameTestAssertException("не на горі: "+l.dimension()); if(c.getInt("best")==0) told(p); p.setItemInHand(InteractionHand.MAIN_HAND,r.relic("stone")); p.setPos(p.getX(),p.getY()+20,p.getZ()); p.setOnGround(true); sec(p,1); return; }
+    }
+    if(s instanceof Slay){ for(String b:kin(p).bosses()) if(act(p)&&Trail.of(p)!=null&&Trail.of(p).stage()==s&&((List<?>)call(s,"bosses")).contains(b)&&!r.s().getList("kills",8).contains(net.minecraft.nbt.StringTag.valueOf(b))) { @SuppressWarnings("unchecked") var t=(EntityType<? extends LivingEntity>)BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(b)); slay(p,mob(l,t,p,4,0)); } return; }
+    if(s instanceof Duel){ if(l.dimension().equals(Trials.MOUNTAIN)){ var w=EntityType.HUSK.create(l); w.setUUID(c.getUUID("foe")); slay(p,w); return; } sec(p,1); if(r.entity("foe") instanceof Mob m){ clear(p,o->o!=m); slay(p,m); } return; }
+    if(s instanceof Reach){ c.putLong("to",p.blockPosition().asLong()); sec(p,1); return; }
+    if(s instanceof Carry){ if(!c.contains("to")){ long end=System.currentTimeMillis()+60000; while(!c.contains("to")&&System.currentTimeMillis()<end){ sec(p,1); try{ Thread.sleep(3); }catch(InterruptedException e){} } told(p); } c.putLong("to",p.blockPosition().asLong()); sec(p,1); return; }
+    if(s instanceof Hold){ clear(p,o->true); sec(p,1); return; }
+    if(s instanceof Quiz){ for(int i=0;i<5;i++) if(act(p)&&Trail.of(p).stage()==s) Folks.answer(p,i); return; }
+    if(s instanceof Rhythm){ int per=(int)field(s,"period"),half=per/2; int at=(c.getInt("t")+1)%per; p.setShiftKeyDown(at==half||at==half+1); ticks(p); if(c.getInt("t")%20==0) sec(p,1); return; }
+    if(s instanceof Rings){ var v=(Vec3)call(s,"ring",r,(double)c.getInt("ring")); p.setPos(v.x,v.y-1,v.z); ticks(p); return; }
+    if(s instanceof Marks){ sec(p,1); if(!act(p)||Trail.of(p).stage()!=s) return; var how=(Marks.How)field(s,"how"); String what=(String)field(s,"what"); @SuppressWarnings("unchecked") var held=(Predicate<ItemStack>)field(s,"held");
+      if(held!=null) for(Item i:BuiltInRegistries.ITEM) if(held.test(new ItemStack(i))){ hold(p,i); break; }
+      for(var m:Marks.all(r)) if(m.getInt("lit")==0){ var at=BlockPos.of(m.getLong("p")); var home=p.position(); clear(p,o->true);
+        switch(how){ case CLICK->click(p,at); case STAND->{ p.setPos(at.getBottomCenter()); sec(p,1); } case BREAK->NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(l,at,l.getBlockState(at),p));
+          case SPELL->{ chant(p,what); var b=new Snowball(l,p); NeoForge.EVENT_BUS.post(new ProjectileImpactEvent(b,new BlockHitResult(at.getCenter(),Direction.UP,at,false))); }
+          case SKILL->{ p.setPos(at.getBottomCenter()); if(what.contains(":")) chant(p,what); else { kin(p).use(p,what); Quests.data(p).remove("cd"); } } }
+        p.setPos(home); return; } return; }
+    Extra.turn(p,r,s,n);
+  }
+  static Object stat(Object o,String n){ try{ var f=o.getClass().getDeclaredField(n); f.setAccessible(true); return f.get(null); }catch(Exception e){ throw new RuntimeException(e); } }
+  static Object call(Object o,String n,Object... a){ for(Class<?> c=o.getClass();c!=null;c=c.getSuperclass()) for(var m:c.getDeclaredMethods()) if(m.getName().equals(n)&&m.getParameterCount()==a.length) try{ m.setAccessible(true); return m.invoke(o,a); }catch(Exception e){ throw new RuntimeException(e); } return null; }
+
+  static void home(ServerPlayer p,Level where){ if(p.level()!=where) p.teleportTo((ServerLevel)where,X+.5,100,Z+.5,0,0); p.serverLevel().getChunk(X>>4,Z>>4); if(where.dimension()==Level.OVERWORLD) go(p,X+.5,Z+.5);
+    else { var l=(ServerLevel)where; for(var b:BlockPos.betweenClosed(X-30,99,Z-30,X+30,99,Z+30)) l.setBlock(b,Blocks.STONE.defaultBlockState(),2); for(var b:BlockPos.betweenClosed(X-30,100,Z-30,X+30,106,Z+30)) l.setBlock(b,Blocks.AIR.defaultBlockState(),2); p.moveTo(X+.5,100,Z+.5); } p.setOnGround(true); p.hasChangedDimension(); }
+
+  static void play(GameTestHelper h,Folk k){
+    var p=player(h); var ow=h.getLevel(); var t0=System.currentTimeMillis();
+    NeoOriginsAPI.setOrigin(p,LAYER,Rasy.id(k.id+"_1")); p.getData(com.cyberday1.neoorigins.attachment.OriginAttachments.originData()).setHadAllOrigins(true); Quests.second(p); Quests.second(p); ok(k.tier(p)==1,k.id+": I");
+    for(String s:List.of("welcome","welcome.text","evolved","returned","first.reward")) text(Rasy.t(k.id+"."+s));
+    // дерево збігається з кодом
+    var tree=TREE.getAsJsonArray("races").get(k.index).getAsJsonObject(); var nodes=tree.getAsJsonArray("nodes"); ok(nodes.size()==k.skills.size(),"вузлів стільки, скільки навичок");
+    for(int i=0;i<nodes.size();i++){ var o=nodes.get(i).getAsJsonObject(); var s=k.skills.get(i); ok(o.get("id").getAsString().equalsIgnoreCase(s.name)&&o.get("t").getAsInt()==s.tier&&o.getAsJsonArray("lv").size()==s.max&&(o.get("k").getAsInt()==1)==(!s.spell.isEmpty()||k.isActive(s)),"вузол "+s.name); }
+    for(int q=1;q<=5;q++){
+      p.getInventory().clearContent(); moon(ow,18000); for(var e:List.copyOf(ow.getEntitiesOfClass(Mob.class,new AABB(X-60,-64,Z-60,X+60,300,Z+60)))) e.discard();
+      var where=field(k.quest(q),"where"); home(p,where==Level.NETHER?ow.getServer().getLevel(Level.NETHER):where==Level.END?ow.getServer().getLevel(Level.END):ow);
+      var lines=tree.getAsJsonArray("quests").get(q-1).getAsJsonObject().getAsJsonArray("s"); Extra.before(p,k,q);
+      ok(Quests.start(p),k.id+" "+q+": почато"); text(Rasy.t(k.id+".q"+q+".go")); ok(Quests.describe(p).steps().size()==lines.size(),"кроків стільки, скільки в дереві: "+Quests.describe(p).steps().size()+" і "+lines.size());
+      Stage was=null; int same=0;
+      while(act(p)){ var s=Trail.of(p).stage(); if(s!=was){ was=s; same=0; told(p); for(Rule u:rules(s)){ text(Rasy.t("rule."+u.key())); if(u.fatal()) text(Rasy.t((boolean)field(s,"soft")?"redo.rule."+u.key():"fail.k.rule."+u.key())); } } else if(++same>(s instanceof Rhythm?3500:600)) throw new GameTestAssertException(k.id+" "+q+": застряг на "+s.getClass()+" "+Trail.of(p).m); Extra.ready(p,k,q); turn(p); }
+      if(q==1) ok(Quests.quest(p)==2&&p.getInventory().contains(new ItemStack(k.book())),k.id+" 1: пройдено, книга є"); else { ok(done(p),k.id+" "+q+": пройдено"); p.setExperienceLevels(200); ok(Quests.evolve(p)&&k.tier(p)==q,"еволюція "+q); Quests.second(p); }
+      ok(!p.level().dimension().location().getNamespace().equals("rasy"),"гравець удома"); ok(Rasy.QUEST_ITEMS.stream().noneMatch(i->Quests.has(p,i.get())),"речей квесту не лишилось");
+      home(p,ow); k.body(p,k.tier(p)); k.live(p,k.tier(p)); for(int i=0;i<25;i++) ticks(p);
+      for(var s:k.skills){ var id=Rasy.id(k.id+"/"+s.name.toLowerCase(Locale.ROOT)); ok(NeoOriginsAPI.hasPower(p,id)==(s.tier<=k.tier(p)),"сила "+id); text(Component.translatable("power.rasy."+k.id+"."+s.name.toLowerCase(Locale.ROOT)+".name"));
+        if(s.tier>k.tier(p)) continue; if(!s.spell.isEmpty()) chant(p,s.spell); else if(k.isActive(s)){ Quests.data(p).remove("cd"); Extra.skill(p,k,s); } }
+    }
+    for(var s:k.skills) for(int i=1;i<s.max;i++){ p.setExperienceLevels(100); ok(Quests.upgrade(p,s.index),s.name+" "+(i+1)); } k.body(p,5); k.live(p,5); for(var s:k.skills) if(k.isActive(s)){ Quests.data(p).remove("cd"); Extra.skill(p,k,s); }
+    Extra.after(p,k);
+    NeoOriginsAPI.setOrigin(p,LAYER,Rasy.id("upyr_1")); Quests.second(p); for(var a:BuiltInRegistries.ATTRIBUTE.holders().toList()){ var at=p.getAttribute(a); if(at!=null) ok(at.getModifiers().stream().noneMatch(m->m.id().getPath().startsWith("k/")),"дари забрано: "+a.getRegisteredName()); }
+    new PrintStream(System.out,true,java.nio.charset.StandardCharsets.UTF_8).println("[RASY] РАСА "+k.id+" пройшла все за "+(System.currentTimeMillis()-t0)+" мс"); p.discard(); ow.getServer().getPlayerList().remove(p);
+  }
+  @SuppressWarnings("unchecked") static List<Rule> rules(Stage s){ return (List<Rule>)field(s,"rules"); }
+
+  /** Тестовий сервер не читає вимірів із датапаків, тож світи квестів ставимо самі. */
+  static void world(net.minecraft.server.MinecraftServer s,net.minecraft.resources.ResourceKey<Level> k,boolean mountain){
+    if(s.getLevel(k)!=null) return; var reg=s.registryAccess(); var type=reg.registryOrThrow(Registries.DIMENSION_TYPE).getHolderOrThrow(net.minecraft.resources.ResourceKey.create(Registries.DIMENSION_TYPE,k.location()));
+    var stem=new net.minecraft.world.level.dimension.LevelStem(type,new Trials(new net.minecraft.world.level.biome.FixedBiomeSource(reg.registryOrThrow(Registries.BIOME).getHolderOrThrow(net.minecraft.world.level.biome.Biomes.WINDSWEPT_HILLS)),mountain));
+    var l=new ServerLevel(s,(java.util.concurrent.Executor)field(s,"executor"),(net.minecraft.world.level.storage.LevelStorageSource.LevelStorageAccess)field(s,"storageSource"),new net.minecraft.world.level.storage.DerivedLevelData(s.getWorldData(),s.getWorldData().overworldData()),k,stem,((net.minecraft.server.level.progress.ChunkProgressListenerFactory)field(s,"progressListenerFactory")).create(1),false,0,List.of(),false,null);
+    s.forgeGetWorldMap().put(k,l); s.markWorldsDirty(); }
+
+  @GameTest(template="empty",timeoutTicks=2000,batch="d") public static void folk(GameTestHelper h){
+    String only=System.getenv("RASY_ONLY"); if(only!=null&&!only.equals("folk")&&Kins.named(only)==null){ h.succeed(); return; }
+    LANG=json("lang/uk_ua.json"); EN=json("lang/en_us.json"); TREE=json("ui/races.json");
+    var sv=h.getLevel().getServer(); world(sv,Trials.MOUNTAIN,true); world(sv,Trials.VOID,false);
+    for(var d:List.of(Level.OVERWORLD,Level.NETHER)) for(int x=-6;x<=6;x++) for(int z=-6;z<=6;z++) sv.getLevel(d).setChunkForced((X>>4)+x,(Z>>4)+z,true);
+    h.runAfterDelay(60,()->{ List<String> bad=new ArrayList<>(); for(var k:Kins.ALL) if(k instanceof Folk f&&(only==null||only.equals("folk")||only.equals(f.id))) try{ play(h,f); }catch(Throwable e){ e.printStackTrace(); bad.add(f.id); String m=f.id+": "+e; new PrintStream(System.out,true,java.nio.charset.StandardCharsets.UTF_8).println("[RASY] ПРОВАЛ "+m.substring(0,Math.min(500,m.length()))); }
+    if(!bad.isEmpty()) throw new GameTestAssertException("не всі раси пройшли: "+bad.size()); h.succeed(); });
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:cobweb",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:slow"
+  },
+  "name": "power.rasy.chort.slow.name",
+  "description": "power.rasy.chort.slow.description"
+}
