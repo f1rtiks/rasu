@@ -109,6 +109,36 @@ public class LookShots {
       for(int i=0;i<40;i++){ int n=i; add(i==0?50:1,()->{ if(n%14==4) srv(p->{ for(int j=0;j<6;j++) ((Mob)E.get("r"+j)).swing(InteractionHand.MAIN_HAND); }); shot("look_rx"+(100+n)); }); }
       add(1,()->{ hold=p->{}; srv(p->{ Look.show(p,Look.on(Look.GONE,p).v(1,0).n(4)); for(int i=0;i<6;i++) Quests.vanish(p,E.get("r"+i)); }); }); for(int i=0;i<48;i++){ int n=i; add(1,()->shot("look_ry"+(100+n))); } add(1,()->mc.options.fov().set(70));
     }
+    // ── показ: Упир — домовина, кажани, склеп, Предок ──
+    if(only.contains("krypta")){
+      Consumer<ServerPlayer> fly=p->{ var g=GameType.SPECTATOR; if(p.gameMode.getGameModeForPlayer()!=g) p.setGameMode(g); };
+      java.util.function.BiConsumer<Integer,String> film=(n,name)->{ for(int i=0;i<n;i++){ int q=i; add(1,()->shot("look_"+name+(1000+q))); } };
+      add(40,()->{ srv(p->{ race(p,"upyr",3); p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack(),"gamerule doMobSpawning false"); p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack(),"kill @e[type=slime]"); p.getInventory().selected=8; p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(8)); time(p,18000); p.removeAllEffects(); look(p,0,0,0,0,1,20); }); mc.options.hideGui=true; mc.options.fov().set(55); });
+      // домовина на спині
+      add(20,()->{ hold(p->Look.show(p,Look.on(Look.CARRY,p).v(.3,0))); cam(CameraType.THIRD_PERSON_BACK); srv(p->{ time(p,23200); look(p,0,0,-14,0,1.2,40); }); }); add(50,()->mc.options.keyUp.setDown(true)); add(10,()->{}); film.accept(50,"ka"); add(1,()->cam(CameraType.THIRD_PERSON_FRONT)); film.accept(46,"kb"); add(1,()->{ mc.options.keyUp.setDown(false); srv(p->{ p.setYRot(p.getYRot()); Look.show(p,Look.on(Look.KNOCK,p).yaw(0)); }); }); film.accept(30,"kc");
+      // кажани
+      add(1,()->{ hold=p->{}; mc.options.fov().set(80); srv(p->{ time(p,14500); look(p,0,0,0,0,1.6,20); }); }); add(60,()->srv(p->Look.show(p,Look.on(Look.BATS,p).n(0),Look.on(Look.BATTED,p)))); add(1,()->hold=p->Look.show(p,Look.on(Look.BATTED,p))); film.accept(60,"kd"); add(1,()->{ hold=p->{}; srv(p->Look.show(p,Look.on(Look.BATS,p).n(1))); }); film.accept(44,"ke"); add(1,()->{ cam(CameraType.FIRST_PERSON); mc.options.fov().set(60); });
+      // печать і сходи
+      add(20,()->srv(p->{ time(p,18000); look(p,-4,1,-7.5,0,1.1,-1); System.out.println("[UI] IV "+Quests.quest(p)+Quests.start(p)); var d=Quests.data(p); d.putInt("tx",O.getX()); d.putInt("tz",O.getZ()); d.putInt("len",50); d.putInt("ambush",9); p.setYRot(0); UpyrQuests.placeCoffin(p,O); look(p,-4,1,-7.5,0,1.1,-1); p.setNoGravity(true); })); film.accept(100,"kf");
+      add(1,()->srv(p->{ p.setNoGravity(false); look(p,0,0,-2.4,0,1,-1); })); add(40,()->srv(p->System.out.println("[UI] crypt "+p.level().dimension().location()+" "+p.position())));
+      // коридор
+      add(30,()->shot("look_kg1000")); add(1,()->mc.options.fov().set(65));
+      Vec3[] B={null}; add(1,()->srv(p->{ B[0]=new Vec3(p.getX(),p.getY(),p.getZ()-3); }));
+      add(1,()->srv(p->p.connection.teleport(B[0].x,B[0].y,B[0].z+1,0,4))); add(30,()->{ mc.options.keyUp.setDown(true); }); film.accept(20,"kh"); add(1,()->mc.options.keyUp.setDown(false)); add(1,()->srv(p->{ p.connection.teleport(B[0].x+2.6,B[0].y,B[0].z+12.3,0,0); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,B[0].add(-4,1.5,14.5)); })); film.accept(70,"ki");
+      add(1,()->srv(p->{ p.connection.teleport(B[0].x,B[0].y+1,B[0].z+34.5,0,8); })); add(30,()->shot("look_kj1000"));
+      for(int i=0;i<3;i++){ add(1,()->srv(p->{ var g=p.serverLevel().getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(60),x->x.isAlive()&&x.getPersistentData().contains("rasy_guard")); if(g.isEmpty()) return; var m=g.get(0); m.teleportTo(B[0].x+1.5,B[0].y,B[0].z+38.5); io.redspace.ironsspellbooks.api.magic.MagicData.getPlayerMagicData(p).casting="irons_spellbooks:ray_of_siphoning"; m.invulnerableTime=0; m.hurt(p.damageSources().playerAttack(p),1e5f); io.redspace.ironsspellbooks.api.magic.MagicData.getPlayerMagicData(p).casting=""; })); film.accept(i==2?110:34,"kk"+i); }
+      // зала
+      add(1,()->srv(p->{ p.connection.teleport(B[0].x+5,B[0].y+1.2,B[0].z+58,-0,2); p.setNoGravity(true); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,B[0].add(0,2.4,72)); })); add(30,()->shot("look_kl1000")); film.accept(200,"km");
+      Consumer<int[]> act=v->{ add(30,()->srv(p->{ var d=Quests.data(p); var m=(Mob)p.serverLevel().getEntity(d.getUUID("boss")); if(m==null){ System.out.println("[UI] нема боса "+v[0]); return; } d.remove("move"); d.putInt("wait",9999); m.setTarget(null); m.teleportTo(B[0].x+v[1],B[0].y+v[2],B[0].z+v[3]); p.connection.teleport(B[0].x+v[4],B[0].y+v[5],B[0].z+v[6],0,0); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,B[0].add(v[1],v[2]+1.7,v[3])); Crypt.cast(p,d,m,v[0]); })); };
+      act.accept(new int[]{Crypt.SCYTHE,0,0,65,0,0,58}); film.accept(40,"kn1");
+      add(1,()->cam(CameraType.THIRD_PERSON_BACK)); act.accept(new int[]{Crypt.SPIKES,0,0,66,2,0,58}); film.accept(66,"kn2"); add(1,()->cam(CameraType.FIRST_PERSON));
+      act.accept(new int[]{Crypt.WALL,0,0,72,1,0,57}); film.accept(70,"kn3");
+      act.accept(new int[]{Crypt.VANISH,0,0,65,0,0,59}); film.accept(29,"kn4"); add(1,()->srv(p->p.connection.teleport(p.getX(),p.getY(),p.getZ(),180,-6))); film.accept(36,"kn5");
+      act.accept(new int[]{Crypt.MORPH,0,0,68,0,0,59}); film.accept(66,"ko1");
+      act.accept(new int[]{Crypt.SCREAM,0,4,66,-6,0,56}); film.accept(96,"ko2");
+      act.accept(new int[]{Crypt.DIVE,-8,4,70,-8,0,64}); add(1,()->srv(p->{ var d=Quests.data(p); p.connection.teleport(B[0].x-1,B[0].y+1,B[0].z+59,0,0); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,B[0].add(-8,2.4,68)); })); film.accept(100,"ko3");
+      add(1,()->srv(p->{ var d=Quests.data(p); var m=(Mob)p.serverLevel().getEntity(d.getUUID("boss")); m.setInvulnerable(false); m.teleportTo(B[0].x,B[0].y,B[0].z+64); p.connection.teleport(B[0].x+2,B[0].y+.6,B[0].z+58,0,0); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,B[0].add(0,1.5,64)); m.invulnerableTime=0; m.hurt(p.damageSources().playerAttack(p),1e6f); })); film.accept(130,"kp"); add(1,()->{ mc.options.fov().set(70); srv(p->p.setNoGravity(false)); });
+    }
     // ── показ: рухи намальованих істот ──
     if(only.contains("moves")){
       Object[][] who={{4,EntityType.ZOMBIE},{4,EntityType.SPIDER},{3,EntityType.VINDICATOR},{11,EntityType.VINDICATOR},{9,EntityType.CREEPER},{9,EntityType.ZOMBIE}}; double[] X={4.6,2.4,.7,-.9,-2.6,-4.2};

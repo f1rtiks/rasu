@@ -20,13 +20,14 @@ import ua.rasy.client.scene.Props.Prop;
 import static ua.rasy.Look.*;
 import static ua.rasy.client.scene.Pix.*;
 
-/** Сцени Упиря: погляд на сонце, укус, домовина на спині, вихід предка, форма кажана. */
+/** Сцени Упиря: погляд на сонце, укус, домовина на спині, вихід предка, форма кажана. Склеп малює {@link Vault}. */
 final class Upyr {
     private static final int HOT = 0xff7a1a;
 
     /** Щойно прийшла разова подія. */
     static void cue(Prop p) {
         switch (p.now.kind()) {
+            case BATS -> { if (p.now.n() == 1) Props.ALL.values().removeIf(o -> o.now.kind() == BATTED && o.now.entity() == p.now.entity()); }
             case SEAL -> { if (p.mine()) { Edge.flash(0xd1122b, .8); Edge.shake(.4); } }
             case BITE -> { if (me(p.now.n())) Edge.shake(.15); }
             case KNOCK -> {
@@ -86,103 +87,75 @@ final class Upyr {
 
     // ── домовина ───────────────────────────────────────────────────────────
 
-    /** Домовина догори дном не буває: низ у нулі, віко з боку -z. open 0..1 — віко відлітає, jump — підскакує від стуку. */
-    static void coffin(Pix x, double open, double jump, double slit) {
-        x.box("dark", 0, 0, 0, 9, 8, 5); x.box("dark", 0, 8, 0, 13, 9, 5); x.box("dark", 0, 17, 0, 9, 5, 5);
-        if (open > 0) { x.box(lit("#2a0409"), 0, 1.5, -2.2, 7, 7, 1); x.box(lit("#3d060d"), 0, 8, -2.2, 10.5, 8.5, 1); x.box(lit("#2a0409"), 0, 16.5, -2.2, 7, 4, 1); }
-        x.in(0, 0, -3 - jump * 2 - open * 12).ry(jump * .15).rx(-1.5 * open);
-        x.box("spruce_planks", 0, .5, 0, 8, 7.5, 1.4); x.box("spruce_planks", 0, 8, 0, 12, 8, 1.4); x.box("spruce_planks", 0, 16, 0, 8, 5, 1.4);
-        x.box("gold", 0, 8, -1, 1.6, 9, .8); x.box("gold", 0, 12.5, -1, 6, 1.6, .8);
-        x.out();
-        x.box("iron", 0, 5, 0, 13.6, 1.2, 5.8); x.box("iron", 0, 14, 0, 13.6, 1.2, 5.8);
-        // червона щілина під віком
-        x.box(lit("#ff2036").fade(slit), 0, .8, -2.9, 9.4 * .9, 20, .5);
-        x.glow("#ff2036", 0, 11, -5, 30, slit * .4);
+    /** Домовина стоїть, віком до +z. open 0..1 — віко падає вперед, knock — підскакує від стуку, glow — світло зсередини. */
+    static void coffin(Pix x, double open, double knock, double glow) {
+        Rig.of("coffin").still(x, new Moves.Pose().r("lid", 1.5 * open, 0, knock * .05).t("lid", 0, -.4 * open, knock * 1.3 + 1.5 * open));
+        x.box(lit("#ff2036").fade(glow * (1 - open)), 0, 1, 3.1, 12.4, 22, .5);
+        x.glow("#ff2036", 0, 12, 5, 34, glow * (open > .5 ? .7 : .35));
     }
 
     private static void standing(Prop p, Pix x, float pt) {
-        double s = p.s(pt), open = ez((s - 2.6) / 1), slit = s < 2.6 ? .3 + .5 * Math.abs(Math.sin(s * 3)) : 1 - .8 * cl((s - 5) / 3), k = p.shown(pt);
-        x.in(0, -46 * (1 - k), 0).ry(Math.toRadians(-p.now.yaw()) + Math.PI);
-        x.in(0, 0, 0).size(2.1); coffin(x, open, s < 2.6 ? Math.max(0, Math.sin(s * 14)) * cl(s - 1) * .5 : 0, slit); x.out();
-        if (s < 9) for (int i = 0; i < 70; i++) {              // туман стягується до домовини
-            double q = x.loop(i, .3), a = rnd(i, 1) * 6.283, d = 70 * (1 - q) + 6;
-            x.spark(i % 3 == 0 ? "#5f5669" : "#8f8399", Math.cos(a) * d, 1 + rnd(i, 2) * 5, Math.sin(a) * d, 4 * cl(9 - s));
-        }
-        if (s > 2.6 && s < 4) for (int i = 0; i < 40; i++) { double q = (s - 2.6) / 1.4, a = rnd(i, 1) * 6.283; x.spark("#4a3018", Math.cos(a) * 50 * q, 24 + rnd(i, 2) * 40 * q - q * q * 50, -8 - Math.abs(Math.sin(a)) * 50 * q, 2.5); }
+        double s = p.s(pt), open = Math.pow(cl((s - 2.6) / .55), 2), bounce = s > 3.15 ? Math.max(0, Math.sin((s - 3.15) * 14)) * .1 * cl(1 - (s - 3.15) * 2) : 0, knock = s < 2.6 ? Math.max(0, Math.sin(s * 14)) * cl(s - .4) * 1.4 : 0;
+        x.in(0, 0, 0).ry(Math.toRadians(-p.now.yaw())).size(2.05 * p.shown(pt)).rz(s < 2.6 ? Math.sin(s * 28) * .025 * cl(s - 1) : 0);
+        coffin(x, open - bounce, knock, s < 2.6 ? .4 + .6 * knock : 1 - .7 * cl((s - 5) / 3));
         x.out();
+        if (s < 9) for (int i = 0; i < 70; i++) {              // туман стягується до домовини
+            double q = x.loop(i, .3), a = rnd(i, 1) * 6.283, d = 90 * (1 - q) + 6;
+            x.spark(i % 3 == 0 ? "#5f1a28" : "#3a2a33", Math.cos(a) * d, 1 + rnd(i, 2) * 5, Math.sin(a) * d, 4 * cl(9 - s));
+        }
+        if (s > 3.1 && s < 4.4) { double q = (s - 3.1) / 1.3, y = Math.toRadians(-p.now.yaw()); for (int i = 0; i < 60; i++) { double a = rnd(i, 1) * 6.283, d = (20 + 50 * rnd(i, 3)) * Math.sqrt(q); x.spark(i % 3 == 0 ? "#8a7a72" : "#4a3a34", Math.sin(y) * 28 + Math.cos(a) * d, 2 + rnd(i, 2) * 18 * q, Math.cos(y) * 28 + Math.sin(a) * d, 5 * (1 - q)); } }
     }
 
     // ── предок ─────────────────────────────────────────────────────────────
 
-    /** rise 0..1 виходить, walk — хода, strike 0..1 — удар плащем, scatter — плащ розлітається, kneel — стає на коліно. */
-    private static void old(Pix x, double rise, double walk, double strike, double scatter, double kneel, double nod, double turn) {
-        double step = Math.sin(x.t * 4) * .35 * walk;
-        x.in(0, -7 * kneel, 0);
-        for (int e = -1; e <= 1; e += 2) {
-            x.in(2 * e, 12, 0).rx(e * step - (e > 0 ? 1.3 * kneel : 0));
-            x.box("#160a10", 0, -7, 0, 3.9, 7, 4);
-            x.in(0, -7, 0).rx(1.4 * kneel); x.box("#0d060a", 0, -5, 0, 3.8, 5, 3.9); x.out();
-            x.out();
-        }
-        x.in(0, 12, 0).rx(.3 * (1 - rise) + .55 * kneel + .25 * strike);
-        x.box("#2a0c14", 0, 0, 0, 8, 12, 4); x.box("#5a1220", 0, 2, 2.1, 3, 9, .5); x.box("gold", 0, 7.5, 2.5, 1.6, 1.6, .6);
-        for (int e = -1; e <= 1; e += 2) {
-            x.in(6 * e, 11, 0).rx(-1.5 * (1 - rise) - 2.2 * strike - e * step * .8 - .6 * kneel).rz(e * (.25 * strike + .08));
-            x.box("#2a0c14", 0, -6, 0, 4, 7, 4); x.box("#b9aeb4", 0, -11, 0, 3.6, 5, 3.6);
-            for (int f = -1; f <= 1; f++) x.box("#1a1014", f * 1.2, -13, 1.2, .8, 2.4, .8);
-            x.out();
-        }
-        // комір і плащ: чим далі розсип, тим менше тканини й більше кажанів
-        for (int e = -1; e <= 1; e += 2) x.box("#7a1020", 5 * e, 4, -3.2, 5, 9, 1);
-        x.in(0, 11, -2.6).rx(.12 + .9 * strike + x.sn(2, .05) + .25 * walk);
-        x.box("#3a0a14", 0, -21 * (1 - .6 * scatter), 0, 12 + 8 * strike, 21 * (1 - .6 * scatter), 1);
-        x.box("#7a1020", 0, -20 * (1 - .6 * scatter), .7, 10 + 7 * strike, 20 * (1 - .6 * scatter), .4);
-        x.out();
-        x.in(0, 12, 0).ry(turn).rx(nod + .5 * kneel);
-        x.box("#b9aeb4", 0, 0, 0, 8, 8, 8); x.box("#d9d3dc", 0, 6.5, -.3, 8.6, 2.2, 8.6); x.box("#d9d3dc", 0, -4, -4, 8.5, 11, 1.2);
-        x.box("#d9d3dc", 0, -4, 4.1, 3, 5, .8);
-        x.box("gold", 0, 8.4, 0, 7, 1.4, 7); for (int i = 0; i < 4; i++) { x.in(0, 9.6, 0).ry(i * 1.5708); x.box("gold", 0, 0, 3, 1.4, 2.4, .8); x.out(); }
-        for (int e = -1; e <= 1; e += 2) { x.box(lit("#ff3344"), 2 * e, 3.4, 4, 1.8, 1.4, .6); x.glow("#ff2036", 2 * e, 4, 5, 9, .7); }
-        for (int e = -1; e <= 1; e += 2) x.box(m("#ffffff"), 1.2 * e, .6, 4.1, .8, 1.4, .5);
-        x.out();
-        x.out();
-        x.out();
-        // половина плаща летить слідом
-        int n = 5 + (int) (9 * scatter);
-        for (int i = 0; i < n; i++) {
-            double a = i * 2.4 + x.t * 1.3, d = 9 + 9 * rnd(i, 1) + 26 * scatter;
-            x.in(Math.cos(a) * d, 10 + rnd(i, 2) * 26 + x.sn(2, 3, i), -8 - 8 * rnd(i, 3) + Math.sin(a) * d * .6).ry(-a).size(.55);
-            bat(x, i);
-            x.out();
-        }
+    static final int[] LONG = {0, 34, 58, 56, 40, 30, 30, 48, 94, 60};
+    /** Який прийом триває: остання подія на Предкові. */
+    static Prop move(Entity m) {
+        Prop last = null;
+        for (Prop c : Props.CUES) if (c.now.kind() == ANCIENT && c.now.entity() == m.getId()) last = c;
+        return last != null && last.age <= LONG[last.now.n()] ? last : null;
     }
 
     static void ancestor(Prop p, LivingEntity m, Pix x, float pt) {
         if (m.deathTime > 0) return;                    // далі його малює KNEEL
-        double yaw = Math.toRadians(-body(m, pt));
+        double yaw = Math.toRadians(-body(m, pt)), s = p.s(pt);
         boolean scene = p.now.n() == 0;
-        double s = p.s(pt), rise = scene ? ez((s - 3) / 2.2) : 1, come = scene ? ez((s - 5) / 3) : 1;
-        if (scene && s < 2.6) return;
-        double speed = m.getDeltaMovement().horizontalDistance(), blow = scene ? 0 : Math.max(0, Math.sin(x.t * 1.4)) > .92 ? Math.max(0, Math.sin(x.t * 1.4) - .92) / .08 : 0;
-        double hurt = m.hurtTime > 0 ? (m.hurtTime - pt) / 10 : 0;
-        x.in(0, scene ? 0 : 3 + x.sn(1.6, 2), 0).ry(yaw).in(0, 0, -26 * (1 - come)).size(1.72);
-        old(x, rise, scene ? cl(Math.sin(come * 3.14) * 1.4) : Math.min(1, speed * 5) * .6, blow, cl(hurt), 0,
-                Math.toRadians(Mth.lerp(pt, m.xRotO, m.getXRot())) * .6, Math.toRadians(-Mth.wrapDegrees(Mth.rotLerp(pt, m.yHeadRotO, m.getYHeadRot()) - body(m, pt))));
+        if (scene && s < 2.75 && x.melt == null) return;
+        Prop c = move(m);
+        int n = c == null ? 0 : c.now.n();
+        double u = c == null ? 0 : c.s(pt), come = scene ? ez((s - 4.2) / 1.6) : 1;
+        if (n == ua.rasy.upyr.Crypt.VANISH && u > .3) return;
+        double thin = n == ua.rasy.upyr.Crypt.VANISH ? 1 - cl(u / .3) : n == ua.rasy.upyr.Crypt.STRIKE ? ez(u / .25) : 1;
+        x.hurt = m.hurtTime > 0;
+        x.in(0, 0, 0).ry(yaw).in(0, 0, -24 * (1 - come));
+        if (p.now.n() == 2) {
+            double grow = n == ua.rasy.upyr.Crypt.MORPH ? .75 + .25 * ez((u - 1.5) / .3) : 1;
+            x.size(1.3 * grow); Rig.of("bloodbeast").draw(m, x, pt, n == ua.rasy.upyr.Crypt.MORPH ? 0 : n, u);
+        } else { x.size(1.3 * thin, 1.3 * (2 - thin), 1.3 * thin); Rig.of("ancestor").draw(m, x, pt, scene ? 21 : n, scene ? s - 2.75 : u); }
         x.out(); x.out();
+        x.hurt = false;
     }
 
-    /** Після перемоги предок стає на коліно й тане кажанами. */
+    private static final Moves.State LAST = new Moves.State(3);
+    /** Після перемоги: знову людина, стає на коліно, кладе корону й розсипається. */
     private static void kneel(Prop p, Pix x, float pt) {
-        double s = p.s(pt), k = ez(s / .8), melt = cl((s - 1.7) / 1.6);
-        x.in(0, 0, 0).ry(Math.toRadians(-p.now.yaw())).size(1.72);
-        if (melt < 1) { x.in(0, 0, 0).size(1 - melt * .35, 1 - melt * .9, 1 - melt * .35); old(x, 1, 0, 0, melt, k, .3 * k, 0); x.out(); }
-        for (int i = 0; i < 14 * Math.ceil(melt); i++) {
-            double a = i * .9 + melt * 5;
-            x.in(Math.cos(a) * 46 * melt, 12 + rnd(i, 1) * 20 + melt * 50, Math.sin(a) * 46 * melt).ry(-a).size(.7 * (1 - melt * .8));
-            bat(x, i);
+        double s = p.s(pt);
+        if (s > 4.4) { if (p.melt == null) p.melt = new Melt(Melt.LOST, 0, p.owner); p.gone = (int) ((s - 4.4) * 20); }
+        LAST.t = p.melt == null ? x.t : LAST.t; LAST.move = 20; LAST.s = s;
+        if (p.gone < 40) {
+            x.in(0, 0, 0).ry(Math.toRadians(-p.now.yaw())).size(1.3);
+            Rig.of("ancestor").still(x, Moves.of("ancestor", LAST));
             x.out();
         }
-        x.out();
+        Melt was = x.melt; x.melt = null;
+        for (int i = 0; i < 16; i++) {                         // бувша подоба злітає з нього зграєю
+            double q = cl((s - i * .03) / 1.3), a = i * 2.4 + q * 3, d = 12 + 130 * q * q;
+            if (q >= 1) continue;
+            x.in(Math.cos(a) * d, 20 + rnd(i, 1) * 26 + q * 60, Math.sin(a) * d).ry(-a + 1.57).size(1.1 * (1 - q * q));
+            bat(x, i, 0); x.out();
+        }
+        for (int i = 0; i < 30 * cl(s - 4.4) * cl(7 - s); i++) { double q = x.loop(i, .5); x.spark(i % 3 == 0 ? "#ff5a5a" : "#9a8a94", (rnd(i, 1) - .5) * 30, 4 + q * 70, (rnd(i, 2) - .5) * 30, 2.4 * (1 - q)); }
+        x.melt = was;
     }
 
     // ── укус ───────────────────────────────────────────────────────────────
@@ -216,24 +189,39 @@ final class Upyr {
 
     // ── кажан ──────────────────────────────────────────────────────────────
 
-    static void bat(Pix x, int i) {
-        x.box("#3a2a34", 0, -3, 0, 4, 6, 3); x.box("#4a3540", 0, 3, 1, 4, 4, 4);
-        double f = .2 + Math.sin(x.t * 18 + i) * .8;
-        for (int e = -1; e <= 1; e += 2) {
-            x.box("#4a3540", 1.2 * e, 6.5, 1, 1.2, 2, 1); x.box(lit("#ff3344"), e, 4.6, 3.1, .8, .8, .4);
-            x.in(2 * e, 0, 0).ry(-e * f); x.box("#5a1f30", 4.5 * e, -3, 0, 9, 6, .7); x.box("#3a121e", 10 * e, -1, 0, 4, 4, .6); x.out();
+    /** Один зі зграї; tuck 1 — склав крила. */
+    static void bat(Pix x, int i, double tuck) { Rig.of("bat").still(x, Moves.bat(x.t * (19 + 5 * rnd(i, 4)) + i * 1.7, tuck, .3 * (1 - tuck))); }
+
+    /** Де у постаті людини сидить кожен кажан. */
+    private static final double[][] BODY = {{0, 25, 0}, {-5, 20, 1}, {0, 20, 2}, {5, 20, 1}, {-7, 14, 0}, {-2, 14, 2}, {3, 14, -2}, {7, 14, 0}, {-3, 9, 1}, {3, 9, 1}, {-3, 4, 0}, {3, 4, 0}, {-3, -1, 0}, {3, -1, 0}, {0, 17, -3}, {0, 22, -2}};
+    private static final double FAR = 165;
+
+    /** Перетворення. n 0: тіло розсипається на зграю, вона розлітається й за десять блоків тане. n 1: злітається, обліплює постать і стає людиною. */
+    private static void bats(Prop p, Pix x, float pt) {
+        double s = p.s(pt), yaw = p.entity() == null ? 0 : Math.toRadians(-body(p.entity(), pt));
+        boolean back = p.now.n() == 1, eyes = p.mine() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        for (int i = 0; i < BODY.length; i++) {
+            double[] h = BODY[i];
+            double hx = h[0] * Math.cos(yaw) + h[2] * Math.sin(yaw), hz = -h[0] * Math.sin(yaw) + h[2] * Math.cos(yaw), a = i * 2.4 + .7, up = .12 + .5 * rnd(i, 2), late = i * .02;
+            double q = back ? 1 - cl((s - late) / .85) : cl((s - late) / 1.7), go = back ? q * q : q * (.55 + .45 * q), turn = a + (1 - go) * (back ? 2.6 : -1.8) * (go > 0 ? 1 : 0), d = FAR * go;
+            double far = cl((d - FAR * .5) / (FAR * .5)), size = back ? 1 - far : 1 - far * far * (3 - 2 * far), tuck = back ? cl((s - late - .7) / .2) : 1 - cl((s - late) / .15);
+            if (back) size *= 1 - ez((s - 1.05 - late * .6) / .35); else size *= .6 + .4 * cl(s * 5);
+            double px = hx + Math.cos(turn) * d, py = h[1] + up * d + Math.sin(s * 7 + i) * 3 * Math.min(1, go * 4), pz = hz + Math.sin(turn) * d;
+            if (size < .02 || eyes && px * px + pz * pz < 26 * 26) continue;
+            x.in(px, py, pz).ry(tuck > .5 ? yaw : back ? -turn - 1.57 : -turn + 1.57).size(size * 1.05);
+            bat(x, i, tuck); x.out();
         }
+        double puff = back ? cl((s - .85) / .7) : cl(s / .6);
+        if (puff > 0 && puff < 1) for (int i = 0; i < 46; i++) { double a = rnd(i, 1) * 6.283, d = 5 + 22 * puff * rnd(i, 2); x.spark(i % 4 == 0 ? "#ff2036" : i % 2 == 0 ? "#3a121e" : "#1a0c12", Math.cos(a) * d, 2 + rnd(i, 3) * 30 + puff * 6, Math.sin(a) * d, 3.4 * (1 - puff)); }
     }
 
-    /** Сім малих кажанів злітаються в одного або розлітаються. */
-    private static void bats(Prop p, Pix x, float pt) {
-        double q = cl((p.age + pt) / 14), w = Math.sin(q * 3.14);
-        for (int i = 0; i < 7; i++) {
-            double a = i * .9 + q * 6;
-            x.in(Math.cos(a) * 30 * w, 16 + Math.sin(i * 2) * 12 * w, Math.sin(a) * 30 * w).ry(-a).size(.8);
-            bat(x, i);
-            x.out();
-        }
+    /** Гравець у формі кажана. */
+    static void flying(LivingEntity e, Pix x, float pt) {
+        double v = e.getDeltaMovement().horizontalDistance(), yaw = Mth.rotLerp(pt, e.yBodyRotO, e.yBodyRot), calm = 1 - cl(v * 3), vy = e.getY() - e.yo;
+        double turn = Mth.wrapDegrees(e.yBodyRot - e.yBodyRotO);
+        x.in(0, 1 + x.sn(3.1, 1.2) * calm, 0).ry(Math.toRadians(-yaw)).rz(cl(Math.abs(turn) / 20) * Math.signum(turn) * .6).size(1.15);
+        Rig.of("bat").still(x, Moves.bat(x.t * (15 + 9 * cl(vy * 3) + 6 * calm), vy < -.12 ? .35 : 0, .1 + .75 * cl(v * 2)).r("head", 0, Math.toRadians(-Mth.wrapDegrees(Mth.rotLerp(pt, e.yHeadRotO, e.getYHeadRot()) - yaw)), 0));
+        x.out();
     }
 
     // ── чорне сонце ────────────────────────────────────────────────────────
@@ -281,12 +269,18 @@ final class Upyr {
                 ps.pushPose();
                 getParentModel().body.translateAndRotate(ps);
                 flip(ps, 12);
-                double q = knock == null ? 0 : Math.max(0, Math.sin(knock.s(pt) * 16)) * cl(1.2 - knock.s(pt)), k = carry.shown(pt);
-                x.in(0, -3, -6.5).rz(Math.sin(swing * .66) * .07 * amount).size(Math.max(.01, k));
-                coffin(x, 0, q, .35 + .6 * q + .6 * carry.a(pt));
+                double q = knock == null ? 0 : Math.max(0, Math.sin(knock.s(pt) * 16)) * cl(1.2 - knock.s(pt)), k = carry.shown(pt), turn = Mth.clamp(Mth.wrapDegrees(p.yBodyRot - p.yBodyRotO), -12, 12), step = Math.abs(Math.sin(swing * .666)) * amount;
+                carry.look += (turn * .02 - carry.look) * .12;                     // важка: відстає на поворотах і осідає на кожному кроці
+                x.in(0, -7.5 - step * .5, -5.4).rz(Math.sin(swing * .666 - .5) * .05 * amount + carry.look).rx(.07 + step * .03).ry(Math.PI).size(Math.max(.01, .98 * k));
+                coffin(x, 0, q, .25 + .6 * q + .7 * carry.a(pt));
                 x.out();
-                for (int e = -1; e <= 1; e += 2) { x.box("iron", 2.6 * e, 0, 2.2, 1.2, 12, .5); x.box("iron", 2.6 * e, 11.6, -1, 1.2, .7, 6.5); }      // ланцюги на грудях і плечах
-                x.box("iron", 0, 4, 2.4, 8.6, 1.2, .5);
+                String L = "#4a2d1b", D = "#33200f";
+                for (int e = -1; e <= 1; e += 2) {                                 // шкіряні лямки: через плече, по грудях, під руку
+                    x.box(L, 2.7 * e, 4, 2.35, 1.6, 8.4, .7); x.box(D, 2.7 * e, 12, -.4, 1.6, .7, 6.4); x.box("gold", 2.7 * e, 7.6, 2.8, 2, 1.6, .4);
+                    x.in(2.7 * e, 4.2, 2.3).rz(e * .85); x.box(L, 0, -4, 0, 1.5, 4.4, .65); x.out();
+                    x.box(L, 4.4 * e, 1, -.6, .7, 1.6, 6);
+                }
+                x.box("iron", 0, 6.2, 2.7, 4.6, .7, .5); x.box("iron", 0, 5.8, 2.9, 1.4, 1.5, .5);
                 ps.popPose();
             }
             if (gaze != null || seal != null) {

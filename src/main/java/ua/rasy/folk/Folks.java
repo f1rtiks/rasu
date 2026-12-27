@@ -44,7 +44,7 @@ public final class Folks {
         if (!e.getEntity().isAlive()) return;
         with(e.getEntity(), (p, k, t) -> k.tick(p, t));
         if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && !inTrial(p)) Planet.heavy(p);
-        if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && inTrial(p) && Trail.of(p) == null && !p.isCreative() && !p.isSpectator()) {
+        if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && inTrial(p) && Trail.of(p) == null && !ua.rasy.upyr.Crypt.holds(p) && !p.isCreative() && !p.isSpectator()) {
             ServerLevel l = p.server.overworld();                 // квест зник, а гравець лишився в його світі
             BlockPos at = Site.top(l, l.getSharedSpawnPos().getX(), l.getSharedSpawnPos().getZ());
             p.teleportTo(l, at.getX() + .5, at.getY(), at.getZ() + .5, p.getYRot(), 0);

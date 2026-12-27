@@ -62,6 +62,19 @@ final class Rig {
 
     private static final Map<LivingEntity, Moves.State> STATES = new WeakHashMap<>();
 
+    /** Річ без пам'яті: домовина, малий кажан. */
+    void still(Pix x, Moves.Pose p) {
+        for (Part r : roots) part(r, x, p, false, false);
+        if (glow != null) for (Part r : roots) part(r, x, p, true, false);
+    }
+
+    /** move — прийом боса, s — скільки секунд він триває. */
+    void draw(LivingEntity m, Pix x, float pt, int move, double s) {
+        Moves.State o = STATES.computeIfAbsent(m, k -> new Moves.State(k.getId()));
+        o.move = move; o.s = s;
+        draw(m, x, pt);
+    }
+
     void draw(LivingEntity m, Pix x, float pt) {
         Moves.State o = STATES.computeIfAbsent(m, k -> new Moves.State(k.getId()));
         if (x.melt == null) o.see(m, pt, x.t);                       // розпадається в тій позі, в якій застали

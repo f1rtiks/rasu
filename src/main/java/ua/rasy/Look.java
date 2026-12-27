@@ -16,8 +16,10 @@ import net.neoforged.neoforge.network.PacketDistributor;
  * entity — номер істоти, до якої річ прив'язана, або -1; a, b, n — те, що описано біля виду; age — скільки тактів річ уже існує.
  */
 public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, int n, int age) {
-    /** Упир. GAZE a поступ. CARRY a близькість світанку. COFFIN — поставлена домовина. ANCESTOR n 0 виходить, 1 б'ється. */
+    /** Упир. GAZE a поступ. CARRY a близькість світанку. COFFIN — поставлена домовина. ANCESTOR n 0 виходить, 1 людина, 2 кажан, a здоров'я. */
     public static final int GAZE = 1, BITTEN = 2, CARRY = 3, COFFIN = 4, ANCESTOR = 5;
+    /** Склеп Упиря. SEALED домовина на печаті, age — коли відчиняться сходи. NICHE a відчинена. BOWL a повна. BATTED гравець у формі кажана. */
+    public static final int SEALED = 6, NICHE = 7, BOWL = 8, BATTED = 9;
     /** Мавка. SPROUT a ріст, b здоров'я. SONG — звідки пісня. WISP a настрій -1..1, n дар або -1. DEER a здоров'я, b страх, n цвіт, від'ємний — спить. FACE yaw куди дивиться, a жар. GROW n частина дерева, b секунд. VEINS n скільки жил. */
     public static final int SPROUT = 10, EYES = 11, SONG = 12, WISP = 13, DEER = 14, FACE = 15, GROW = 16, VEINS = 17;
     /** Мольфар. ROD a заряд, b як близько небесна блискавка. ALTAR n стихія, a чи розкрився. SIGNS n порядок по два біти й поступ від восьмого. */
@@ -82,6 +84,8 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public static final int GUISE = 300;
     /** Кінець речей квесту. GONE на гравцеві: усе його розпадається, a 1 — виконано, n раса. PUFFED — щезла істота, a зріст. LIFTED — щез блок n, a 1 — виконано, b раса. SPENT — щез предмет із рук, n раса. */
     public static final int GONE = 1200, PUFFED = 1201, LIFTED = 1202, SPENT = 1203;
+    /** Разові склепу. ANCIENT на Предкові, n — прийом із {@link ua.rasy.upyr.Crypt}. BLED від істоти до чаші: a, b, yaw — зсув по x, z, y. SPIKED n — за скільки тактів удар. */
+    public static final int ANCIENT = 1210, BLED = 1211, SPIKED = 1212, SIPPED = 1213, CREAK = 1214, ENTERED = 1215;
 
     private static final double RANGE = 96;
 

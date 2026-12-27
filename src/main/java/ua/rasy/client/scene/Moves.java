@@ -35,7 +35,7 @@ final class Moves {
 
     /** Що істота пам'ятає між кадрами. */
     static final class State {
-        final int id; double t, dt, last = -1, walk, go, angry, air, swung = 9, hurt = 9, yaw, pitch, dead, swell, body, vy; int hits; boolean was, sore;
+        final int id; double t, dt, last = -1, walk, go, angry, air, swung = 9, hurt = 9, yaw, pitch, dead, swell, body, vy; int hits, move; double s; boolean was, sore;
         final Spring drag = new Spring(90, 9), side = new Spring(80, 7), up = new Spring(150, 8), lean = new Spring(60, 11), jolt = new Spring(130, 9);
         State(int id) { this.id = id; }
 
@@ -156,7 +156,7 @@ final class Moves {
 
     static Pose of(String name, State o) {
         Pose p = new Pose();
-        switch (name) { case "hunter" -> hunter(p, o); case "bandit" -> bandit(p, o); case "rotwood" -> rotwood(p, o); case "moss_spider" -> spider(p, o); case "keg" -> keg(p, o); case "zlyden" -> zlyden(p, o); default -> { stride(p, o, 12, 6, 3, 0, 0); common(p, o, 1); fall(p, o, 5); } }
+        switch (name) { case "hunter" -> hunter(p, o); case "bandit" -> bandit(p, o); case "rotwood" -> rotwood(p, o); case "moss_spider" -> spider(p, o); case "keg" -> keg(p, o); case "zlyden" -> zlyden(p, o); case "ancestor" -> ancestor(p, o); case "bloodbeast" -> beast(p, o); case "crypt_guard" -> guard(p, o); default -> { stride(p, o, 12, 6, 3, 0, 0); common(p, o, 1); fall(p, o, 5); } }
         cloth(p, o);
         return p;
     }
@@ -324,6 +324,126 @@ final class Moves {
         u = o.habit(4, 5, 3.8, 2.6); k = bell(u);                                                // винюхує, витягнувши носа
         if (u >= 0) p.r("head", -.3 * k + sin(u * 46) * .04 * k, sin(u * 9) * .4 * k, 0).r("nose", sin(u * 46) * .16 * k - .2 * k, 0, 0).r("body", .14 * k, sin(u * 9) * .15 * k, 0);
         fall(p, o, 2.6);
+    }
+
+    // ── Предок: статечний, плащ-крила огортають його, доки не нападе ────────
+
+    /** Крила-плащ: open 0 висить за спиною, 1 розкритий; wrap 1 — загорнувся; lift — угору, flap — помах другої ланки. */
+    private static void wings(Pose p, double open, double wrap, double lift, double flap, State o) {
+        for (int e = -1; e <= 1; e += 2) {
+            String n = e > 0 ? "l" : "r";
+            double a = 1.12 + (.12 - 1.12) * open, b = 1.5 + (.1 - 1.5) * open;
+            a += (-.75 - a) * wrap; b += (-1.3 - b) * wrap;
+            p.r("wing_" + n, .1 * (1 - open) + o.drag.x * .3, e * a, e * (lift - .1 * (1 - open)) - o.side.x * .12).r("wing2_" + n, 0, e * b, e * flap);
+        }
+    }
+
+    private static void claws(Pose p, State o, double curl) {
+        for (String c : new String[]{"clawm_r", "clawm_l"}) for (int i = 0; i < 4; i++) { double w = sin(o.t * 2.3 + i * .7 + (c.endsWith("r") ? 0 : 2)) * .16; p.r(c + i, -curl * .5 + w, 0, 0).r(c + i + "t", curl * .9 - w, 0, 0); }
+    }
+
+    static void ancestor(Pose p, State o) {
+        double g = o.go, w = o.walk * .7, br = sin(o.t * 1.2), real = o.walk, u = o.s, open = 0, wrap = 0, lift = sin(o.t * 1.2) * .04, flap = sin(o.t * 1.2 - .7) * .05, curl = .35;
+        o.walk = w; stride(p, o, 14, 6.5, 2.6, .3, .03); o.walk = real;
+        common(p, o, 2.5); alive(p, o, 14, .7);
+        p.r("body", .05 + .18 * g + br * .015, sin(w) * .1 * g, 0).r("head", -.05 - .14 * g, 0, 0).r("jaw", .04 + Math.max(0, br) * .03, 0, 0);
+        p.r("arm_r", -.35 - .35 * g + sin(w + 1) * .2 * g, .2, -.12).r("fore_r", -.85, 0, .3).r("arm_l", -.3 - .5 * g - sin(w + 1) * .2 * g, -.2, .12).r("fore_l", -.75, 0, -.3);
+        p.r("collar", o.drag.x * .15, 0, 0).r("sway_hair", o.drag.x * .5 + sin(o.t * 1.6) * .04, 0, -o.side.x * .5).r("sway_lock1", 0, 0, sin(o.t * 1.6 + 1) * .04 - o.side.x * .3).r("sway_lock-1", 0, 0, sin(o.t * 1.6 + 2) * .04 - o.side.x * .3);
+        open = .12 + .18 * g + Math.max(0, o.drag.x) * .1;
+        if (o.move == 0) {
+            double h = o.habit(0, 3, 5, 3.6), k = bell(h);                                       // загортається в плащ і позирає з-під нього
+            if (h >= 0) { wrap = k; open *= 1 - k; p.r("head", .18 * k, sin(h * 7) * .3 * k, 0).r("body", .08 * k, 0, 0); }
+            h = o.habit(1, 3, 5, 3); k = bell(h);                                                // розглядає пазурі
+            if (h >= 0) { p.to("arm_r", k, -1.35, .5, 0).to("fore_r", k, -1.1, sin(h * 9) * .6 * k, 0).r("head", .25 * k, -.3 * k, .1 * k); curl += .9 * Math.max(0, sin(h * 24)) * k; }
+            h = o.habit(2, 3, 5, 3.2); k = bell(h);                                              // розправляє крила
+            if (h >= 0) { open += (1 - open) * k; lift += .4 * k + sin(h * 14) * .1 * k; p.r("body", -.14 * k, 0, 0).r("head", -.3 * k, 0, 0).r("jaw", .4 * k, 0, 0).to("arm_r", k, -.3, .2, -.9).to("arm_l", k, -.3, -.2, .9); }
+            if (o.swung < .75) {                                                                 // пазурі навхрест
+                double q = o.swung / .75, c = key(q, 0, -.4, .2, 1, .5, 1.05, 1, 0), z = bell(cl(q * .9 + .1)); boolean r = o.hits % 2 == 0; int e = r ? 1 : -1; String m = r ? "r" : "l";
+                p.to("arm_" + m, z, -2.6 + 1.9 * cl(c), e * (.2 + .6 * c), -e * (.6 - .7 * cl(c))).to("fore_" + m, z, -.8 + .65 * cl(c), 0, 0).r("body", .4 * c * z, e * .8 * c * z, 0).t("body", 0, 0, 2.5 * cl(c) * z).r("head", -.3 * c * z, -e * .5 * c * z, 0).r("jaw", .5 * z, 0, 0); open += .5 * z; curl = .1;
+            }
+        }
+        switch (o.move) {
+            case 1 -> {                                                                          // коса: замах крилом, тоді повний оберт
+                double wind = key(u, 0, 0, .6, 1, .85, 1, 1.0, 0, 9, 0), spin = key(u, .84, 0, 1.25, 1, 1.7, 1), z = key(u, 0, 0, .3, 1, 1.35, 1, 1.7, 0);
+                open = z; lift += -.25 * z; flap += -.1 * z;
+                p.r("body", .22 * z, -1.25 * wind + spin * 6.283, .12 * wind).t("body", 0, -2.4 * z, 0).r("leg_r", -.35 * z, 0, -.16 * z).r("shin_r", .5 * z, 0, 0).r("leg_l", .3 * z, 0, .16 * z).r("shin_l", .35 * z, 0, 0).r("head", -.2 * z, .9 * wind, 0).r("jaw", .4 * z, 0, 0);
+                p.to("arm_r", z, -.9, 0, -1.2).to("arm_l", z, -.9, 0, 1.2).to("fore_r", z, -.3, 0, 0).to("fore_l", z, -.3, 0, 0); curl = .1;
+            }
+            case 2 -> {                                                                          // шипи: встромляє пазурі в підлогу
+                double z = key(u, 0, 0, .3, -.4, .6, 1, 2.6, 1, 2.9, 0), y = cl(z), q = sin(o.t * 38) * .02 * y; open = .55 * y; lift += .5 * y + q; 
+                p.t("root", 0, -6 * y, 0).r("leg_r", -1.35 * y, 0, 0).r("shin_r", 1.5 * y, 0, 0).r("leg_l", .35 * y, 0, 0).r("shin_l", 1.2 * y, 0, 0).r("body", .75 * y - .3 * cl(-z), 0, q).r("head", -.75 * y, 0, 0).r("jaw", .35 * y, 0, 0);
+                for (int e = -1; e <= 1; e += 2) p.to("arm_" + (e > 0 ? "l" : "r"), Math.abs(z) > .01 ? 1 * cl(Math.abs(z) * 1.4) : 0, z < 0 ? -2.7 : -1.25 + q * 3, -e * .15, e * .25).to("fore_" + (e > 0 ? "l" : "r"), cl(Math.abs(z) * 1.4), z < 0 ? -.4 : -.15, 0, 0);
+                curl = .1;
+            }
+            case 3 -> {                                                                          // кличе зграю: руки й крила навстіж
+                double z = key(u, 0, 0, .5, -.35, .8, 1, 2.2, 1, 2.8, 0), y = cl(z); open = y; wrap = cl(-z * 2.4); lift += .3 * y + sin(o.t * 11) * .22 * y; flap += sin(o.t * 11 - .8) * .2 * y;
+                p.t("root", 0, 3 * y + sin(o.t * 5) * .6 * y, 0).r("body", -.22 * y + .3 * cl(-z), 0, 0).r("head", -.35 * y, 0, 0).r("jaw", .7 * y, 0, 0).to("arm_r", y, -.7, .3, -1.25).to("arm_l", y, -.7, -.3, 1.25).to("fore_r", y, -.4, 0, 0).to("fore_l", y, -.4, 0, 0).r("leg_r", .2 * y, 0, 0).r("leg_l", .35 * y, 0, 0); curl = 0;
+            }
+            case 5 -> {                                                                          // виринає з темряви: лапа згори
+                double z = key(u, 0, 0, .35, -.5, .75, -.5, .85, 1, 1.1, 1, 1.5, 0), y = cl(z), k = cl(Math.abs(z) * 2); open = .8 * k; lift += .6 * cl(-z * 2) - .2 * y;
+                p.r("body", .55 * y - .25 * cl(-z), 0, 0).t("body", 0, 0, 2.5 * y).to("arm_r", k, z < 0 ? -2.8 : -.7, .1, -.2).to("arm_l", k, z < 0 ? -2.8 : -.7, -.1, .2).to("fore_r", k, z < 0 ? -.5 : -.1, 0, 0).to("fore_l", k, z < 0 ? -.5 : -.1, 0, 0).r("jaw", .7 * k, 0, 0).r("head", -.2 * k, 0, 0); curl = .1;
+            }
+            case 6 -> {                                                                          // ламається й росте
+                double z = Pix.ez(u / 1.3), q = sin(o.t * 46) * .08 * z; open = z; lift += .5 * z + q; wrap = 0;
+                p.r("body", .5 * sin(u * 5) * z, q * 2, q).r("head", -.6 * z, q * 3, q).r("jaw", .8 * z, 0, 0).to("arm_r", z, -1.2 + q * 2, 0, -1).to("arm_l", z, -1.2 - q * 2, 0, 1).s("root", 1 + .35 * z, 1 + .2 * z, 1 + .35 * z).t("root", 0, 8 * z, 0);
+            }
+            case 20 -> {                                                                         // спочив: стає на коліно й кладе корону
+                double k = Pix.ez(u / 1.1), take = Pix.ez((u - 1.4) / .7), put = Pix.ez((u - 2.3) / .9), rest = Pix.ez((u - 3.2) / .8); open = .1; wrap = 0;
+                p.t("root", 0, -6.4 * k, 0).r("leg_r", -1.45 * k, 0, 0).r("shin_r", 1.5 * k, 0, 0).r("leg_l", .3 * k, 0, 0).r("shin_l", 1.25 * k, 0, 0).r("body", .25 * k + .4 * put, 0, 0).r("head", .15 * k + .3 * put + .15 * rest, 0, 0);
+                double a = take * (1 - rest); p.to("arm_r", a, -2.7 + 1.6 * put, .55 - .5 * put, 0).to("arm_l", a, -2.7 + 1.6 * put, -.55 + .5 * put, 0).to("fore_r", a, -.9 + .75 * put, 0, 0).to("fore_l", a, -.9 + .75 * put, 0, 0);
+                p.t("crown", 0, 2.5 * take - 24 * put, 13 * put + 2 * sin(put * Math.PI)).r("crown", .1 * take - .8 * put, 0, .1 * sin(put * 6)); curl = .5 - .4 * take;
+            }
+            case 21 -> {                                                                         // виходить із домовини: спершу руки навхрест
+                double k = 1 - Pix.ez(u / 1.6); p.to("arm_r", k, -.95, .8, 0).to("fore_r", k, -1.5, 0, 0).to("arm_l", k, -.95, -.8, 0).to("fore_l", k, -1.5, 0, 0).r("head", .35 * k, 0, 0); wrap = 0; open = .1 * (1 - k) + bell(cl((u - 1.7) / 1.6)) * .9; lift += bell(cl((u - 1.7) / 1.6)) * .35; p.r("head", -.3 * bell(cl((u - 1.7) / 1.6)), 0, 0).r("jaw", .5 * bell(cl((u - 1.7) / 1.6)), 0, 0);
+            }
+            default -> { }
+        }
+        wings(p, cl(open), cl(wrap), lift, flap, o); claws(p, o, curl);
+        p.r("sway_front", 0, 0, 0).s("body", 1, 1 + br * .006, 1 + br * .012);
+    }
+
+    // ── друга подоба: велетенський кажан ───────────────────────────────────
+
+    static void beast(Pose p, State o) {
+        double f = o.t * 6.2, fl = sin(f), u = o.s, k = 1, sweep = 0, flat = 0, rise = -fl * 2.2;
+        double lean = .1, head = 0, jaw = .12 + Math.max(0, sin(o.t * 1.7)) * .12;
+        if (o.move == 7) {                                                                       // піке: складає крила й летить стрімголов
+            double pre = key(u, 0, 0, .5, 1, 1.1, 1, 1.25, 0), go = key(u, 1.1, 0, 1.3, 1, 2.1, 1, 2.4, 0); k = 1 - .85 * go; sweep = .95 * go - .25 * pre; lean += -.55 * pre + 1.0 * go; head = .5 * pre - .75 * go; jaw = .3 * pre + .9 * go;
+            p.r("root", 0, 0, sin(o.t * 30) * .03 * pre);
+        } else if (o.move == 8) { double z = key(u, 0, 0, .5, -.6, .9, 1, 4.2, 1, 4.7, 0); k = 1 - .3 * cl(z); lean += -.5 * z; head = -.4 * cl(z); jaw = .2 + .9 * cl(z) + sin(o.t * 40) * .05 * cl(z); p.t("head", sin(o.t * 50) * .3 * cl(z), 0, 0); }
+        else if (o.move == 9) { flat = key(u, 0, 0, .3, 1, 2.4, 1, 3, 0); k = 1 - flat; lean += .9 * flat; head = -.5 * flat + sin(o.t * 2.4) * .12 * flat; jaw = .45 * flat; rise *= 1 - flat; }
+        else if (o.move == 2) { double z = bell(cl(u / 2.9)); lean += .4 * z; jaw += .5 * z; p.r("root", 0, sin(u * 9) * .2 * z, 0); }
+        common(p, o, 4);
+        p.t("root", 0, rise * k - 5 * flat, 0).r("body", lean + fl * .05 * k, 0, -o.lean.x * 2 + sin(o.t * 2.2) * .08 * flat).r("head", head - fl * .05 * k + (o.move == 0 ? glance(o, 1.2, 4) * .1 : 0), (o.move == 0 ? glance(o, 1.6, 8) * .3 : 0) + sin(o.t * 2.4) * .35 * flat, sin(o.t * 1.9) * .2 * flat).r("jaw", jaw, 0, 0);
+        for (int e = -1; e <= 1; e += 2) {
+            String n = e > 0 ? "l" : "r"; double w1 = .15 + fl * .62, w2 = sin(f - 1) * .6 - .1;
+            p.r("wing_" + n, 0, e * (sweep + .25 * flat + cl(-fl) * .2 * k), e * (w1 * k + .35 * (1 - k) * (1 - flat) - .32 * flat + sin(o.t * 3 + e) * .05 * flat)).r("wing2_" + n, 0, e * (sweep * 1.1 + .15 * flat), e * (w2 * k - .1 * flat));
+            p.r("ear" + e, -.2 * o.jolt.x + (Pix.rnd((int) (o.t * 2), 3 + e) > .7 ? sin(o.t * 2 % 1 * 12.6) * .2 : 0), 0, -e * (.25 * jaw)).r("leg_" + n, .3 + sin(f + .8) * .12 * k - .7 * sweep, 0, e * .15 * flat).r("shin_" + n, .3 + sin(f + .4) * .15 * k, 0, 0);
+            for (int i = 0; i < 3; i++) p.r("toe_" + n + i, sin(o.t * 3 + i + e) * .15 - .7 * cl(sweep), 0, 0);
+        }
+    }
+
+    // ── вартовий склепу: волочить ногу, лампадка гойдається ────────────────
+
+    private static void guard(Pose p, State o) {
+        double g = o.go, a = o.angry, w = o.walk, s = sin(w), limp = Math.pow(Math.max(0, sin(w)), 2) * g;
+        stride(p, o, 12, 5.4, 2.4, .4 + limp * 1.1, .04); common(p, o, 1); alive(p, o, 12, .8);
+        p.r("body", .2 + .1 * g, s * .16 * g, s * .16 * g).r("head", -.1 + sin(o.t * 1.3) * .04, 0, .14 + s * .12 * g + (Pix.rnd((int) (o.t * 1.1), o.id % 31) > .8 ? sin(o.t * 26) * .12 : 0)).t("blink", 0, 0, 0);
+        p.r("arm_r", -.25 - 1.0 * a + s * .3 * g, 0, -.12).r("fore_r", -.45 - .4 * a, 0, 0).r("arm_l", -1.0 - s * .12 * g, -.15, .16).r("fore_l", -.45, 0, 0).r("lamp", 1.2 + sin(w - .6) * .3 * g, 0, 0).r("sway_hoodtip", o.drag.x * .5 + sin(o.t * 2) * .05, 0, -o.side.x);
+        if (o.swung < .8) { double q = o.swung / .8, c = key(q, 0, -.4, .2, 1, .48, 1.1, 1, 0), k = bell(cl(q * .9 + .1)); p.to("arm_r", k, -2.7 + 2.5 * cl(c), .1, -.2 + .5 * cl(c)).to("fore_r", k, -.8 + .7 * cl(c), 0, 0).r("body", .4 * c * k, .6 * c * k, 0).t("body", 0, -1 * cl(c) * k, 2 * cl(c) * k).r("head", -.3 * c * k, -.4 * c * k, 0); }
+        double u = o.habit(0, 2, 4, 2.6), k = bell(u);                                           // підносить лампадку, щоб роздивитися
+        if (u >= 0) p.to("arm_l", k, -1.75, -.2 + sin(u * 7) * .5, 0).to("fore_l", k, -.5, 0, 0).r("head", 0, sin(u * 7) * .5 * k, 0).r("body", .06 * k, 0, 0);
+        u = o.habit(1, 2, 4, 2.2); k = bell(u);                                                  // щелепа клацає, череп хилиться
+        if (u >= 0) p.r("head", Math.abs(sin(u * 30)) * .1 * k, 0, .4 * k).r("arm_r", sin(u * 30) * .06 * k, 0, 0);
+        fall(p, o, 5);
+    }
+
+    /** Малий кажан: f — фаза помаху, tuck 1 — згорнув крила. */
+    static Pose bat(double f, double tuck, double lean) {
+        Pose p = new Pose();
+        double s = sin(f);
+        for (int e = -1; e <= 1; e += 2) { String n = e > 0 ? "l" : "r"; p.r("wing_" + n, 0, e * (1.1 * tuck + Math.max(0, -s) * .3), e * (.15 + s * .85) * (1 - tuck)).r("wing2_" + n, 0, e * 1.6 * tuck, e * (sin(f - 1.1) * .75) * (1 - tuck)).r("ear" + e, 0, 0, -e * .08 * s).r("foot" + e, .5 + .2 * s, 0, 0); }
+        return p.t("root", 0, -s * 1.6 * (1 - tuck), 0).r("root", lean, 0, 0).r("head", -lean * .7, 0, 0);
     }
 
     private Moves() {}

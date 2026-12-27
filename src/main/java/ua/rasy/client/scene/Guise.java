@@ -89,7 +89,7 @@ final class Guise extends Act {
         man("porozhniak:enderman", "#0a0810", "#1a1024", "#0a0810", "#0a0810", "#0a0810", "obsidian", "#ff6af0", "claws", "shards cloak", 1.3, .2);
         // намальовані моделі (tools/rigs)
         rig("chuhaister:zombie", "rotwood"); rig("chuhaister:spider", "moss_spider"); rig("vovkulaka:pillager", "hunter"); rig("vovkulaka:vindicator", "hunter"); rig("parovyk:vindicator", "bandit"); rig("parovyk:pillager", "bandit");
-        rig("domovyk:creeper", "keg"); rig("domovyk:zombie", "zlyden");
+        rig("domovyk:creeper", "keg"); rig("domovyk:zombie", "zlyden"); rig("guard", "crypt_guard"); rig("upyr:pillager", "hunter"); rig("upyr:vindicator", "hunter");
         ALL.put("hryfon:phantom", (p, m, x, pt) -> flyer(m, x, pt, "membrane#6a3a3a", "#3a1e22", "#ffb03a", 1.25));
     }
 

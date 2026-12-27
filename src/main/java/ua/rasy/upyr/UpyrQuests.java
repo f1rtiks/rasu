@@ -16,7 +16,6 @@ import net.minecraft.world.*;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.animal.IronGolem;
-import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.*;
 import net.minecraft.world.entity.npc.Villager;
 import net.minecraft.world.item.ItemStack;
@@ -39,10 +38,8 @@ public final class UpyrQuests {
     private static final String KING = "irons_spellbooks:dead_king";
     private static final String RAY = "irons_spellbooks:ray_of_siphoning";
     private static final String DIRTY = "rasy_dirty";
-    static final List<String> ATTEMPT = List.of("running", "bites", "boss", "bossSeen", "tx", "tz", "ambush",
-            "px", "pz", "len", "lost", "kills", "end", "begin", "placed", "ray", "prey", "night", "sun", "gaze", "bitten", "scene", "at", "face", "knock");
-    /** Скільки секунд предок виходить із домовини: доти він нікого не чіпає і його не чіпають. */
-    private static final int SCENE = 9;
+    static final List<String> ATTEMPT = java.util.stream.Stream.concat(Crypt.KEYS.stream(), java.util.stream.Stream.of("running", "bites", "boss", "bossSeen", "tx", "tz", "ambush",
+            "px", "pz", "len", "lost", "kills", "end", "begin", "placed", "ray", "prey", "night", "sun", "gaze", "bitten", "scene", "at", "face", "knock")).distinct().toList();
     /** Кого треба висушити Променем за одну ніч. */
     private static final int PREY = 3;
 
@@ -56,7 +53,7 @@ public final class UpyrQuests {
     static int steps(CompoundTag d, int q) {
         return switch (q) {
             case FIRST -> (d.getBoolean("ray") ? 1 : 0) | (d.getBoolean("sun") ? 2 : 0);
-            case ROAD -> d.getBoolean("placed") ? 3 : 0;
+            case ROAD -> d.getBoolean("placed") ? d.getBoolean("door") ? 7 : 3 : 0;
             case FEAST -> {
                 int m = 0;
                 ListTag kills = d.getList("kills", Tag.TAG_STRING);
@@ -139,8 +136,10 @@ public final class UpyrQuests {
                 goal = !placed;
                 steps.add(new RasyNet.Step(t("step.road.carry"), placed || near ? len : (int) Math.max(0, Math.min(len - 1, len - far)), len, false));
                 steps.add(done("road.place", placed));
-                steps.add(new RasyNet.Step(t("step.road.fight"), placed ? hurt(duelBoss(p)) : 0, 100, true));
-                hint = t(placed ? "hint.road.fight" : !near ? "hint.road.carry" : night(p.level()) ? "hint.road.place" : "hint.road.night");
+                int in = d.getInt("crypt");
+                steps.add(new RasyNet.Step(t("step.road.bowls"), d.getInt("bowls"), 3, false));
+                steps.add(new RasyNet.Step(t("step.road.fight"), in == Crypt.REST ? 100 : placed ? hurt(duelBoss(p)) : 0, 100, true));
+                hint = t(placed ? in == 0 ? "hint.road.seal" : in == Crypt.OPEN ? "hint.road.down" : in == Crypt.REST ? "hint.road.rest" : !d.getBoolean("door") ? "hint.road.bowls" : !d.getBoolean("fight") ? "hint.road.hall" : d.getInt("phase") == 2 ? "hint.road.beast" : "hint.road.fight" : !near ? "hint.road.carry" : night(p.level()) ? "hint.road.place" : "hint.road.night");
             }
             default -> {
                 ListTag kills = d.getList("kills", Tag.TAG_STRING);
@@ -413,11 +412,7 @@ public final class UpyrQuests {
 
     private static void roadSecond(ServerPlayer p, CompoundTag d) {
         if (d.getBoolean("placed")) {
-            Entity w = duelBoss(p);
-            rise(p, d, w);
-            int lost = w == null || w.distanceTo(p) > 128 ? d.getInt("lost") + 1 : 0;
-            d.putInt("lost", lost);
-            if (lost > 30) fail(p, "fled");
+            if (d.getInt("crypt") >= Crypt.INSIDE) Crypt.second(p, d); else Crypt.above(p, d);
             return;
         }
         if (p.level().dimension() != Level.OVERWORLD) { fail(p, "dimension"); return; }
@@ -453,29 +448,6 @@ public final class UpyrQuests {
         p.serverLevel().playSound(null, p.getX() + dx / len * 1.5, p.getY() + 1, p.getZ() + dz / len * 1.5, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.PLAYERS, .7f, .5f);
     }
 
-    /** Предок виходить дев'ять секунд, а тоді починає бій. */
-    private static void rise(ServerPlayer p, CompoundTag d, Entity w) {
-        int s = d.getInt("scene") + 1;
-        d.putInt("scene", s);
-        ServerLevel l = p.serverLevel();
-        BlockPos at = BlockPos.of(d.getLong("at"));
-        float face = d.getFloat("face");
-        List<Look> all = new ArrayList<>(List.of(Look.at(Look.COFFIN, at).yaw(face).age(s * 20)));
-        if (w instanceof WitherBoss b) {
-            all.add(Look.on(Look.ANCESTOR, b).n(s < SCENE ? 0 : 1).age(s * 20));
-            if (s < SCENE) { b.setYRot(face); b.setYBodyRot(face); b.setYHeadRot(face); }
-            if (s == SCENE) { b.setNoAi(false); b.setInvulnerable(false); b.setTarget(p); }
-        }
-        Look.show(p, all);
-        switch (s) {
-            case 1 -> l.playSound(null, at, SoundEvents.ZOMBIE_ATTACK_WOODEN_DOOR, SoundSource.HOSTILE, 1, .5f);
-            case 3 -> { l.playSound(null, at, SoundEvents.ZOMBIE_BREAK_WOODEN_DOOR, SoundSource.HOSTILE, 2, .5f); l.playSound(null, at, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.HOSTILE, 3, .5f); }
-            case 4, 6 -> { l.playSound(null, at, SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), SoundSource.HOSTILE, 3, s == 4 ? .6f : .5f); l.playSound(null, at, SoundEvents.BAT_TAKEOFF, SoundSource.HOSTILE, 1, .6f); }
-            case SCENE -> l.playSound(null, at, SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1, .7f);
-            default -> { }
-        }
-    }
-
     public static int ambush(ServerPlayer p, int leg) {
         ServerLevel l = p.serverLevel();
         int spawned = 0;
@@ -486,6 +458,7 @@ public final class UpyrQuests {
             Mob m = type.spawn(l, at, MobSpawnType.EVENT);
             if (m == null) continue;
             m.setCustomName(t("hunter"));
+            own(m, p);
             m.setTarget(p);
             spawned++;
         }
@@ -515,24 +488,14 @@ public final class UpyrQuests {
         ServerLevel l = p.serverLevel();
         if (l.getDifficulty() == Difficulty.PEACEFUL) { note(p, "road.peaceful"); return; }
         removeQuestItems(p);
-        WitherBoss w = EntityType.WITHER.create(l);
-        float face = p.getYRot() + 180;
-        Vec3 out = at.getBottomCenter().add(Vec3.directionFromRotation(0, face).scale(1.7));
-        w.moveTo(out.x, at.getY(), out.z, face, 0);
-        w.setCustomName(t("ancestor"));
-        w.getPersistentData().putUUID(OWNER, p.getUUID());
-        w.setNoAi(true);                                   // без makeInvulnerable: той після оживлення вибухає
-        w.setInvulnerable(true);
-        l.addFreshEntity(w);
         d.putBoolean("placed", true);
         d.putLong("at", at.asLong());
-        d.putFloat("face", face);
+        d.putFloat("face", p.getYRot() + 180);
         d.putInt("lost", 0);
-        d.putUUID("boss", w.getUUID());
         l.playSound(null, at, SoundEvents.WOOD_PLACE, SoundSource.PLAYERS, 1.5f, .5f);
-        Look.show(p, Look.at(Look.COFFIN, at).yaw(face), Look.on(Look.ANCESTOR, w));
+        Look.show(p, Look.at(Look.SEALED, at).yaw(p.getYRot() + 180));
         bar(p, null, 0);
-        step(p, "road.rise");
+        step(p, "crypt.seal");
     }
 
     // ── V. Кривавий бенкет ─────────────────────────────────────────────────
@@ -586,8 +549,8 @@ public final class UpyrQuests {
         boolean mine = d.hasUUID("boss") && d.getUUID("boss").equals(dead.getUUID());
         if (active(p, FIRST) && !d.getBoolean("ray") && killer == p && dead instanceof Enemy && castingRay(p)
                 && !dead.getPersistentData().getBoolean(DIRTY)) { dried(p, d, dead); return; }
-        if (mine && active(p, ROAD)) { Look.show(p, new Look(Look.KNEEL, -1, new Vec3(dead.getX(), groundY(dead), dead.getZ()), dead.yBodyRot, 0, 0, 0, 0)); p.serverLevel().playSound(null, dead.blockPosition(), SoundEvents.BAT_TAKEOFF, SoundSource.HOSTILE, 2, .5f); }
-        if (mine && (active(p, DUEL) || active(p, ROAD))) { complete(p); return; }
+        if (active(p, ROAD) && d.getInt("crypt") == Crypt.INSIDE) { if (mine) Crypt.won(p, d, dead); else if (dead.getPersistentData().contains("rasy_guard") && Quests.mine(dead, p)) Crypt.drained(p, d, dead, killer == p && castingRay(p)); return; }
+        if (mine && active(p, DUEL)) { complete(p); return; }
         String id = BuiltInRegistries.ENTITY_TYPE.getKey(dead.getType()).toString();
         if (!active(p, FEAST) || !d.contains("end") || killer != p || !menu().contains(id)) return;
         if (shared(dead)) { note(p, "feast.shared"); return; }

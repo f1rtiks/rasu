@@ -103,7 +103,7 @@ public final class Props {
 
     private static int lasts(int kind) {
         return switch (kind) {
-            case SEAL -> 70; case BITE -> 100; case KNOCK, STEAM -> 24; case KNEEL -> 70; case BATS -> 16; case PETAL -> 40; case GIFT -> 70; case FALL -> 30; case SINK -> 50; case BLOOM -> 30; case WAVE -> 60; case FLY -> 36; default -> Act.ALL.stream().mapToInt(a -> a.lasts(kind)).max().orElse(1);
+            case SEAL -> 70; case BITE -> 100; case KNOCK, STEAM -> 24; case KNEEL -> 140; case BATS -> 34; case PETAL -> 40; case GIFT -> 70; case FALL -> 30; case SINK -> 50; case BLOOM -> 30; case WAVE -> 60; case FLY -> 36; default -> Act.ALL.stream().mapToInt(a -> a.lasts(kind)).max().orElse(1);
         };
     }
 
@@ -203,6 +203,20 @@ public final class Props {
         else if (deer != null) Mavka.deer(deer, m, x, e.getPartialTick());
         else if (wisp != null) Mavka.wisp(wisp, x, e.getPartialTick());
         else Upyr.ancestor(old, m, x, e.getPartialTick());
+        ps.popPose();
+    }
+
+    /** Упир у польоті: замість моделі гри наш кажан; поки зграя злітається в людину, самої людини ще не видно. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
+    static void flying(RenderPlayerEvent.Pre e) {
+        Prop bat = on(BATTED, e.getEntity()), back = cueOn(BATS, e.getEntity());
+        if (back != null && back.now.n() == 1 && back.s(e.getPartialTick()) < 1) { e.setCanceled(true); return; }
+        if (bat == null || bat.gone >= 0) return;
+        e.setCanceled(true);
+        PoseStack ps = e.getPoseStack();
+        ps.pushPose();
+        ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        Upyr.flying(e.getEntity(), new Pix(ps, e.getMultiBufferSource(), e.getPackedLight(), time(e.getPartialTick())), e.getPartialTick());
         ps.popPose();
     }
 

@@ -28,15 +28,17 @@ public final class Poses {
             m.leftArm.zRot += -.35f * k;
         }
         if (carry != null) {
-            float k = (float) carry.shown(pt) * .8f;
-            if (!m.crouching) {                            // згорблений: наче присів наполовину
-                m.body.xRot = .5f * k; m.body.y = 3.2f * k;
-                m.head.y = 4.2f * k;
-                m.leftArm.y = 2 + 3.2f * k; m.rightArm.y = 2 + 3.2f * k;
-                m.leftLeg.z = 4 * k; m.rightLeg.z = 4 * k; m.leftLeg.y = 12 + .2f * k; m.rightLeg.y = 12 + .2f * k;
+            float k = (float) carry.shown(pt);
+            float step = (float) Math.sin(e.walkAnimation.position(pt) * 1.33f) * Math.min(1, e.walkAnimation.speed(pt)), lean = (.24f + .03f * step) * k;
+            if (!m.crouching) {                            // легко нахилений уперед: спина рівна, таз відходить назад, ноги під вагою
+                m.body.xRot = lean; m.body.y = .4f * k;
+                m.head.y = .4f * k;
+                m.leftLeg.z = m.rightLeg.z = 12 * (float) Math.sin(lean);
+                m.leftLeg.xRot = m.leftLeg.xRot * (1 - .25f * k) - .04f * k; m.rightLeg.xRot = m.rightLeg.xRot * (1 - .25f * k) - .04f * k;
             }
-            m.leftArm.xRot += (-1 - m.leftArm.xRot) * k; m.leftArm.zRot += .35f * k;
-            m.rightArm.xRot += (-1 - m.rightArm.xRot) * k; m.rightArm.zRot -= .35f * k;
+            // обидві руки тримають лямки біля плечей
+            m.leftArm.xRot += (-.86f - lean + .03f * step - m.leftArm.xRot) * k; m.leftArm.zRot += (.05f - m.leftArm.zRot) * k; m.leftArm.yRot += (.42f - m.leftArm.yRot) * k;
+            m.rightArm.xRot += (-.86f - lean - .03f * step - m.rightArm.xRot) * k; m.rightArm.zRot += (-.05f - m.rightArm.zRot) * k; m.rightArm.yRot += (-.42f - m.rightArm.yRot) * k;
         }
         for (Prop p : Props.ALL.values()) if (p.now.entity() == e.getId()) for (Act a : Act.ALL) a.pose(p, m, pt);
         for (Prop p : Props.CUES) if (p.now.entity() == e.getId()) for (Act a : Act.ALL) a.pose(p, m, pt);
