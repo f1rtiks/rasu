@@ -26,8 +26,8 @@ public final class RasyConfig {
             .defineInRange("mavka.spirit_search", 5000, 100, 20000);
     public static final IntValue ESCORT = B.comment("Проводи: довжина дороги, блоків")
             .defineInRange("mavka.escort_length", 1500, 100, 20000);
-    public static final IntValue SIEGE_MINUTES = B.comment("Серце пущі: скільки хвилин триває облога")
-            .defineInRange("mavka.siege_minutes", 10, 2, 60);
+    public static final IntValue SIEGE_MINUTES = B.comment("Серце пущі: скільки приблизно хвилин триває бій за дерево")
+            .defineInRange("mavka.heart_minutes", 6, 2, 60);
 
     public static final IntValue GUIDE_BOSS = B.comment("Лінія до боса чи села: скільки рівнів досвіду коштує кожна ціль окремо")
             .defineInRange("guide.levels_boss", 5, 1, 1000);

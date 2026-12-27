@@ -68,15 +68,17 @@ final class Rig {
         if (glow != null) for (Part r : roots) part(r, x, p, true, false);
     }
 
+    static Moves.State state(LivingEntity m) { return STATES.computeIfAbsent(m, k -> new Moves.State(k.getId())); }
+
     /** move — прийом боса, s — скільки секунд він триває. */
     void draw(LivingEntity m, Pix x, float pt, int move, double s) {
-        Moves.State o = STATES.computeIfAbsent(m, k -> new Moves.State(k.getId()));
+        Moves.State o = state(m);
         o.move = move; o.s = s;
         draw(m, x, pt);
     }
 
     void draw(LivingEntity m, Pix x, float pt) {
-        Moves.State o = STATES.computeIfAbsent(m, k -> new Moves.State(k.getId()));
+        Moves.State o = state(m);
         if (x.melt == null) o.see(m, pt, x.t);                       // розпадається в тій позі, в якій застали
         Moves.Pose p = Moves.of(name, o);
         for (Part r : roots) part(r, x, p, false, o.blink());
@@ -86,6 +88,7 @@ final class Rig {
     private void part(Part p, Pix x, Moves.Pose all, boolean bright, boolean blink) {
         if (p.name.equals("blink") && !blink) return;
         double[] a = all.get(p.name);
+        if (a != null && a[6] == 0) return;
         x.ps.pushPose();
         if (a == null) { x.ps.translate(p.at[0], p.at[1], p.at[2]); x.ps.mulPose(new Quaternionf().rotationZYX((float) p.rot[2], (float) p.rot[1], (float) p.rot[0])); }
         else {

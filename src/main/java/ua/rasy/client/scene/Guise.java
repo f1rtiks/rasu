@@ -89,13 +89,18 @@ final class Guise extends Act {
         man("porozhniak:enderman", "#0a0810", "#1a1024", "#0a0810", "#0a0810", "#0a0810", "obsidian", "#ff6af0", "claws", "shards cloak", 1.3, .2);
         // намальовані моделі (tools/rigs)
         rig("chuhaister:zombie", "rotwood"); rig("chuhaister:spider", "moss_spider"); rig("vovkulaka:pillager", "hunter"); rig("vovkulaka:vindicator", "hunter"); rig("parovyk:vindicator", "bandit"); rig("parovyk:pillager", "bandit");
-        rig("domovyk:creeper", "keg"); rig("domovyk:zombie", "zlyden"); rig("guard", "crypt_guard"); rig("upyr:pillager", "hunter"); rig("upyr:vindicator", "hunter");
+        rig("domovyk:creeper", "keg"); rig("domovyk:zombie", "zlyden"); rig("guard", "crypt_guard"); rig("cutter", "cutter"); rig("ember", "ember"); rig("chief", "chief"); rig("upyr:pillager", "hunter"); rig("upyr:vindicator", "hunter");
         ALL.put("hryfon:phantom", (p, m, x, pt) -> flyer(m, x, pt, "membrane#6a3a3a", "#3a1e22", "#ffb03a", 1.25));
     }
 
     private static void rig(String key, String name) { ALL.put(key, new Drawn(name)); }
     /** Намальована модель: падає й рухається сама. */
-    private record Drawn(String name) implements Body2 { @Override public void draw(Prop p, LivingEntity m, Pix x, float pt) { Rig.of(name).draw(m, x, pt); } }
+    private record Drawn(String name) implements Body2 { @Override public void draw(Prop p, LivingEntity m, Pix x, float pt) {
+        Prop a = Props.act(m);
+        double s = a == null ? 0 : a.s(pt);
+        Rig.of(name).draw(m, x, pt, a == null ? 0 : a.now.n(), s);
+        if (a != null && x.melt == null && name.equals("chief")) Mavka.stoke(x, a.now.n(), s);
+    } }
 
     @Override
     boolean replaces(Prop p) { return p.now.kind() == GUISE && find(p) != null; }

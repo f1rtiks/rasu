@@ -170,6 +170,13 @@ def oak():
         r.cube(n, 0, 0, 0, 4, 12, 4, lambda s: s.base(W, 'bark', shade=.6, spread=.75)); r.part('leaf%d' % i, n, (0, 11, 0), (-.95 + .5 * hi, 0, 0)); c = GREENS[i % 4]; b = i % 3 != 1
         r.cube('leaf%d' % i, 0, -4, 0, 14, 9, 13, clump(c, b)); r.cube('leaf%d' % i, 0, 5, -1, 9, 4, 9, clump(GREENS[(i + 1) % 4], b)); r.cube('leaf%d' % i, 5, -6, 3, 7, 6, 7, clump(GREENS[(i + 2) % 4], False))
         r.part('sway_vine%d' % i, 'leaf%d' % i, (-4, -3.6, 4), (0, .4 * i, 0)); r.cube('sway_vine%d' % i, 0, -10, 0, 4, 10, 1, lambda s: s.base('#5f8a30', 'moss', shade=.8).ragged(7).specks(3, '#f39ac6').clear('right', 'left', 'top', 'bottom'))
+        # та сама гілка обвуглена: видно, коли листя згоріло
+        def coal(s): s.base('#2a2422', 'bark', shade=.6); s.specks(5, '#ff7a1a', ('side',), 1); [s.art(f, 1, y, ['r', '.', 'y'], {'r': '#ff5a1a', 'y': '#ffb03a'}, 'ry') for f, y in (('front', 2), ('back', 6), ('right', 4))]
+        k = 'char%d' % i; r.part(k, 'top', (math.sin(a) * 3.4, 4 + hi * 2, math.cos(a) * 3), (1.05 - .5 * hi, a, 0)); r.cube(k, 0, 0, 0, 4, 10, 4, coal)
+        r.part(k + 'a', k, (1, 8, 0), (.2, 0, -.7)); r.cube(k + 'a', 0, 0, 0, 2, 9, 2, coal); r.part(k + 'b', k, (-1, 9, 0), (-.5, 0, .5)); r.cube(k + 'b', 0, 0, 0, 2, 7, 2, coal)
+    # зарубки від сокир: дедалі глибші
+    for i, (e, y) in enumerate(((1, 3), (-1, 5), (1, -5))):
+        n = 'notch%d' % i; r.part(n, 'waist', (7.1 * e, y, 1)); r.cube(n, 0, -3, 0, 1, 6, 9, lambda s, e=e: s.base('#d8b27a', 'rings', spread=.5).art('left' if e > 0 else 'right', 0, 0, ['kkkddkkkk', 'dd.....dd', '.........', '..dkkkd..', 'dd.....dd', 'kkkddkkkk'], {'k': '#4a3420', 'd': '#a8824e'}), .1)
     r.part('leafcap', 'top', (0, 12, 0)); r.cube('leafcap', 0, 0, 0, 16, 8, 16, clump('#8abb4c', True)); r.cube('leafcap', 0, 8, 0, 9, 4, 9, clump('#7fae40', True))
     for e, n in ((-1, 'r'), (1, 'l')):
         r.part('arm_' + n, 'waist', (7 * e, 13, 0)); r.cube('arm_' + n, 1 * e, -14, 0, 5, 16, 5, lambda s: s.base(W, 'bark', shade=.8, spread=.78)); r.part('fore_' + n, 'arm_' + n, (1 * e, -13, 0)); r.cube('fore_' + n, 0, -13, 0, 6, 14, 6, low); r.cube('fore_' + n, 0, -6, 0, 7, 4, 7, lambda s: s.base('#7f9c3e', 'moss').ragged(2), .1)
@@ -238,4 +245,76 @@ def chief():
     for n in ('leg_r', 'leg_l'): r.limb(n, 'shin' + n[3:], 0, -12, 0, 6, 12, 6, lambda s: s.base('#3a3236', 'cloth').band(6, 12, I, 'metal').specks(2, '#b9bfca'), 6); r.cube('shin' + n[3:], 0, -6, 3, 6, 2, 3, lambda s: s.base(D, 'metal'))
     r.save()
 
-fairy(); forester(); windmaid(); deer(); oak(); cutter(); ember(); chief()
+# ── паросток і те, що вабить оленя ─────────────────────────────────────
+
+def sprout():
+    """Паросток пущі: личко в бруньці, п'ять пелюсток, два листки замість рук."""
+    r = Rig('sprout', 64); G = '#8fd45a'
+    r.part('root'); r.part('stem', 'root', (0, 0, 0)); r.cube('stem', 0, 0, 0, 2, 10, 2, lambda s: s.base('#5f9a3e', 'skin', shade=1.2)); r.part('stem2', 'stem', (0, 9.6, 0)); r.cube('stem2', 0, 0, 0, 2, 9, 2, lambda s: s.base('#6aa84a', 'skin'))
+    for e, y, n in ((-1, 3, 'stem2'), (1, 6, 'stem')):
+        p = 'palm%d' % e; r.part(p, n, (1 * e, y, 0), (0, 0, -.5 * e)); r.cube(p, 4 * e, -.5, 0, 8, 1, 5, lambda s, e=e: s.base('#7cc84a', 'skin', shade=.6).art('top', 0, 2, ['llllllll'], {'l': '#b4ec7a'}))
+    r.part('head', 'stem2', (0, 8.6, 0)); 
+    def head(s): s.base(G, 'skin', shade=1, spread=.4); s.art('front', 0, 1, ['........', '.kk..kk.', '.kw..kw.', 'p......p', '...kk...'], {'k': '#1d2a12', 'w': '#f4ffe0', 'p': '#f39ab0'}); s.band(7, 8, '#5f9a3e', 'moss')
+    r.cube('head', 0, 0, 0, 8, 8, 8, head); r.part('blink', 'head'); r.cube('blink', 0, 4, 3.55, 8, 3, 1, lambda s: s.base(G, 'skin', spread=.4).art('front', 1, 1, ['kk..kk'], {'k': '#1d2a12'}).clear('top', 'bottom', 'back'))
+    r.part('sway_leaf', 'head', (0, 8, 0)); r.cube('sway_leaf', 0, 0, 0, 1, 5, 1, lambda s: s.base('#6aa84a', 'skin')); r.cube('sway_leaf', 0, 5, 0, 3, 3, 3, lambda s: s.base('#ffd84a', 'skin').art('front', 0, 0, ['yyy', 'yyy', 'yyy'], {'y': '#ffe08a'}, 'y'))
+    for i in range(5):
+        a = i * 1.2566 + .628; n = 'petal%d' % i; r.part(n, 'head', (math.sin(a) * 3.4, 6.4, math.cos(a) * 3.4), (.9, a, 0))
+        def pet(s, i=i): s.base(('#f3a4cc', '#ea8cbc')[i % 2], 'skin', shade=1.6); [s.art(f, 2, 0, ['ww', 'ww', 'ww', 'w.'], {'w': '#ffdcee'}) for f in ('front', 'back')]; [s.cut(f, ['__..__', '_....._'[:6]]) for f in ('front', 'back')]
+        r.cube(n, 0, 0, 0, 6, 9, 1, pet)
+    r.save()
+
+def lure():
+    """Квітка, що світиться вночі: олень не може пройти повз."""
+    r = Rig('lure', 64)
+    r.part('root'); r.part('stem', 'root'); r.cube('stem', 0, 0, 0, 1, 8, 1, lambda s: s.base('#4f8a4a', 'skin')); r.part('bud', 'stem', (0, 8, 0), (.25, 0, 0)); r.cube('bud', 0, 0, 0, 3, 3, 3, lambda s: s.base('#ffe9a0', 'skin').art('front', 0, 0, ['yyy', 'yyy', 'yyy'], {'y': '#ffe08a'}, 'y').art('top', 0, 0, ['yyy', 'yyy', 'yyy'], {'y': '#ffe08a'}, 'y'))
+    for i in range(6):
+        a = i * 1.0472; n = 'petal%d' % i; r.part(n, 'bud', (math.sin(a) * 1.2, .6, math.cos(a) * 1.2), (1.0, a, 0)); r.cube(n, 0, 0, 0, 3, 6, 1, lambda s, i=i: [s.base(('#8fb8ff', '#a8a0ff')[i % 2], 'skin', shade=1.2)] + [s.art(f, 0, 0, ['_l_', '.l.', '.l.', '.l.'], {'l': '#e4ecff'}, 'l') for f in ('front', 'back')])
+    for i, a in enumerate((.4, 2.6, 4.4)): n = 'blade%d' % i; r.part(n, 'root', (math.sin(a), 0, math.cos(a)), (.6, a, 0)); r.cube(n, 0, 0, 0, 2, 6, 1, lambda s: s.base('#5fa052', 'skin', shade=1.4))
+    r.save()
+
+def spike():
+    """Корінь, що вистромлюється із землі: чотири суглоби, на кінці кіготь."""
+    r = Rig('spike', 64); r.part('root'); up = 'root'; y = 0
+    for i, (w, h) in enumerate(((5, 9), (4, 9), (3, 8), (2, 8))):
+        n = 's%d' % i; r.part(n, up, (0, y, 0)); up = n; y = h - .6
+        def bark(s, i=i): s.base(('#5d4630', '#6d5138', '#7a6044', '#8a7050')[i], 'bark', shade=.8, spread=.75); [s.patches('#6f8a36', 'moss', .3, ('side',), True) for _ in (0,) if i < 2]
+        r.cube(n, 0, 0, 0, w, h, w, bark)
+        if i in (1, 2): r.part(n + 't', n, (w / 2, 4, 0), (0, 0, -1.0)); r.cube(n + 't', 0, 0, 0, 1, 5, 1, lambda s: s.base('#8a7050', 'bark'))
+    r.save()
+
+def pot():
+    r = Rig('pot', 32); r.part('root'); r.cube('root', 0, -2.5, 0, 5, 5, 5, lambda s: [s.base('#8a4a2e', 'skin', shade=.8), s.art('front', 1, 1, ['k.k', '.k.'], {'k': '#4a2214'})]); r.cube('root', 0, 2.5, 0, 3, 1, 3, lambda s: s.base('#6a3622', 'skin').art('top', 0, 0, ['ooo', 'oyo', 'ooo'], {'o': '#ff8a1a', 'y': '#ffd23a'}, 'oy'))
+    r.save()
+
+def flame():
+    """Полум'я: чотири кадри, у кожному три язики навхрест."""
+    r = Rig('flame', 256); r.part('root'); W, H = 14, 18
+    for k in range(4):
+        r.part('f%d' % k, 'root')
+        for j in range(3):
+            hs = [max(0, (H - 1) * (1 - abs(x - 6.5) / 7.6) ** .55 * (.62 + .38 * math.sin(x * 1.7 + k * 1.9 + j * 2.3) ** 2)) for x in range(W)]
+            rows = []
+            for y in range(H):
+                up = H - 1 - y; row = ''
+                for x in range(W):
+                    q = up / hs[x] if hs[x] > 1 else 2; side = abs(x - 6.5) / 7
+                    row += '_' if q > 1 else 'r' if q > .8 or side > .86 else 'o' if q > .52 or side > .62 else 'y' if q > .22 or side > .34 else 'w'
+                rows.append(row)
+            n = 'f%dp%d' % (k, j); r.part(n, 'f%d' % k, (0, 0, 0), (0, j * 1.0472, 0))
+            def tongue(s, rows=rows): s.base('#ff8a1a', 'plain', spread=.05); [s.art(g, 0, 0, rows if g == 'front' else [q[::-1] for q in rows], {'r': '#e0401a', 'o': '#ff8a1a', 'y': '#ffd23a', 'w': '#fff4b0'}, 'royw') for g in ('front', 'back')]; [s.cut(g, rows if g == 'front' else [q[::-1] for q in rows]) for g in ('front', 'back')]; s.clear('top', 'bottom', 'right', 'left')
+            r.cube(n, 0, 0, 0, W, H, 1, tongue)
+    r.save()
+
+def butterfly():
+    r = Rig('butterfly', 32)
+    r.part('root'); r.part('body', 'root'); r.cube('body', 0, -.5, 0, 1, 1, 5, lambda s: s.base('#3a2a3a', 'fur'))
+    for e, n in ((-1, 'r'), (1, 'l')):
+        def web(s, e=e):
+            rows = ['.ooob.', 'oyoooo', 'ooobo.', 'oboo..', '.oo...']
+            s.base('#ffa83a', 'plain', spread=.2)
+            for f in ('top',): s.art(f, 0, 0, [q if e > 0 else q[::-1] for q in rows], {'o': '#ffb04a', 'b': '#3a2030', 'y': '#fff0b0'}, 'oy')
+            s.clear('front', 'back', 'right', 'left', 'bottom')
+        r.part('wing_' + n, 'body', (.4 * e, .5, 0)); r.cube('wing_' + n, 3 * e, 0, 0, 6, 1, 5, web)
+    r.save()
+
+fairy(); forester(); windmaid(); deer(); oak(); cutter(); ember(); chief(); sprout(); lure(); butterfly(); flame(); spike(); pot()

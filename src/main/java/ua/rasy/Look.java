@@ -20,12 +20,14 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public static final int GAZE = 1, BITTEN = 2, CARRY = 3, COFFIN = 4, ANCESTOR = 5;
     /** Склеп Упиря. SEALED домовина на печаті, age — коли відчиняться сходи. NICHE a відчинена. BOWL a повна. BATTED гравець у формі кажана. */
     public static final int SEALED = 6, NICHE = 7, BOWL = 8, BATTED = 9;
-    /** Мавка. SPROUT a ріст, b здоров'я. SONG — звідки пісня. WISP a настрій -1..1, n дар або -1. DEER a здоров'я, b страх, n цвіт, від'ємний — спить. FACE yaw куди дивиться, a жар. GROW n частина дерева, b секунд. VEINS n скільки жил. */
-    public static final int SPROUT = 10, EYES = 11, SONG = 12, WISP = 13, DEER = 14, FACE = 15, GROW = 16, VEINS = 17;
+    /** Мавка. SPROUT a ріст, b здоров'я. SONG — звідки пісня. WISP a настрій -1..1, n хто з трьох. DEER a здоров'я, b чим зайнятий: 0 іде, 1 страх, 2 квітка, 3 метелики, 4 вода;
+     *  n цвіт, від'ємний — спить. OAK живе дерево: yaw куди дивиться, a цілість стовбура, b тривога, n по два біти на гілку: 0 жива, 1 тліє, 2 горить, 3 згоріла.
+     *  GROW n частина дерева, b секунд. VEINS n скільки пір. LURE n те саме, що b в оленя. */
+    public static final int SPROUT = 10, EYES = 11, SONG = 12, WISP = 13, DEER = 14, OAK = 15, GROW = 16, VEINS = 17, LURE = 18;
     /** Мольфар. ROD a заряд, b як близько небесна блискавка. ALTAR n стихія, a чи розкрився. SIGNS n порядок по два біти й поступ від восьмого. */
     public static final int ROD = 20, ALTAR = 21, SIGNS = 22;
-    /** Разові. BITE n номер Упиря. KNOCK yaw бік світу. SHAKE a сила. GIFT n дар. FALL — гілка. WAVE n порядок. FLY n стихія. */
-    public static final int SEAL = 40, BITE = 41, KNOCK = 42, KNEEL = 43, BATS = 44, PETAL = 45, GIFT = 46, FALL = 47, STEAM = 48, SINK = 49, BLOOM = 50, FLASH = 51, WAVE = 52, FLY = 53, SHAKE = 54;
+    /** Разові. BITE n номер Упиря. KNOCK yaw бік світу. SHAKE a сила. GIFT n дар, з восьмого біта хто з трьох. FALL — гілка. WAVE n порядок. FLY n стихія. */
+    public static final int SEAL = 40, BITE = 41, KNOCK = 42, KNEEL = 43, BATS = 44, PETAL = 45, GIFT = 46, FALL = 47, STEAM = 48, BLOOM = 50, FLASH = 51, WAVE = 52, FLY = 53, SHAKE = 54;
 
     /** Вовкулака. STUMP n скільки кілець згасло. GHOST n розмір 0..2. SCENT n 1 рівний слід, 0 рваний. ALPHA a чи ліг, n слід вибору. HUNTER n біт 1 смолоскип, 2 прапор. THREAD n кого лікує. */
     public static final int STUMP = 100, GHOST = 101, SCENT = 102, ALPHA = 103, HUNTER = 104, THREAD = 105;
@@ -87,6 +89,9 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     /** Разові склепу. ANCIENT на Предкові, n — прийом із {@link ua.rasy.upyr.Crypt}. BLED від істоти до чаші: a, b, yaw — зсув по x, z, y. SPIKED n — за скільки тактів удар. */
     public static final int ANCIENT = 1210, BLED = 1211, SPIKED = 1212, SIPPED = 1213, CREAK = 1214, ENTERED = 1215;
 
+    /** ACTED на істоті: n — прийом, далі рухає модель. POTTED летить від at на a, yaw, b по x, y, z за n тактів. SMASH — корені б'ють тут. SCATTER — паросток розсипався. JET — струмінь води на a, yaw, b. */
+    public static final int ACTED = 1220, POTTED = 1221, SMASH = 1222, SCATTER = 1223, JET = 1224;
+
     private static final double RANGE = 96;
 
     public static Look at(int kind, Vec3 at) { return new Look(kind, -1, at, 0, 0, 0, 0, 0); }
@@ -98,6 +103,9 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public Look n(int n) { return new Look(kind, entity, at, yaw, a, b, n, age); }
     public Look yaw(double y) { return new Look(kind, entity, at, (float) y, a, b, n, age); }
     public Look age(int t) { return new Look(kind, entity, at, yaw, a, b, n, t); }
+
+    /** Від точки до точки: зсув лягає в a, yaw і b. */
+    public static Look from(int kind, Vec3 at, Vec3 to) { return at(kind, at).v(to.x - at.x, to.z - at.z).yaw(to.y - at.y); }
 
     /** Та сама річ щосекунди має той самий ключ. */
     public long key() { return kind * 1_000_003L ^ (kind == LOAD || kind == RAY ? (n & 0xfffff) * 131L + 11 : kind == BANDITS || kind == WINDY ? 3 : entity >= 0 ? entity * 31L + 7 : BlockPos.containing(at).asLong()); }

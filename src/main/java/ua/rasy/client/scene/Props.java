@@ -61,7 +61,7 @@ public final class Props {
         /** Небо, погляди, сліди й те, що на тілі гравця, на шматки не розпадаються. */
         private boolean melts() {
             if (now.entity() >= 0 && was == null) return false;
-            return switch (now.kind()) { case SKY, SONG, EYES, GAZE, BITTEN, SNOW, GLARE, SCENT, CONE, STARS, SKIES, ALOFT, PULLED, SIGNS, ISLE, WALLS, SPOT, THREAD, THERMAL, SPUN, LEVEL, RAY, VEINS, FACE -> false; default -> true; };
+            return switch (now.kind()) { case SKY, SONG, EYES, GAZE, BITTEN, SNOW, GLARE, SCENT, CONE, STARS, SKIES, ALOFT, PULLED, SIGNS, ISLE, WALLS, SPOT, THREAD, THERMAL, SPUN, LEVEL, RAY, VEINS -> false; default -> true; };
         }
         boolean mine() { return Minecraft.getInstance().player != null && now.entity() == Minecraft.getInstance().player.getId(); }
     }
@@ -101,9 +101,12 @@ public final class Props {
         return null;
     }
 
+    /** Останній прийом істоти, якщо він ще триває. */
+    static Prop act(Entity e) { Prop last = null; for (Prop p : CUES) if (p.now.kind() == ACTED && p.now.entity() == e.getId()) last = p; return last; }
+
     private static int lasts(int kind) {
         return switch (kind) {
-            case SEAL -> 70; case BITE -> 100; case KNOCK, STEAM -> 24; case KNEEL -> 140; case BATS -> 34; case PETAL -> 40; case GIFT -> 70; case FALL -> 30; case SINK -> 50; case BLOOM -> 30; case WAVE -> 60; case FLY -> 36; default -> Act.ALL.stream().mapToInt(a -> a.lasts(kind)).max().orElse(1);
+            case SEAL -> 70; case BITE -> 100; case KNOCK, STEAM -> 24; case KNEEL -> 140; case BATS -> 34; case PETAL -> 40; case GIFT, SCATTER -> 90; case ACTED -> 80; case POTTED -> 20; case SMASH -> 46; case JET -> 12; case FALL -> 30; case BLOOM -> 30; case WAVE -> 60; case FLY -> 36; default -> Act.ALL.stream().mapToInt(a -> a.lasts(kind)).max().orElse(1);
         };
     }
 
@@ -178,7 +181,7 @@ public final class Props {
     private static boolean body(Prop p, LivingEntity m, Pix x, float pt) {
         if (p.now.kind() == GUISE) for (Prop o : ALL.values()) if (o != p && o.now.entity() == p.now.entity() && ownKind(o)) return true;
         for (Act a : Act.ALL) if (a.replaces(p)) { a.entity(p, m, x, pt); return true; }
-        switch (p.now.kind()) { case DEER -> Mavka.deer(p, m, x, pt); case WISP -> Mavka.wisp(p, x, pt); case ANCESTOR -> Upyr.ancestor(p, m, x, pt); default -> { return false; } }
+        switch (p.now.kind()) { case DEER -> Mavka.deer(p, m, x, pt); case WISP -> Mavka.wisp(p, m, x, pt); case ANCESTOR -> Upyr.ancestor(p, m, x, pt); default -> { return false; } }
         return true;
     }
 
@@ -201,7 +204,7 @@ public final class Props {
         x.far = m.distanceToSqr(Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > NEAR * NEAR;
         if (own != null) who.entity(own, m, x, e.getPartialTick());
         else if (deer != null) Mavka.deer(deer, m, x, e.getPartialTick());
-        else if (wisp != null) Mavka.wisp(wisp, x, e.getPartialTick());
+        else if (wisp != null) Mavka.wisp(wisp, m, x, e.getPartialTick());
         else Upyr.ancestor(old, m, x, e.getPartialTick());
         ps.popPose();
     }
