@@ -171,3 +171,8 @@ rasy.heart.tip|Затисни ПКМ на 3 секунди, щоб змінит�
 rasy.heart.keep|Поступ старої раси збережеться|Progress of your old race is kept
 rasy.returned|Кров пам'ятає тебе|The blood remembers you
 rasy.orb_off|Сфера не діє. Расу змінює Серце перевтілення.|The orb is powerless. Use the Heart of Rebirth.
+rasy.wheel.title|Як кастити вроджені закляття|How to cast innate spells
+rasy.wheel.off|Клавіші раси|Race keys
+rasy.wheel.on|Коло Iron's Spells|Iron's Spells wheel
+rasy.wheel.keys|Коло: %s, каст: %s. Клавіші раси вимкнено.|Wheel: %s, cast: %s. Race keys are off.
+rasy.wheel.old|Клавіші раси, як раніше. У колі лише книга.|Race keys, as before. The wheel holds only the book.

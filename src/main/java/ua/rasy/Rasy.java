@@ -105,6 +105,7 @@ public final class Rasy {
         LOOT.register(bus);
         SOUND.register(bus);
         GENERATORS.register(bus);
+        Knack.register(bus);
         RacialSpells.registerCast();
         container.registerConfig(ModConfig.Type.COMMON, RasyConfig.SPEC);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {

@@ -911,5 +911,18 @@
   "rasy.relic.crown": "Корона бастіону",
   "item.rasy.relic_stone": "Камінь сестри",
   "rasy.relic.stone": "Камінь сестри",
-  "rasy.fail.k.room": "Тут замало місця, вийди на рівнину"
+  "rasy.fail.k.room": "Тут замало місця, вийди на рівнину",
+  "spell.rasy.upyr_bat": "Форма кажана",
+  "spell.rasy.molfar_weather": "Володар погоди",
+  "spell.rasy.vovkulaka_form": "Вовча форма",
+  "spell.rasy.vovkulaka_howl": "Виття",
+  "spell.rasy.chuhaister_thump": "Гупання",
+  "spell.rasy.moroznyk_blizzard": "Хуртовина",
+  "spell.rasy.chort_deal": "Угода",
+  "spell.rasy.chort_gate": "Крізь вогонь",
+  "rasy.wheel.title": "Як кастити вроджені закляття",
+  "rasy.wheel.off": "Клавіші раси",
+  "rasy.wheel.on": "Коло Iron's Spells",
+  "rasy.wheel.keys": "Коло: %s, каст: %s. Клавіші раси вимкнено.",
+  "rasy.wheel.old": "Клавіші раси, як раніше. У колі лише книга."
 }

@@ -1,4 +1,7 @@
-package io.redspace.ironsspellbooks.api.magic; import io.redspace.ironsspellbooks.api.spells.*; import java.util.*;
+package io.redspace.ironsspellbooks.api.magic; import io.redspace.ironsspellbooks.api.spells.*; import net.minecraft.world.entity.player.Player; import net.neoforged.neoforge.common.NeoForge; import net.neoforged.neoforge.event.entity.player.PlayerEvent; import java.util.*;
 public class SpellSelectionManager { public final List<SelectionOption> all=new ArrayList<>(); public int index=-1;
+ public SpellSelectionManager(){} public SpellSelectionManager(Player p){ this(p,List.of()); }
+ public SpellSelectionManager(Player p,List<SelectionOption> items){ all.addAll(items); NeoForge.EVENT_BUS.post(new SpellSelectionEvent(p,this)); if(!all.isEmpty()) index=0; }
  public List<SelectionOption> getAllSpells(){return all;} public void makeSelection(int i){index=i;} public int getSpellCount(){return all.size();} public int getGlobalSelectionIndex(){return index;}
- public static class SelectionOption { public SpellData spellData; public String slot; public int slotIndex,globalIndex; public SelectionOption(SpellData d,String s,int i,int g){spellData=d;slot=s;slotIndex=i;globalIndex=g;} public CastSource getCastSource(){return CastSource.SPELLBOOK;} } }
+ public static class SelectionOption { public SpellData spellData; public String slot; public int slotIndex,globalIndex; public SelectionOption(SpellData d,String s,int i,int g){spellData=d;slot=s;slotIndex=i;globalIndex=g;} public CastSource getCastSource(){return slot.startsWith("spellbook")?CastSource.SPELLBOOK:CastSource.SWORD;} }
+ public static class SpellSelectionEvent extends PlayerEvent { final SpellSelectionManager m; public SpellSelectionEvent(Player p,SpellSelectionManager m){super(p);this.m=m;} public SpellSelectionManager getManager(){return m;} public void addSelectionOption(SpellData d,String s,int i){ m.all.add(new SelectionOption(d,s,i,m.all.size())); } } }

@@ -19,12 +19,12 @@ import net.neoforged.fml.common.EventBusSubscriber;
 public final class RacialSpells {
     /** Закляття, які належать хоч одній расі. */
     private static final Set<String> SPELLS = new HashSet<>();
-    static { for (Kin k : Kins.ALL) for (Skill s : k.skills) if (!s.spell.isEmpty()) SPELLS.add(s.spell); }
+    static { for (Kin k : Kins.ALL) for (Skill s : k.skills) if (!s.wheel().isEmpty()) SPELLS.add(s.wheel()); }
 
     /** Навичка гравця, що є цим закляттям; те саме закляття може бути в кількох рас. */
     private static Skill skill(ServerPlayer p, String spell) {
         Kin k = Kins.of(p);
-        if (k != null) for (Skill s : k.skills) if (s.spell.equals(spell)) return s;
+        if (k != null) for (Skill s : k.skills) if (s.wheel().equals(spell)) return s;
         return null;
     }
     /** Закляття, яке саме зараз запускає расова здібність; усе інше — чужі джерела. */
@@ -35,7 +35,7 @@ public final class RacialSpells {
         Map<String, Consumer<ServerPlayer>> ready = new HashMap<>();
         NeoOriginsAPI.registerEntityAction(Rasy.id("cast"), Codec.STRING.fieldOf("spell").codec(), (p, spell) -> {
             Skill s = skill(p, spell);
-            if (s == null) return;
+            if (s == null || Wheel.on(p)) return;
             int level = Quests.level(p, s);
             if (level == 0 || Kins.of(p) instanceof ua.rasy.folk.Folk f && !f.allowed(p, s)) return;
             own = spell;
@@ -52,7 +52,7 @@ public final class RacialSpells {
                 }).accept(p);
             } finally { own = null; }
         });
-        NeoOriginsAPI.registerEntityAction(Rasy.id("use"), Codec.STRING.fieldOf("skill").codec(), (p, skill) -> { if (Kins.of(p) instanceof ua.rasy.folk.Folk f) f.use(p, skill); });
+        NeoOriginsAPI.registerEntityAction(Rasy.id("use"), Codec.STRING.fieldOf("skill").codec(), (p, skill) -> { Kin k = Kins.of(p); if (k != null && !Wheel.on(p)) k.use(p, skill); });
     }
 
     public static boolean isRacial(String spell) { return SPELLS.contains(spell); }
@@ -72,7 +72,11 @@ public final class RacialSpells {
         if (!(e.getEntity() instanceof ServerPlayer p) || !isRacial(e.getSpellId())
                 || e.getCastSource() == CastSource.COMMAND) return;
         Skill s = skill(p, e.getSpellId());
-        if (s == null || Quests.level(p, s) == 0 || !e.getSpellId().equals(own)) {
+        // коло завжди кастує з джерелом SPELLBOOK; сувої та речі з тим самим закляттям мають інше
+        boolean from = Wheel.on(p) ? e.getCastSource() == CastSource.SPELLBOOK : e.getSpellId().equals(own);
+        if (s != null && Quests.level(p, s) > 0 && from) {
+            if (Wheel.on(p) && s.kin instanceof ua.rasy.folk.Folk f && !f.allowed(p, s)) e.setCanceled(true);     // раса сама каже чому
+        } else {
             e.setCanceled(true);
             p.displayClientMessage(Rasy.t("spell.locked").withStyle(ChatFormatting.RED), true);
         }

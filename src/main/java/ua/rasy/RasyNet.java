@@ -13,12 +13,12 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** Пакети дерева навичок і сповіщень: клієнт просить або тисне кнопку, сервер усе перевіряє й надсилає стан. */
 @EventBusSubscriber(modid = Rasy.ID, bus = EventBusSubscriber.Bus.MOD)
 public final class RasyNet {
-    public static final int OPEN = 0, START = 1, CANCEL = 2, EVOLVE = 3, LEVEL = 4;
+    public static final int OPEN = 0, START = 1, CANCEL = 2, EVOLVE = 3, LEVEL = 4, WHEEL = 5;
     public static final int IDLE = 0, ACTIVE = 1, DONE = 2;
     /** Види сповіщень; NOTE — дрібна підказка без власного звуку. */
     public static final int TAKEN = 0, STEP = 1, FINISHED = 2, FAIL = 3, TIER = 4, NOTE = 5;
 
-    /** arg — номер навички для LEVEL. */
+    /** arg — номер навички для LEVEL; для WHEEL 1 — вроджені закляття в колі Iron's Spells, 0 — на клавішах раси. */
     public record Action(int what, int arg) implements CustomPacketPayload {
         public static final Type<Action> TYPE = new Type<>(Rasy.id("action"));
         static final StreamCodec<RegistryFriendlyByteBuf, Action> CODEC =
@@ -65,6 +65,15 @@ public final class RasyNet {
         @Override public Type<Cool> type() { return TYPE; }
     }
 
+    /** Вроджені закляття для кола Iron's Spells; порожньо — гравець користується клавішами раси. */
+    public record Innate(List<Wheel.Entry> list) implements CustomPacketPayload {
+        public static final Type<Innate> TYPE = new Type<>(Rasy.id("innate"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Innate> CODEC = StreamCodec.of(
+                (b, i) -> b.writeCollection(i.list, (o, e) -> { o.writeVarInt(e.skill()); o.writeUtf(e.spell()); o.writeVarInt(e.level()); }),
+                b -> new Innate(b.readList(o -> new Wheel.Entry(o.readVarInt(), o.readUtf(), o.readVarInt()))));
+        @Override public Type<Innate> type() { return TYPE; }
+    }
+
     /** Крок квесту; percent — показувати у відсотках (здоров'я боса); need 0 — здоров'я підопічного. */
     public record Step(Component name, int have, int need, boolean percent) {}
 
@@ -101,9 +110,10 @@ public final class RasyNet {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("8");
+        var r = e.registrar("9");
         r.playToServer(Action.TYPE, Action.CODEC, (a, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
+            if (a.what == WHEEL) { Wheel.set(p, a.arg != 0); return; }
             switch (a.what) {
                 case START -> Quests.start(p);
                 case CANCEL -> Quests.cancel(p);
@@ -121,6 +131,7 @@ public final class RasyNet {
         r.playToClient(Toast.TYPE, Toast.CODEC, (t, ctx) -> ua.rasy.client.Toasts.add(t));
         r.playToClient(Quest.TYPE, Quest.CODEC, (q, ctx) -> ua.rasy.client.QuestOverlay.show(q));
         r.playToClient(Cool.TYPE, Cool.CODEC, (c, ctx) -> ua.rasy.client.Overlay.cool(c));
+        r.playToClient(Innate.TYPE, Innate.CODEC, (i, ctx) -> ua.rasy.client.Overlay.innate(i.list));
         r.playToClient(Status.TYPE, Status.CODEC, (s, ctx) -> ua.rasy.client.Overlay.status(s));
     }
 

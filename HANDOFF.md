@@ -436,6 +436,13 @@
 - Перевірено зі справжніми модами: закляття, сили, боси, біоми, структури, гора. Не перевірено: Twilight Forest, Unbound, квести руками, складність, кілька гравців, звуки.
 - Спрощено проти документа: громовідводи Мольфара стоять біля села, а не на дахах; мисливці не відходять далі ніж 64 блоки; табори й жителів для квестів ставить сам квест.
 
+## 0.9.0: вроджені закляття в колі Iron's Spells
+- `Wheel` складає список на сервері (`Skill.wheel()`: своє закляття або `Knack`) і надсилає клієнтові (`RasyNet.Innate`), а обидва боки додають його до кола в `SpellSelectionEvent`. Списки мають збігатися: Iron's Spells кастує за номером.
+- Слот `spellbook_rasy`: за початком `spellbook` Iron's Spells завжди бере ману й перезарядку.
+- `Knack` це закляття-обгортка для навичок без заклять. Воно «застаріле» (`setDeprecated`), щоб не було сувоїв і рецептів; справжню перезарядку веде `Folk`, `Wheel.cooldowns` показує її в колі. Нова активна навичка `action(…)` потрапляє в коло сама, але додай її в `tools/knacks.py` (значок і назва) і запусти його після `kins.py`.
+- Спосіб лежить у `rasy-client.toml` (`skills.wheel`, типово `true`), сервер дізнається його з `Action(WHEEL)` і забуває, коли гравець виходить. У режимі кола `rasy:cast` і `rasy:use` від клавіш мовчать.
+- Тести: `WheelTest` (`RASY_ONLY=wheel`, також із `-Preal`), знімки `gradle runClient -Pwheel -Preal`.
+
 ## Моди на оптимізацію (перевірено 2026-12-27 з модом 0.7.0 і NeoOrigins 3.0.2)
 - Сервер і гравці: Lithium, FerriteCore, ModernFix, Noisium (Forked), Clumps, Chunky, spark. Їх ставить і `ci/smoke.py`, тож кожна нова версія мода запускається разом із ними.
 - Лише гравці: Sodium 0.8.15, Sodium Extra, Reese's Sodium Options, ImmediatelyFast, Entity Culling, More Culling (з Cloth Config), BadOptimizations, Dynamic FPS.

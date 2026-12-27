@@ -4,8 +4,8 @@
   "cooldown_icon": "minecraft:phantom_membrane",
   "cooldown_countdown": false,
   "entity_action": {
-    "type": "neoorigins:toggle",
-    "power": "rasy:upyr/bat_on"
+    "type": "rasy:use",
+    "skill": "bat"
   },
   "name": "power.rasy.upyr.bat_form.name",
   "description": "power.rasy.upyr.bat_form.description"

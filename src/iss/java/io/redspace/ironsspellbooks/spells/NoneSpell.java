@@ -1,1 +1,2 @@
-package io.redspace.ironsspellbooks.spells; import io.redspace.ironsspellbooks.api.spells.*; public class NoneSpell extends AbstractSpell { public CastType getCastType(){return CastType.NONE;} }
+package io.redspace.ironsspellbooks.spells; import io.redspace.ironsspellbooks.api.spells.*; public class NoneSpell extends AbstractSpell { public String id="irons_spellbooks:none"; public CastType getCastType(){return CastType.NONE;}
+ public net.minecraft.resources.ResourceLocation getSpellResource(){return net.minecraft.resources.ResourceLocation.parse(id);} public io.redspace.ironsspellbooks.api.config.DefaultConfig getDefaultConfig(){return null;} }

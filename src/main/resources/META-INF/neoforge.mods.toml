@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="MIT"
 [[mods]]
 modId="rasy"
-version="0.8.0"
+version="0.9.0"
 displayName="Раси: Еволюція"
 authors="f1rtiks"
 description="Раси, які ростуть через випробування. Готові раси: Упир, Мавка, Мольфар, Вовкулака, Чугайстер, Морозник і Чорт."
