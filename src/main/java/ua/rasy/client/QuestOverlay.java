@@ -96,6 +96,9 @@ public final class QuestOverlay {
         return (int) Math.round((Mth.wrapDegrees(dir - p.getYRot()) + 360) % 360 / 45) % 8;
     }
 
+    /** Відстань до мети, як її бачить гравець: лише по землі, без висоти. */
+    static String far(int x, int z, net.minecraft.world.phys.Vec3 at) { return Rasy.t("guide.far", Math.round(Math.hypot(x + .5 - at.x, z + .5 - at.z))).getString(); }
+
     /** Малює оверлей; menu — з меню налаштувань, тоді він видимий завжди. */
     static void draw(GuiGraphics g, boolean menu) {
         Minecraft mc = Minecraft.getInstance();
@@ -114,12 +117,14 @@ public final class QuestOverlay {
         boolean right = p == Place.TR || p == Place.R || p == Place.XY && OverlayConfig.QUEST_X.get() > .5;
         for (QuestHud.Step s : d.steps) { s.shown += (s.have - s.shown) * Math.min(1, dt * 6); s.flash = Math.max(0, s.flash - dt); }
         d.arrow = d == DATA ? arrow(mc.player) : -1;
+        int up = d.arrow >= 0 ? GuideLine.climb(mc.player) : 0;
+        d.far = d.arrow < 0 ? "" : up == 0 ? far(quest.x(), quest.z(), mc.player.position()) : Rasy.t(up > 0 ? "guide.up" : "guide.down", Math.abs(up)).getString();
         if (d == DATA) offer(d, quest.offer());
         d.fill = d == DATA ? GuideLine.held() : 0;
         double out = Math.min(1, since / SLIDE);
         if (d.fill > 0) since = Math.max(SLIDE, Math.min(since, READ - 1));     // поки тримають клавішу, орб показує кнопку
         if (v == 3) out = menu ? 1 : Math.min(out, Math.max(0, 1 - (since - READ) / SLIDE));
-        String key = v + "|" + right + d.name + d.hint + d.steps.size() + (d.left >= 0) + (d.arrow >= 0) + d.offer;
+        String key = v + "|" + right + d.name + d.hint + d.steps.size() + (d.left >= 0) + (d.arrow >= 0) + d.far.length() + d.offer;
         boolean fresh = !key.equals(boxKey);
         if (fresh) {                    // межі міряємо з висунутою підказкою, щоб оверлей не сіпався
             boxKey = key;

@@ -116,7 +116,7 @@ public final class Guide {
             BlockPos to = BlockPos.of(at.getLong("p"));
             // на місці, а боса немає: хтось випередив; можна купити інше
             if (far(p, to) < HERE) return new Pick(l, 1, RasyNet.Offer.sell(t("guide.other"), price), null);
-            return new Pick(l, 0, RasyNet.Offer.on(t("guide.on", place)), to);
+            return new Pick(l, 0, RasyNet.Offer.on(t("guide.on", place)), at.contains("y") ? to.atY(at.getInt("y")) : to.atY(RasyNet.Quest.FLAT));
         }
         BlockPos missed = MISSED.getOrDefault(p.getUUID(), Map.of()).get(l.key);
         for (Home h : l.homes) if (h.dim.location().toString().equals(dim) && Site.known(p.serverLevel(), h.structure)) {
@@ -146,7 +146,7 @@ public final class Guide {
         String id = k.lead.key;
         if (TOLD.contains(id)) tale.hint = tale.hint.copy().append(" ").append(k.lead.name).append(": ").append(t("home." + id.substring(id.indexOf(':') + 1))).append(".");
         tale.offer = k.offer;
-        if (k.goal != null) tale.goal(k.goal.getX(), k.goal.getZ());
+        if (k.goal != null) { tale.goal(k.goal.getX(), k.goal.getZ()); tale.y = k.goal.getY(); }
     }
 
     // ── купівля ────────────────────────────────────────────────────────────
@@ -164,7 +164,7 @@ public final class Guide {
         if (k.offer.price() <= 0) return false;
         if (p.experienceLevel < k.offer.price()) { Quests.note(p, "no_xp", k.offer.price()); return false; }
         CompoundTag at = new CompoundTag();
-        if (!k.lead.mob && !find(p, k.lead, at)) return false;
+        if (!k.lead.mob && !find(p, k.lead, bought(p).getCompound(k.lead.key), at)) return false;
         p.giveExperienceLevels(-k.offer.price());
         CompoundTag all = bought(p);
         all.putInt("q", q);
@@ -174,17 +174,21 @@ public final class Guide {
         return true;
     }
 
-    /** Шукає споруду так, щоб щоразу була інша: тієї, яку вже комусь продано, гра вдруге не дає. */
-    private static boolean find(ServerPlayer p, Lead l, CompoundTag at) {
+    /** Найближча споруда, крім тих, де гравець уже був і боса не застав. */
+    private static boolean find(ServerPlayer p, Lead l, CompoundTag was, CompoundTag at) {
         BlockPos here = BlockPos.containing(Site.pos(p));
+        List<Long> seen = new ArrayList<>();
+        for (long n : was.getLongArray("seen")) seen.add(n);
+        if (was.contains("p")) seen.add(was.getLong("p"));
         for (Home h : l.homes) if (p.level().dimension() == h.dim) {
-            for (int i = 0; i < 6; i++) {
-                BlockPos to = Site.fresh(p.serverLevel(), here, 100, List.of(h.structure));
-                if (to == null) break;
-                if (!l.fits.test(to)) continue;
+            BlockPos to = Site.structure(p.serverLevel(), here, List.of(h.structure), a -> l.fits.test(a) && !seen.contains(a.asLong()));
+            if (to != null) {
                 at.putString("d", h.dim.location().toString());
                 at.putLong("p", to.asLong());
                 at.putString("place", h.place);
+                at.putLongArray("seen", seen);
+                Integer y = Site.depth(p.serverLevel(), to, h.structure);
+                if (y != null) at.putInt("y", y);
                 return true;
             }
             MISSED.computeIfAbsent(p.getUUID(), u -> new HashMap<>()).put(l.key, here);

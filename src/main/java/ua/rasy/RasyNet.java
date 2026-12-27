@@ -94,22 +94,24 @@ public final class RasyNet {
 
     /**
      * Стан квесту для оверлея. name порожня — квесту немає. time — підпис відліку, left — секунди до його кінця (-1 — відліку немає);
-     * goal — чи треба кудись іти, тоді x і z — куди; hint — що робити зараз.
+     * goal — чи треба кудись іти, тоді x і z — куди, y — висота або FLAT; hint — що робити зараз.
      */
-    public record Quest(Component name, List<Step> steps, Component time, int left, boolean goal, int x, int z, Component hint, Offer offer) implements CustomPacketPayload {
-        public static final Quest NONE = new Quest(Component.empty(), List.of(), Component.empty(), -1, false, 0, 0, Component.empty(), Offer.NONE);
+    public record Quest(Component name, List<Step> steps, Component time, int left, boolean goal, int x, int z, int y, Component hint, Offer offer) implements CustomPacketPayload {
+        /** Висота мети невідома або неважлива. */
+        public static final int FLAT = Integer.MIN_VALUE;
+        public static final Quest NONE = new Quest(Component.empty(), List.of(), Component.empty(), -1, false, 0, 0, FLAT, Component.empty(), Offer.NONE);
         public static final Type<Quest> TYPE = new Type<>(Rasy.id("quest"));
         static final StreamCodec<RegistryFriendlyByteBuf, Quest> CODEC = StreamCodec.of((b, q) -> {
             text(b, q.name);
             b.writeVarInt(q.steps.size());
             for (Step s : q.steps) { text(b, s.name); b.writeVarInt(s.have); b.writeVarInt(s.need); b.writeBoolean(s.percent); }
-            text(b, q.time); b.writeInt(q.left); b.writeBoolean(q.goal); b.writeInt(q.x); b.writeInt(q.z); text(b, q.hint);
+            text(b, q.time); b.writeInt(q.left); b.writeBoolean(q.goal); b.writeInt(q.x); b.writeInt(q.z); b.writeInt(q.y); text(b, q.hint);
             text(b, q.offer.text); b.writeVarInt(q.offer.price); b.writeBoolean(q.offer.on);
         }, b -> {
             Component name = text(b);
             List<Step> steps = new ArrayList<>();
             for (int i = b.readVarInt(); i > 0; i--) steps.add(new Step(text(b), b.readVarInt(), b.readVarInt(), b.readBoolean()));
-            return new Quest(name, steps, text(b), b.readInt(), b.readBoolean(), b.readInt(), b.readInt(), text(b),
+            return new Quest(name, steps, text(b), b.readInt(), b.readBoolean(), b.readInt(), b.readInt(), b.readInt(), text(b),
                     new Offer(text(b), b.readVarInt(), b.readBoolean()));
         });
         private static void text(RegistryFriendlyByteBuf b, Component c) { ComponentSerialization.STREAM_CODEC.encode(b, c); }
@@ -127,7 +129,7 @@ public final class RasyNet {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("11");
+        var r = e.registrar("12");
         r.playToServer(Action.TYPE, Action.CODEC, (a, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (a.what == WHEEL) { Wheel.set(p, a.arg != 0); return; }

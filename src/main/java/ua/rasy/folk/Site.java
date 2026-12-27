@@ -3,6 +3,7 @@ package ua.rasy.folk;
 import com.mojang.datafixers.util.Pair;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
+import java.util.function.*;
 import net.minecraft.Util;
 import net.minecraft.core.*;
 import net.minecraft.core.registries.Registries;
@@ -16,6 +17,7 @@ import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.levelgen.structure.Structure;
+import net.minecraft.world.level.levelgen.structure.StructureCheckResult;
 import net.minecraft.world.level.levelgen.structure.placement.ConcentricRingsStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.RandomSpreadStructurePlacement;
 import net.minecraft.world.level.levelgen.structure.placement.StructurePlacement;
@@ -95,63 +97,92 @@ public final class Site {
         }, Util.backgroundExecutor());
     }
 
-    /** Найближча споруда; працює в основному потоці, як команда /locate. */
-    static BlockPos structure(ServerLevel l, BlockPos from, int chunks, List<String> names) { return structure(l, from, chunks, names, false); }
-
     /** Чи є в цьому світі така споруда взагалі: мод міг її прибрати, а сервер міг вимкнути. */
     public static boolean known(ServerLevel l, String name) {
         return name.startsWith("#") || l.registryAccess().registryOrThrow(Registries.STRUCTURE).containsKey(ResourceLocation.parse(name));
     }
 
-    /** Те саме, але споруда щоразу інша: знайдену раз гра позначає й удруге так не дає. */
-    public static BlockPos fresh(ServerLevel l, BlockPos from, int chunks, List<String> names) { return structure(l, from, chunks, names, true); }
+    /** Як далеко шукаємо споруди, блоків; споруди за правилами мода перевіряються почанково, тож ближче. */
+    private static final int FAR = 10000, OWN = 2500;
 
-    private static BlockPos structure(ServerLevel l, BlockPos from, int chunks, List<String> names, boolean fresh) {
+    private record Spot(double far, ChunkPos at, Holder<Structure> what, StructurePlacement by) {}
+
+    /**
+     * Найближча споруда з першої назви, яка знайшлася; fits відсіює зайві. Працює в основному потоці, як команда /locate.
+     * Пошук самої гри тут не годиться: він бере першу-ліпшу споруду в кільці, інколи втричі дальшу за найближчу, а в Сутінковому лісі спиняє сервер.
+     * Тож спершу лише за зерном світу рахуємо можливі місця, а перевіряємо їх від найближчого.
+     */
+    public static BlockPos structure(ServerLevel l, BlockPos from, List<String> names, Predicate<BlockPos> fits) {
+        if (!l.structureManager().shouldGenerateStructures()) return null;
         var reg = l.registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (String n : names) {
             HolderSet<Structure> set = n.startsWith("#") ? reg.getTag(TagKey.create(Registries.STRUCTURE, ResourceLocation.parse(n.substring(1)))).map(t -> (HolderSet<Structure>) t).orElse(null)
                     : reg.getHolder(ResourceLocation.parse(n)).map(h -> (HolderSet<Structure>) HolderSet.direct(h)).orElse(null);
             if (set == null || set.size() == 0) continue;
-            if (own(l, set)) {
-                BlockPos near = scan(l, set, from, chunks, fresh);
-                if (near != null) return near;
-                continue;
+            double done = -1;
+            for (int range = FAR / 8; range <= FAR; range *= 2) {
+                List<Spot> spots = new ArrayList<>();
+                for (Holder<Structure> h : set) for (StructurePlacement w : l.getChunkSource().getGeneratorState().getPlacementsForStructure(h)) spots(l, h, w, from, done, range, spots);
+                spots.sort(Comparator.comparingDouble(Spot::far));
+                for (Spot s : spots) {
+                    BlockPos at = s.by.getLocatePos(s.at);
+                    if (fits.test(at) && real(l, s)) return at;
+                }
+                done = range;
             }
-            Pair<BlockPos, Holder<Structure>> at = l.getChunkSource().getGenerator().findNearestMapStructure(l, set, from, chunks, fresh);
-            if (at != null) return at.getFirst();
         }
         return null;
     }
 
-    /** Чи розставляє цю споруду мод за власними правилами (Сутінковий ліс), а не звичайними сітками гри. */
-    private static boolean own(ServerLevel l, HolderSet<Structure> set) {
+    /** Можливі місця споруди не ближче ніж min і не далі ніж max. */
+    private static void spots(ServerLevel l, Holder<Structure> h, StructurePlacement w, BlockPos from, double min, int max, List<Spot> out) {
         var state = l.getChunkSource().getGeneratorState();
-        for (Holder<Structure> h : set) for (StructurePlacement w : state.getPlacementsForStructure(h))
-            if (!(w instanceof RandomSpreadStructurePlacement) && !(w instanceof ConcentricRingsStructurePlacement)) return true;
-        return false;
+        int cx = from.getX() >> 4, cz = from.getZ() >> 4;
+        Consumer<ChunkPos> add = c -> {
+            BlockPos at = w.getLocatePos(c);
+            double far = Math.hypot(at.getX() - from.getX(), at.getZ() - from.getZ());
+            if (far > min && far <= max) out.add(new Spot(far, c, h, w));
+        };
+        if (w instanceof ConcentricRingsStructurePlacement rings) {
+            List<ChunkPos> all = state.getRingPositionsFor(rings);
+            if (all != null) all.forEach(add);
+        } else if (w instanceof RandomSpreadStructurePlacement grid) {
+            int step = grid.spacing(), r = max / 16 / step + 2;
+            for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) add.accept(grid.getPotentialStructureChunk(state.getLevelSeed(), cx + i * step, cz + j * step));
+        } else {
+            int r = Math.min(max, OWN) / 16 + 1;
+            if (min >= OWN) return;
+            for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) if (w.isStructureChunk(state, cx + i, cz + j)) add.accept(new ChunkPos(cx + i, cz + j));
+        }
     }
 
-    /**
-     * Пошук для таких споруд. Власний пошук Сутінкового лісу рахує рельєф у кожному місці навколо й спиняє сервер більш ніж на хвилину,
-     * тож тут спершу дешеві перевірки (місце й біом), а сама споруда рахується лише там, де вони пройшли.
-     */
-    private static BlockPos scan(ServerLevel l, HolderSet<Structure> set, BlockPos from, int chunks, boolean fresh) {
+    /** Чи споруда там справді є: спершу дешеві перевірки, а сам чанк рахується, лише коли вони пройшли. */
+    private static boolean real(ServerLevel l, Spot s) {
         var src = l.getChunkSource();
-        var state = src.getGeneratorState();
-        int cx = from.getX() >> 4, cz = from.getZ() >> 4, tries = 0;
-        for (int r = 0; r <= chunks; r++) for (int dx = -r; dx <= r; dx++) for (int dz = -r; dz <= r; dz += Math.abs(dx) == r || r == 0 ? 1 : 2 * r) {
-            int x = cx + dx, z = cz + dz;
-            for (Holder<Structure> h : set) for (StructurePlacement w : state.getPlacementsForStructure(h)) {
-                if (!w.isStructureChunk(state, x, z)) continue;
-                var biome = src.getGenerator().getBiomeSource().getNoiseBiome(x * 4 + 2, l.getSeaLevel() >> 2, z * 4 + 2, src.randomState().sampler());
-                if (!h.value().biomes().contains(biome)) continue;
-                if (++tries > 8) return null;
-                var chunk = l.getChunk(x, z, ChunkStatus.STRUCTURE_STARTS);
-                var start = l.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), h.value(), chunk);
-                if (start == null || !start.isValid() || fresh && !start.canBeReferenced()) continue;
-                if (fresh) l.structureManager().addReference(start);
-                return w.getLocatePos(start.getChunkPos());
-            }
+        if (!s.by.isStructureChunk(src.getGeneratorState(), s.at.x, s.at.z)) return false;
+        if (s.by instanceof RandomSpreadStructurePlacement || s.by instanceof ConcentricRingsStructurePlacement) {
+            var seen = l.structureManager().checkStructurePresence(s.at, s.what.value(), s.by, false);
+            if (seen != StructureCheckResult.CHUNK_LOAD_NEEDED) return seen == StructureCheckResult.START_PRESENT;
+        } else {
+            // перевірка гри тут рахувала б рельєф у кожному місці, тож досить біому
+            var biome = src.getGenerator().getBiomeSource().getNoiseBiome(s.at.x * 4 + 2, l.getSeaLevel() >> 2, s.at.z * 4 + 2, src.randomState().sampler());
+            if (!s.what.value().biomes().contains(biome)) return false;
+        }
+        var chunk = l.getChunk(s.at.x, s.at.z, ChunkStatus.STRUCTURE_STARTS);
+        var start = l.structureManager().getStartForStructure(SectionPos.bottomOf(chunk), s.what.value(), chunk);
+        return start != null && start.isValid();
+    }
+
+    /** Верх споруди, якщо вона вся під землею, або її середина у світі зі стелею; null — стоїть на поверхні. */
+    public static Integer depth(ServerLevel l, BlockPos at, String name) {
+        var chunk = l.getChunk(at.getX() >> 4, at.getZ() >> 4, ChunkStatus.STRUCTURE_STARTS);
+        for (var e : chunk.getAllStarts().entrySet()) {
+            var h = l.registryAccess().registryOrThrow(Registries.STRUCTURE).wrapAsHolder(e.getKey());
+            if (!e.getValue().isValid() || !(name.startsWith("#") ? h.is(TagKey.create(Registries.STRUCTURE, ResourceLocation.parse(name.substring(1)))) : h.is(ResourceLocation.parse(name)))) continue;
+            var box = e.getValue().getBoundingBox();
+            if (l.dimensionType().hasCeiling()) return box.getCenter().getY();
+            int top = l.getChunkSource().getGenerator().getBaseHeight(at.getX(), at.getZ(), Heightmap.Types.OCEAN_FLOOR_WG, l, l.getChunkSource().randomState());
+            return box.maxY() < top - 3 ? box.maxY() : null;
         }
         return null;
     }
