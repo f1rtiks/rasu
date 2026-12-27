@@ -11,11 +11,11 @@ def keg():
     def hoop(s):
         s.base('#6b6f78', 'metal', shade=.3); s.clear('top', 'bottom')
         for f in ('front', 'right', 'back', 'left'): s.art(f, 1, 0, ['.', '.'], {}); s.art(f, 2, 0, ['w', 'd'], {'w': '#d2d7df', 'd': '#3a3d45'}); s.art(f, 9, 0, ['w', 'd'], {'w': '#d2d7df', 'd': '#3a3d45'})
-    for y in (1, 11): r.cube('body', 0, y, 0, 12, 2, 12, hoop, .5)
+    for y in (1, 11): r.part('hoop%d' % y, 'body', (0, y, 0)); r.cube('hoop%d' % y, 0, 0, 0, 12, 2, 12, hoop, .5)
     def lid(s): s.base('#8a6338', 'plank', 'plank'); s.art('top', 3, 3, ['kkkk', 'kbbk', 'kbbk', 'kkkk'], {'k': '#3b2415', 'b': '#1b100a'})
-    r.cube('body', 0, 14, 0, 10, 1, 10, lid); r.cube('body', 0, 15, 0, 3, 1, 3, lambda s: s.base('#2c2a2c', 'earth'))
+    r.part('lid', 'body', (0, 14, -5)); r.cube('lid', 0, 0, 5, 10, 1, 10, lid); r.cube('lid', 0, 1, 5, 3, 1, 3, lambda s: s.base('#2c2a2c', 'earth'))
     F = ['...sy', '..syo', '..ty.', '.tt..', '.t...', 'tt...', 't....', 'tt...', '.t...']; P = {'t': '#cdbd96', 's': '#ffdf6a', 'y': '#fff6c8', 'o': '#ff8a2a'}
-    r.part('sway_fuse', 'body', (0, 15.5, 0)); r.part('fuse2', 'sway_fuse', (0, 0, 0), (0, 1.5708, 0))
+    r.part('sway_fuse', 'lid', (0, 1.5, 5)); r.part('fuse2', 'sway_fuse', (0, 0, 0), (0, 1.5708, 0))
     for p in ('sway_fuse', 'fuse2'): r.cube(p, 1, 0, 0, 5, 9, 1, lambda s: s.clear('side', 'top', 'bottom').art('front', 0, 0, F, P, 'syo').art('back', 0, 0, [x[::-1] for x in F], P, 'syo'))
     for e in (-1, 1):                                                                                                                        # вуха-ручки з мотузки
         n = 'sway_ear%d' % e; r.part(n, 'body', (6.6 * e, 10, 0), (0, 0, .25 * e)); r.cube(n, .5 * e, -5, 0, 1, 5, 6, lambda s: s.base('#b79a63', 'cloth').cut('right', ['......', '.____.', '.____.', '......', '_...._']).cut('left', ['......', '.____.', '.____.', '......', '_...._']))
@@ -34,6 +34,8 @@ def zlyden():
         s.base(S, 'skin', shade=1.1); s.art('front', 0, 0, ['.l....l.', 'ddd..ddd', 'kyyddyyk', '.ky..yk.', '..l..l..', 'dkkkkkkd', '.wkwkkw.', '..dddd..'], {'l': '#a3a88a', 'd': '#565a44', 'k': '#17140e', 'y': '#ffcf3f', 'w': '#e8dfc0'}, 'y')
         s.specks(5, '#646a50', ('side', 'top')); s.art('right', 2, 5, ['.n', 'n.'], {'n': '#5c6048'}); s.band(0, 2, '#3a3128', 'fur', ['back'], ('bottom', 1))
     r.cube('head', 0, 0, 0, 8, 8, 7, head)
+    r.part('blink', 'head'); r.cube('blink', 0, 4, 3.08, 8, 2, 1, lambda s: s.base('#6a6e55', 'skin').cut('front', ['...__...', '...__...']).clear('top', 'bottom', 'back'))
+    r.part('jaw', 'head', (0, .6, .5)); r.cube('jaw', 0, -1.6, 0, 6, 2, 6, lambda s: s.base('#6f7459', 'skin').art('front', 0, 0, ['w.ww.w'], {'w': '#e8dfc0'}))
     r.part('nose', 'head', (0, 3.4, 3.4), (.35, 0, 0)); r.cube('nose', 0, -2, 1.5, 2, 3, 3, lambda s: s.base('#8f8a68', 'skin').art('front', 0, 1, ['rr'], {'r': '#a86a50'})); r.cube('nose', 0, -3, 3, 2, 2, 2, lambda s: s.base('#a57d5e', 'skin'))
     EAR = ['_____...', '__......', '........', '_.......', '___.....', '_____._.'];
     for e in (-1, 1):
@@ -57,9 +59,9 @@ def zlyden():
     def arm(s): s.base(S, 'skin'); s.band(0, 4, D, 'cloth', None, ('bottom', 2))
     def hand(s): s.base('#8a8f70', 'skin')
     for e, n in ((-1, 'arm_r'), (1, 'arm_l')):
-        r.cube(n, 0, -9, 0, 2, 10, 2, arm); r.cube(n, 0, -11, .4, 3, 2, 3, hand); [r.cube(n, i * 1.1, -13, 1.4, 1, 2, 1, lambda s: s.base('#3a3128', 'bone')) for i in (-1, 0, 1)]
+        k = 'fore' + n[3:]; r.limb(n, k, 0, -9, 0, 2, 10, 2, arm, 5); r.cube(k, 0, -7, .4, 3, 2, 3, hand); [r.cube(k, i * 1.1, -9, 1.4, 1, 2, 1, lambda s: s.base('#3a3128', 'bone')) for i in (-1, 0, 1)]
     for n in ('leg_r', 'leg_l'):
-        r.cube(n, 0, -6.5, 0, 2, 7, 2, lambda s: s.base(S, 'skin').band(0, 3, '#5b4a35', 'cloth', None, ('bottom', 1))); r.cube(n, 0, -6.5, 1.4, 3, 1, 5, hand)
+        k = 'shin' + n[3:]; r.limb(n, k, 0, -6.5, 0, 2, 7, 2, lambda s: s.base(S, 'skin').band(0, 3, '#5b4a35', 'cloth', None, ('bottom', 1)), 3); r.cube(k, 0, -3, 1.4, 3, 1, 5, hand)
     r.save()
 
 keg(); zlyden()

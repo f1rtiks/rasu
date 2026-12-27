@@ -177,9 +177,18 @@ class Rig:
             sk.top = sk.top[:, ::-1].copy(); sk.bottom = sk.bottom[:, ::-1].copy()
         s.quads.append((part, (x - w / 2, y, z - d / 2, w, h, d), grow, sk)); return sk
 
-    def sprite(s, part, rows, pal, at=(0, 0, 0), turn=(0, 0, 0), glow='', k=1.0):
+    def limb(s, part, child, x, y, z, w, h, d, paint, low, grow=0.0, mirror=False):
+        """Рука чи нога із суглобом: малюється цілою, а тоді ділиться; нижні low пікселів ідуть у частину child."""
+        sk = s.cube(part, x, y, z, w, h, d, paint, grow, None, mirror); s.quads.pop(); up = h - low
+        a, b = Skin(w, up, d, 1), Skin(w, low + 1, d, 2)                         # нижня заходить на піксель угору, щоб у згині не було щілини
+        a.side, b.side = sk.side[:up].copy(), sk.side[up - 1:].copy(); a.glow['side'], b.glow['side'] = sk.glow['side'][:up].copy(), sk.glow['side'][up - 1:].copy()
+        a.top, b.bottom = sk.top, sk.bottom; a.bottom, b.top = sk.top.copy(), sk.top.copy()
+        for c, row in ((a.bottom, up - 1), (b.top, up)): c[..., :3] = (sk.side[min(row, h - 1), :, :3].mean(0) * .8).astype(np.uint8); c[..., 3] = 255
+        s.part(child, part, (x, y + low, z)); s.quads.append((part, (x - w / 2, y + low, z - d / 2, w, up, d), grow, a)); s.quads.append((child, (-w / 2, -low, -d / 2, w, low + 1, d), grow - .03, b))
+
+    def sprite(s, part, rows, pal, at=(0, 0, 0), turn=(0, 0, 0), glow='', k=1.0, name=None):
         """Річ у руці: малюнок, витягнутий на піксель, як предмети гри. Стоїть у площині zy: рядок угору, колонка вперед."""
-        n = f'item{len(s.parts)}'; s.part(n, part, at, turn); s.parts[-1]['scale'] = k
+        n = name or f'item{len(s.parts)}'; s.part(n, part, at, turn); s.parts[-1]['scale'] = k
         s.quads.append((n, None, 0, (rows, pal, glow))); return n
 
     def save(s):

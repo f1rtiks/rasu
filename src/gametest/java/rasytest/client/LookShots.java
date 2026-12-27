@@ -109,6 +109,19 @@ public class LookShots {
       for(int i=0;i<40;i++){ int n=i; add(i==0?50:1,()->{ if(n%14==4) srv(p->{ for(int j=0;j<6;j++) ((Mob)E.get("r"+j)).swing(InteractionHand.MAIN_HAND); }); shot("look_rx"+(100+n)); }); }
       add(1,()->{ hold=p->{}; srv(p->{ Look.show(p,Look.on(Look.GONE,p).v(1,0).n(4)); for(int i=0;i<6;i++) Quests.vanish(p,E.get("r"+i)); }); }); for(int i=0;i<48;i++){ int n=i; add(1,()->shot("look_ry"+(100+n))); } add(1,()->mc.options.fov().set(70));
     }
+    // ── показ: рухи намальованих істот ──
+    if(only.contains("moves")){
+      Object[][] who={{4,EntityType.ZOMBIE},{4,EntityType.SPIDER},{3,EntityType.VINDICATOR},{11,EntityType.VINDICATOR},{9,EntityType.CREEPER},{9,EntityType.ZOMBIE}}; double[] X={4.6,2.4,.7,-.9,-2.6,-4.2};
+      Consumer<ServerPlayer> all=p->{ wipe(p); look(p,0,.5,-8.6,0,1.05,0); for(int i=0;i<6;i++){ @SuppressWarnings("unchecked") var ty=(EntityType<? extends Mob>)who[i][1]; Mob m=mob(p,ty,"r"+i,X[i],0,180+(i-2.5f)*7); m.setItemSlot(EquipmentSlot.HEAD,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_BUTTON)); } };
+      Runnable dress=()->hold(p->{ for(int i=0;i<6;i++) if(E.get("r"+i) instanceof Mob m&&m.isAlive()) Look.show(p,Look.on(Look.GUISE,m).n((int)who[i][0])); });
+      add(40,()->{ srv(p->{ race(p,"molfar",1); time(p,3500); }); mc.options.hideGui=true; mc.options.fov().set(45); }); add(160,()->{});
+      for(int c=0;c<3;c++){ int q=c; add(1,()->srv(p->{ all.accept(p); for(int i=0;i<6;i++) if(i/2!=q) E.remove("r"+i).discard(); for(int i=0;i<2;i++){ var e=E.get("r"+(q*2+i)); e.teleportTo(O.getX()+(q==0?1.45:1.05)*(1-2*i),O.getY(),O.getZ()-(q==0?.6:1.6)); } look(p,0,.3,-6.4,0,q==2?.75:1.05,0); })); add(4,dress); for(int i=0;i<150;i++){ int n=i; add(i==0?60:1,()->shot("look_v"+(5+q)+(100+n))); } }
+      add(1,()->{ srv(all); mc.options.fov().set(56); }); add(4,dress); for(int i=0;i<20;i++){ int n=i; add(i==0?60:1,()->shot("look_va"+(100+n))); }
+      add(1,()->srv(p->{ all.accept(p); for(int i=0;i<6;i++){ Mob m=(Mob)E.get("r"+i); m.setNoAi(false); m.goalSelector.removeAllGoals(g->true); m.targetSelector.removeAllGoals(g->true); } })); add(4,dress); int[] g={0};
+      add(4,()->hold(p->{ int k=g[0]++; for(int i=0;i<6;i++){ var e=E.get("r"+i); Look.show(p,Look.on(Look.GUISE,e).n((int)who[i][0])); double q=(k/2+i)*1.9+i; ((Mob)e).getNavigation().moveTo(O.getX()+X[i]+Math.sin(q)*2.2,O.getY(),O.getZ()+Math.cos(q)*2.4,i==5||i==1?1:.75); } })); for(int i=0;i<200;i++){ int n=i; add(i==0?20:1,()->shot("look_vb"+(100+n))); }
+      add(1,()->srv(p->{ all.accept(p); for(int i=0;i<6;i++) ((Mob)E.get("r"+i)).setAggressive(true); })); add(4,dress);
+      for(int i=0;i<190;i++){ int n=i; add(i==0?50:1,()->{ srv(p->{ for(int j=0;j<6;j++){ Mob m=(Mob)E.get("r"+j); if(m==null||!m.isAlive()) continue; if(n<100&&(n+j*3)%24==10) m.swing(InteractionHand.MAIN_HAND); if(n==104+j*3||n==118+j*2) m.hurt(m.damageSources().generic(),1); if(n==134+j*3) m.hurt(m.damageSources().generic(),500); } }); shot("look_vc"+(100+n)); }); } add(1,()->mc.options.fov().set(70));
+    }
     // ── показ: вбрання ворогів і розпад речей ──
     if(only.contains("guise")){
       Object[][] rows={{4,"ch",EntityType.ZOMBIE,EntityType.HUSK,EntityType.PILLAGER,EntityType.VINDICATOR,EntityType.SPIDER},{3,"vo",EntityType.WOLF,EntityType.STRAY,EntityType.PILLAGER,EntityType.VINDICATOR},{9,"do",EntityType.ZOMBIE,EntityType.PILLAGER,EntityType.CREEPER,EntityType.VINDICATOR,EntityType.VILLAGER},

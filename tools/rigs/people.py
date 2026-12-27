@@ -18,6 +18,7 @@ def hunter():
         s.art('front', 5, 1, ['.r', 'r.', '..', 'r.', 'r.'], {'r': '#9b4a3c'})                                   # шрам через око
         s.band(0, 5, '#4a4643', 'fur', ['back']); s.band(0, 4, '#4a4643', 'fur', ['right', 'left'], ('bottom', 2))
     r.cube('head', 0, 0, 0, 8, 8, 8, head)
+    r.part('blink', 'head'); r.cube('blink', 0, 4, 3.58, 6, 1, 1, lambda s: s.base('#a8714f', 'skin').cut('front', ['..__..']).clear('top', 'bottom', 'back'))
     r.cube('head', 0, -2, 3.2, 6, 3, 2, lambda s: s.base('#6a6967', 'fur').ragged(2))                                      # борода
     r.cube('head', 0, 2, 4.5, 2, 3, 1, lambda s: s.base(SKIN, 'skin'))
     r.part('hat', 'head', (0, 6.6, 0), (-.08, 0, .05))
@@ -57,17 +58,17 @@ def hunter():
     r.cube('wolf', 0, 0, 3.5, 3, 2, 3, lambda s: s.base('#a9acb3', 'fur').art('front', 0, 0, ['.k.', 'w.w'], {'k': '#121014', 'w': '#f0ece0'}).art('right', 0, 1, ['w.w'], {'w': '#f0ece0'}))
     for e in (-1, 1): r.cube('wolf', 1.5 * e, 4, -1, 1, 2, 2, lambda s: s.base('#6d7078', 'fur'))
     def arm(s): s.base(coat, 'cloth'); s.band(7, 8, '#6e4a2c', 'leather'); s.band(8, 12, '#4c3626', 'leather'); s.art('front', 1, 9, ['s.', '.s'], {'s': '#6e4a2c'}); s.art('right', 0, 3, ['pp', 'qp'], {'p': '#6a6652', 'q': '#3a382e'})
-    r.cube('arm_r', 0, -10, 0, 4, 12, 4, arm); r.cube('arm_l', 0, -10, 0, 4, 12, 4, arm, mirror=True)
+    r.limb('arm_r', 'fore_r', 0, -10, 0, 4, 12, 4, arm, 6); r.limb('arm_l', 'fore_l', 0, -10, 0, 4, 12, 4, arm, 6, mirror=True)
     def leg(s): s.base('#4b3d33', 'cloth'); s.art('front', 1, 3, ['pp.', 'pqp', '.pp'], {'p': '#635244', 'q': '#3a2e26'})
     for e, n in ((-1, 'leg_r'), (1, 'leg_l')):
-        r.cube(n, 0, -12, 0, 4, 12, 4, leg)
-        def boot(s): s.base('#3d2c20', 'leather'); s.band(0, 1, '#7d7f86', 'fur'); s.band(6, 7, '#15100e', 'leather'); s.art('front', 0, 2, ['.tt.', '....', '.tt.'], {'t': '#6e4a2c'})
-        r.cube(n, 0, -12, 0, 4, 7, 4, boot, .35)
+        k = 'shin' + n[3:]; r.limb(n, k, 0, -12, 0, 4, 12, 4, leg, 6)
+        def boot(s): s.base('#3d2c20', 'leather'); s.band(0, 1, '#7d7f86', 'fur'); s.band(5, 6, '#15100e', 'leather'); s.art('front', 0, 2, ['.tt.', '....', '.tt.'], {'t': '#6e4a2c'})
+        r.cube(k, 0, -6, 0, 4, 6, 4, boot, .35)
     r.cube('leg_r', -2.6, -5, 0, 2, 5, 3, lambda s: s.base('#5a3f2a', 'leather').art('right', 0, 0, ['ggg', '.d.'], {'g': '#6e4a2c', 'd': '#b8bcc4'}))      # піхви ножа
     r.part('lamp', 'body', (4.8, 0, 2.4))
     def lamp(s): s.base('#4a4d55', 'metal'); [s.art(f, 0, 1, ['.o.', 'oyo', '.o.'], {'o': '#ff9d3a', 'y': '#fff0a8'}, 'oy') for f in ('front', 'right', 'back', 'left')]
     r.cube('lamp', 0, -6, 0, 3, 5, 3, lamp); r.cube('lamp', 0, -1, 0, 1, 1, 1, lambda s: s.base('#4a4d55', 'metal'))
-    r.part('bow', 'arm_r', (0, -9, 1.5))                                                                                  # арбалет уздовж руки
+    r.part('bow', 'fore_r', (0, -5, 1.5))                                                                                  # арбалет уздовж руки
     r.cube('bow', 0, -9, 0, 2, 13, 2, lambda s: s.base('#6a4527', 'plank').art('front', 0, 3, ['ii', '..', '..', '..', 'gg'], {'i': '#a9b0bc', 'g': '#c9a05a'}))
     def limbs(s):
         s.clear('top', 'bottom', 'right', 'left'); art = ['gg.............gg', '.iig.........gii.', '...iig.....giig..'[:17], '..s..giigggiig.s.'[:17], '...ss..giiig.ss..'[:17], '.....sssssss.....']
@@ -82,6 +83,7 @@ def bandit():
     def head(s):
         s.base('#b67a58', 'skin'); s.art('front', 0, 0, ['........', '........', 'bbb..bbb', '.wi..iw.', '.d....d.'], eyes('#5a7a3a')); s.band(0, 4, '#2e1f18', 'fur', ['back']); s.band(0, 5, '#2e1f18', 'fur', ['right', 'left'], ('bottom', 3))
     r.cube('head', 0, 0, 0, 8, 8, 8, head)
+    r.part('blink', 'head'); r.cube('blink', 0, 4, 3.58, 6, 1, 1, lambda s: s.base('#9a6244', 'skin').cut('front', ['..__..']).clear('top', 'bottom', 'back'))
     def mask(s):
         s.base(red, 'cloth', shade=1.2); s.top[...] = 0; s.bottom[...] = 0
         for f in ('front', 'right', 'back', 'left'): s.art(f, 0, 1, ['..w...w.', '........', 'w...w...'], {'w': '#e4c9a4'})
@@ -124,15 +126,15 @@ def bandit():
         s.bottom[...] = 0
     r.part('sway_poncho', 'body', (3.6, 12.4, 0), (0, 0, .12)); r.cube('sway_poncho', 1.2, -10, 0, 7, 10, 6, poncho)
     def arm(s): s.base(shirt, 'cloth'); [s.side.__setitem__((slice(0, 9), x, slice(0, 3)), (s.side[0:9, x, :3] * [.72, .62, .58]).astype('uint8')) for x in range(0, s.W, 3)]; s.band(3, 4, '#2b1a14', 'cloth'); s.band(9, 12, '#7a4f31', 'leather'); s.band(8, 9, '#5a3820', 'leather')
-    r.cube('arm_r', 0, -10, 0, 4, 12, 4, arm); r.cube('arm_l', 0, -10, 0, 4, 12, 4, arm, mirror=True)
+    r.limb('arm_r', 'fore_r', 0, -10, 0, 4, 12, 4, arm, 6); r.limb('arm_l', 'fore_l', 0, -10, 0, 4, 12, 4, arm, 6, mirror=True)
     def leg(s): s.base('#3f4858', 'cloth'); s.art('front', 0, 4, ['.pp.', 'pppp', '.qp.'], {'p': '#56617a', 'q': '#2c3340'}); s.art('right', 1, 0, ['a', 'a', 'a', 'a', 'a', 'a'], {'a': '#c9a05a'})
     for e, n in ((-1, 'leg_r'), (1, 'leg_l')):
-        r.cube(n, 0, -12, 0, 4, 12, 4, leg)
+        k = 'shin' + n[3:]; r.limb(n, k, 0, -12, 0, 4, 12, 4, leg, 6)
         def boot(s): s.base('#6d3f22', 'leather'); s.cut('front', ['_.._']); s.band(5, 6, '#23140c', 'leather'); s.art('front', 1, 2, ['oo', '.o', 'oo'], {'o': '#a06a3a'})
-        r.cube(n, 0, -12, 0, 4, 6, 4, boot, .35); r.cube(n, 0, -11, -3, 2, 2, 1, lambda s: s.base('#c9ced6', 'metal'))
+        r.cube(k, 0, -6, 0, 4, 6, 4, boot, .35); r.cube(k, 0, -5, -3, 2, 2, 1, lambda s: s.base('#c9ced6', 'metal'))
     r.cube('leg_r', -2.7, -6, .3, 2, 6, 4, lambda s: s.base('#4a2f1e', 'leather').art('right', 0, 0, ['tttt', '.y..'], {'t': '#7a4f31', 'y': '#e8b84a'})); r.cube('leg_r', -2.7, 0, 1, 1, 2, 2, lambda s: s.base('#8e949c', 'metal'))
-    r.sprite('arm_r', ['............iw', '..........iiiw', '.........iiiww', '........tiiww.', '........btiw..', '.......bt.....', '......bt......', '.....bt.......', '....bt........', '...bt.........', '..bt..........', '.rr...........', 'br............'],
-             {'i': '#9aa1ad', 'w': '#e2e7ee', 't': '#9c6b3e', 'b': '#5d3c22', 'r': '#a5302a'}, (0, -9.5, -2.5), (.35, 0, 0))
+    r.sprite('fore_r', ['............iw', '..........iiiw', '.........iiiww', '........tiiww.', '........btiw..', '.......bt.....', '......bt......', '.....bt.......', '....bt........', '...bt.........', '..bt..........', '.rr...........', 'br............'],
+             {'i': '#9aa1ad', 'w': '#e2e7ee', 't': '#9c6b3e', 'b': '#5d3c22', 'r': '#a5302a'}, (0, -5.5, -2.5), (.35, 0, 0), name='axe')
     r.save()
 
 hunter(); bandit()

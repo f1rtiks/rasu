@@ -20,6 +20,8 @@ def rotwood():
         s.base(BARK, 'bark', 'rings', .9, .75); s.patches(MOSS, 'moss', .22, ('side', 'top'), True)
         s.art('front', 0, 2, ['.ll...ll.', 'ldd...ddl', 'dkkd.dkkd', 'dkakdkakd', '.dd.l.dd.', '...lkl...', '.kdkkkdk.', '..kkkkk..'], {**SPORE, 'l': '#8a6b48'}, 'a')
     r.cube('head', 0, 0, 0, 9, 9, 8, head)
+    r.part('blink', 'head'); r.cube('blink', 0, 5, 3.58, 7, 2, 1, lambda s: s.base(BARK, 'bark').cut('front', ['..._...', '..._...']).clear('top', 'bottom', 'back'))
+    r.part('jaw', 'head', (0, 1, 2)); r.cube('jaw', 0, -2, .4, 7, 2, 5, lambda s: s.base('#4c3826', 'bark').art('front', 0, 0, ['w.w.w.w'], {'w': '#c9b07a'}))
     r.cube('head', 0, 9, 0, 9, 3, 8, lambda s: s.base(BARK, 'bark').cut('front', ['_.__._.__', '..__..._.', '...._....']).cut('back', ['__.___._.', '_..._...'+'.', '.........']).cut('right', ['.__._.__', '..___.._', '........']).cut('left', ['_._.__._', '...__...', '........']).clear('top', 'bottom'))  # зламана крона
     AN = ['....#.........', '.#..#....#....', '.##.##..##....', '..#..#.##.....', '..##.###...#..', '...####...##..', '.....##..##...', '......####....', '.......##.....']
     for e in (-1, 1):
@@ -34,15 +36,15 @@ def rotwood():
         r.cube(p, 7 * e, 0, 0, 14, 9, 1, ant)
     def big(s):
         s.base(BARK, 'bark', 'rings', 1, .75); s.patches(MOSS, 'moss', .2, ('side', 'top'), True)
-    r.cube('arm_r', -1, -8, 0, 6, 11, 6, big); r.cube('arm_r', -1, -17, .4, 5, 9, 5, lambda s: s.base('#6b5238', 'bark', shade=1.2)); r.cube('arm_r', -1, -19, .6, 7, 4, 7, lambda s: s.base(BARK, 'bark', 'rings'))
-    for i, (x, z) in enumerate(((-3.5, 3), (-1, 4), (1.5, 3), (1.5, -1))): r.cube('arm_r', x, -23, z, 2, 5, 2, lambda s: s.base('#7a6044', 'bark', shade=1.6))
-    r.cube('arm_l', .5, -8, 0, 4, 10, 4, big); r.cube('arm_l', .5, -14, .3, 3, 6, 3, lambda s: s.base('#6b5238', 'bark')); [r.cube('arm_l', .5 + i * 1.2, -17, .3 + (i & 1), 1, 3, 1, lambda s: s.base('#7a6044', 'bark')) for i in (-1, 0, 1)]
+    r.cube('arm_r', -1, -8, 0, 6, 11, 6, big); r.part('fore_r', 'arm_r', (-1, -7.5, .2)); r.cube('fore_r', 0, -9.5, .2, 5, 10, 5, lambda s: s.base('#6b5238', 'bark', shade=1.2)); r.part('hand_r', 'fore_r', (0, -8, .2)); r.cube('hand_r', 0, -3.5, .2, 7, 4, 7, lambda s: s.base(BARK, 'bark', 'rings'))
+    for i, (x, z) in enumerate(((-3.5, 3), (-1, 4), (1.5, 3), (1.5, -1))): r.cube('hand_r', x + 1, -7.5, z - .4, 2, 5, 2, lambda s: s.base('#7a6044', 'bark', shade=1.6))
+    r.cube('arm_l', .5, -8, 0, 4, 10, 4, big); r.part('fore_l', 'arm_l', (.5, -7.5, .2)); r.cube('fore_l', 0, -6.5, .1, 3, 7, 3, lambda s: s.base('#6b5238', 'bark')); [r.cube('fore_l', i * 1.2, -9.5, .1 + (i & 1), 1, 3, 1, lambda s: s.base('#7a6044', 'bark')) for i in (-1, 0, 1)]
     shroom(r, 'arm_r', -2, 3, 1, 5); shroom(r, 'arm_r', .6, 3, -1.8, 3); shroom(r, 'body', 4, 16, -2, 4, '#b8862e'); shroom(r, 'head', 3, 8, 3, 3)
     def shelf(s): s.base('#c98d4a', 'skin'); s.band(1, 2, '#f0dcb4', 'bone', shade=.1)
     r.cube('body', 6.4, 5, 0, 3, 2, 5, shelf); r.cube('body', 6.2, 9, 1, 2, 2, 4, shelf); r.cube('body', -2, 4, -5, 5, 2, 2, shelf); r.cube('body', 2, 7, -5, 4, 2, 2, shelf)
     for e, n in ((-1, 'leg_r'), (1, 'leg_l')):
-        r.cube(n, 0, -10, 0, 5, 10, 5, big)
-        for x, z, w, d in ((0, 3, 2, 3), (2.6 * e, 1, 2, 2), (-2 * e, 2.6, 1, 2), (1 * e, -3, 2, 2)): r.cube(n, x, -10, z, w, 2, d, lambda s: s.base('#6b5238', 'bark'))
+        k = 'shin' + n[3:]; r.limb(n, k, 0, -10, 0, 5, 10, 5, big, 5)
+        for x, z, w, d in ((0, 3, 2, 3), (2.6 * e, 1, 2, 2), (-2 * e, 2.6, 1, 2), (1 * e, -3, 2, 2)): r.cube(k, x, -5, z, w, 2, d, lambda s: s.base('#6b5238', 'bark'))
     r.save()
 
 def moss_spider():
@@ -52,7 +54,7 @@ def moss_spider():
         s.base(FUR, 'fur', shade=.7); s.patches(MOSS, 'moss', .25, ('top',))
         s.art('front', 0, 1, ['.r....r.', 'rh....hr', '..rr.rr.'[:8], '.rhr.rhr'[:8], '..d..d..', '.dkkkkd.'], {'r': '#9c1f16', 'h': '#ff5a3c', 'd': '#6b6248', 'k': '#120e0a'}, 'rh')
     r.cube('head', 0, -4, 4, 8, 8, 8, head)
-    for e in (-1, 1): r.part('jaw%d' % e, 'head', (2 * e, -3, 8), (.2, 0, .1 * e)); r.cube('jaw%d' % e, 0, -4, 0, 2, 5, 2, lambda s: s.base('#5b4a34', 'leather').band(3, 5, '#d8cdb4', 'bone'))
+    for e in (-1, 1): r.part('fang%d' % e, 'head', (2 * e, -3, 8), (.2, 0, .1 * e)); r.cube('fang%d' % e, 0, -4, 0, 2, 5, 2, lambda s: s.base('#5b4a34', 'leather').band(3, 5, '#d8cdb4', 'bone'))
     def ab(s): s.base(FUR, 'fur', shade=.9); s.art('back', 3, 3, ['.y..', 'yy.y', '.yy.'], {'y': '#8a7a3e'})
     r.cube('abdomen', 0, -4, -6, 10, 8, 12, ab)
     def shell(s): s.base(BARK, 'bark', 'rings', 1, .75); s.patches(MOSS, 'moss', .45, ('side', 'top'), True); s.ragged(1); s.clear('bottom')
@@ -67,8 +69,8 @@ def moss_spider():
         s.art('front', 6, 0, ['m.m'], {'m': '#7f9c3e'})
     for e, q in ((-1, 'r'), (1, 'l')):
         for i in range(4):
-            n = f'spider_{q}{i}'; r.part(n, 'root', (3 * e, 0, 2.6 - i * 1.8), (0, 0, 0)); r.cube(n, 7 * e, -1, 0, 16, 2, 2, leg, mirror=e < 0)
-            r.cube(n, 15.4 * e, -1, 0, 1, 2, 2, lambda s: s.base('#d8cdb4', 'bone'), .1)
+            n = f'spider_{q}{i}'; r.part(n, 'root', (3 * e, 0, 2.6 - i * 1.8), (0, 0, 0)); r.cube(n, 4 * e, -1, 0, 9, 2, 2, leg, mirror=e < 0)
+            k = f'tip_{q}{i}'; r.part(k, n, (8 * e, 0, 0)); r.cube(k, 4 * e, -1, 0, 9, 2, 2, leg, -.12, mirror=e < 0); r.cube(k, 9 * e, -1, 0, 2, 2, 2, lambda s: s.base('#d8cdb4', 'bone'), -.3)
     r.save()
 
 rotwood(); moss_spider()

@@ -93,7 +93,9 @@ final class Guise extends Act {
         ALL.put("hryfon:phantom", (p, m, x, pt) -> flyer(m, x, pt, "membrane#6a3a3a", "#3a1e22", "#ffb03a", 1.25));
     }
 
-    private static void rig(String key, String name) { ALL.put(key, (p, m, x, pt) -> Rig.of(name).draw(m, x, pt)); }
+    private static void rig(String key, String name) { ALL.put(key, new Drawn(name)); }
+    /** Намальована модель: падає й рухається сама. */
+    private record Drawn(String name) implements Body2 { @Override public void draw(Prop p, LivingEntity m, Pix x, float pt) { Rig.of(name).draw(m, x, pt); } }
 
     @Override
     boolean replaces(Prop p) { return p.now.kind() == GUISE && find(p) != null; }
@@ -115,7 +117,7 @@ final class Guise extends Act {
         if (b == null) return;
         x.hurt = m.hurtTime > 0;
         x.in(0, 0, 0).ry(Kit.body(m, pt)).size(m.getScale() * Math.min(1, (p.life + pt) / 8.0 * .3 + .7));
-        if (m.deathTime > 0) x.rx(-Math.min(1, (m.deathTime + pt) / 12) * 1.5);
+        if (m.deathTime > 0 && !(b instanceof Drawn)) x.rx(-Math.min(1, (m.deathTime + pt) / 12) * 1.5);
         b.draw(p, m, x, pt);
         x.out();
         x.hurt = false;
