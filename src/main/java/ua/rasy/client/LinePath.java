@@ -253,6 +253,15 @@ final class LinePath {
 
         private double left(BlockPos a) { return Math.hypot(gx - a.getX(), gz - a.getZ()); }
 
+        /** Найкоротше кроками по клітинках. З відстанню по прямій пошук спершу йшов би навскіс, а тоді різко звертав. */
+        private static double steps(BlockPos a, int bx, int bz) {
+            int x = Math.abs(bx - a.getX()), z = Math.abs(bz - a.getZ());
+            return Math.max(x, z) + (Math.sqrt(2) - 1) * Math.min(x, z);
+        }
+
+        /** Чи зрушили досить, щоб дорогу варто було показати; ні, коли поруч край завантаженого світу. */
+        boolean worth() { return !far || left(from) - left(top.at) >= 4; }
+
         /** Продовжує пошук; true — готово. */
         boolean run(int n) {
             while (!done && n-- > 0) {
@@ -262,13 +271,13 @@ final class LinePath {
                 if (a.cost > best.get(a.at.asLong())) continue;
                 if (left(a.at) + a.cost * .02 < left(top.at) + top.cost * .02) top = a;
                 if (left(a.at) <= 1.5) { top = a; there = done = true; break; }
-                if (Math.hypot(a.at.getX() - from.getX(), a.at.getZ() - from.getZ()) >= REACH) {
+                if (steps(a.at, from.getX(), from.getZ()) >= REACH) {
                     // край пошуку збоку від мети ще не дорога: інакше перед урвищем лінія тікала б уздовж нього й верталась
                     if (left(from) - left(a.at) < REACH * .6) continue;
                     top = a; far = done = true; break;
                 }
-                // край завантаженого світу: далі дорогу порахуємо, коли підійдемо
-                if (left(from) - left(a.at) > REACH / 4.0 && !l.isLoaded(a.at.offset((int) Math.round(dx * 2), 0, (int) Math.round(dz * 2)))) { top = a; far = done = true; break; }
+                // край завантаженого світу: далі дорогу порахуємо, коли підійдемо, а не йтимемо вздовж краю вбік
+                if (left(a.at) <= left(from) && !l.isLoaded(a.at.offset((int) Math.round(dx * 2), 0, (int) Math.round(dz * 2)))) { top = a; far = done = true; break; }
                 for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (i != 0 || j != 0) step(a, i, j);
             }
             return done;
@@ -289,16 +298,18 @@ final class LinePath {
             if (at == null || at.getY() < a.at.getY() && !free(l, to.above(1))) return;
             int up = at.getY() - a.at.getY();
             if (i != 0 && j != 0 && up > 0) return;                   // на блок застрибують прямо, а не через ріг
-            double cost = a.cost + (i != 0 && j != 0 ? 1.414 : 1) + (up > 1 ? 20 + 2 * up : up > 0 ? .5 : up < -3 ? 12 - .5 * up : -.25 * up);
-            if (wet(l, at)) cost += SWIM;
-            if (l.getBlockState(at.below()).is(BlockTags.LEAVES)) cost += 3;
-            for (Direction s : Direction.Plane.HORIZONTAL) if (!free(l, at.relative(s).above())) { cost += .4; break; }
+            // доплати за воду й листя рахуються на блок, а не на крок: інакше навскіс було б дешевше й лінія на воді йшла б зигзагом
+            double len = i != 0 && j != 0 ? Math.sqrt(2) : 1;
+            double cost = a.cost + len + (up > 1 ? 20 + 2 * up : up > 0 ? .5 : up < -3 ? 12 - .5 * up : -.25 * up);
+            if (wet(l, at)) cost += SWIM * len;
+            if (l.getBlockState(at.below()).is(BlockTags.LEAVES)) cost += 3 * len;
+            for (Direction s : Direction.Plane.HORIZONTAL) if (!free(l, at.relative(s).above())) { cost += .4 * len; break; }
             cost += turn(a, i, j);
             if (cost >= best.get(at.asLong())) return;
             best.put(at.asLong(), cost);
             // трохи тягне до прямої, щоб дорога рівниною не була зубчастою
             double off = Math.abs((at.getX() - from.getX()) * dz - (at.getZ() - from.getZ()) * dx);
-            this.open.add(new Node(at, a, cost, cost + left(at) + off * .02));
+            this.open.add(new Node(at, a, cost, cost + steps(at, gx, gz) + off * .05));
         }
 
         /** Урвище: зістрибнути чи вилізти. Дорого, тож лінія піде так, лише коли поблизу немає обходу. */
@@ -327,7 +338,7 @@ final class LinePath {
             double px = a.at.getX() - was.getX(), pz = a.at.getZ() - was.getZ(), d = Math.hypot(px, pz);
             if (d < .5) return 0;
             double cos = (px * i + pz * j) / d / Math.hypot(i, j);
-            return cos > .9 ? 0 : cos > .5 ? .1 : cos > -.1 ? 1 : 4;
+            return cos > .5 ? 0 : cos > -.1 ? 1 : 4;
         }
 
         /** Скільки клітинок обійшов пошук. */
@@ -342,7 +353,7 @@ final class LinePath {
             for (int i = 0; i < way.size() - 1; ) {
                 List<Point> good = null;
                 int next = i + 1;
-                for (int j = i + 2, miss = 0; j < Math.min(way.size(), i + 32) && miss < 3; j++) {
+                for (int j = i + 2, miss = 0; j < Math.min(way.size(), i + REACH) && miss < 3; j++) {
                     List<Point> line = straight(way, i, j);
                     if (line == null) miss++; else { good = line; next = j; miss = 0; }
                 }

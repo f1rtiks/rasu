@@ -170,6 +170,7 @@ public final class GuideLine {
         search = null;
         rest = REST;
         List<LinePath.Point> cells = f.road();
+        if (!f.worth()) return;                                   // далі світ ще не завантажено, спитаємо згодом
         boolean end = f.there || !f.far;                          // не дійшли ні до мети, ні до межі пошуку: далі не пройти
         if (!fresh) {
             if (now == null) return;
@@ -295,7 +296,7 @@ public final class GuideLine {
         if (!OverlayConfig.LINE_SHOW.get()) return o;
         if (now != null) for (LinePath.Cliff c : now.path.cliffs) {
             double k = Math.min(ease((now.head - c.u()) / 1.5), ease((c.u() - now.s + 1.5) / 1.5)) * ease(now.k);
-            double u = c.up() > 0 ? Math.max(0, c.u() - 1.4) : c.u();                 // перед стіною, щоб лінія не перекривала напис
+            double u = c.up() > 0 ? Math.max(0, c.u() - 2.8) : c.u();                 // перед стіною, щоб лінія не перекривала напис
             if (k > .05) o.add(new Sign(now.path.x(u), c.ground() + 1.9, now.path.z(u), c.up(), k));
         }
         int up = climb(p);
