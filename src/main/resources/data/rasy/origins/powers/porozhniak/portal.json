@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:end_portal_frame",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:portal"
+  },
+  "name": "power.rasy.porozhniak.portal.name",
+  "description": "power.rasy.porozhniak.portal.description"
+}

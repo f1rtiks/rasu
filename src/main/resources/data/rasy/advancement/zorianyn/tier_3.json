@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_zorianyn"
+    },
+    "title": {
+      "translate": "advancement.rasy.zorianyn_3.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.zorianyn_3.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:zorianyn/tier_2"
+}

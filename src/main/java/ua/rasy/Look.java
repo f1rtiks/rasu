@@ -63,6 +63,21 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public static final int SPLINTER = 1060, CANNON = 1061, MAST = 1062, BURST = 1063, PIECE = 1064, WRECK = 1065, HOOKED = 1066, SLAPPED = 1067, HATCH = 1070, CRACKED = 1071, FLAP = 1072, DIVED = 1073, SHRIEK = 1074, ZAP = 1080, RISEN = 1081, PLATED = 1082,
             FLIP = 1090, CHIME = 1091, FREED = 1092, SHOVE = 1093;
 
+    /** Космос. SKY n світ, a радіус/100 — небо над майданчиком. MASTER n хто з {@link ua.rasy.folk.Masters}, a здоров'я, b друга половина бою. */
+    public static final int SKY = 240, MASTER = 241;
+    /** Зорянин. STARS yaw — куди дивився на початку, n п'ять бітів запалених і яка зараз під прицілом, a скільки втримано. PIT a скільки ще світиться. HULK n які частини стоять, a скільки полагоджено. SCRAPS і HAUL n частина.
+     *  SCOPE n який малюнок шукати. SKIES yaw, n чотири малюнки по чотири біти й п'яте — котрий під прицілом. PULSAR n послання, довжина з п'ятого біта, коло з восьмого, age — такт. KEYS n 0 коротко, 1 довго. */
+    public static final int STARS = 250, PIT = 251, HULK = 252, SCRAPS = 253, HAUL = 254, SCOPE = 255, SKIES = 256, PULSAR = 257, KEYS = 258;
+    /** Селеніт. LEDGE n 0 справжній, 1 хибний, 2 невідомо, 3 під ногами. STONE yaw — куди тінь. MIRROR n 1 чи 2. GEM n який, a світить. RAY yaw, a довжина/100, b сила, n номер. */
+    public static final int LEDGE = 260, STONE = 261, MIRROR = 262, GEM = 263, RAY = 264, BEAMER = 265;
+    /** Порожняк. HOLDER a скільки до стрибка. WALLS a скільки до зсуву, b прозора. SPOT n 1 — є де стати. RIFT n чого хоче, a закрито. MASK n хто, з четвертого біта про кого, з восьмого каже «бреше». */
+    public static final int HOLDER = 270, WALLS = 271, SPOT = 272, RIFT = 273, MASK = 274;
+    /** Магмар. WARMTH a близько, b остиг. SLAG a скільки ще триматиметься. SMELTER a жар, b час. PUMP n 0 міх, 1 вода. SEALS n відчинено. RUNE n знак. */
+    public static final int WARMTH = 280, SLAG = 281, SMELTER = 282, PUMP = 283, SEALS = 284, RUNE = 285;
+    /** Разові космосу; у прийомів майстрів n — за скільки тактів, з восьмого біта хто б'є. */
+    public static final int METEOR = 1100, STARLIT = 1101, FIXED = 1102, LIFTOFF = 1103, TREMBLE = 1104, VANISH = 1110, MOONBEAM = 1111, TURNED = 1112, BLINKED = 1120, CAUGHT = 1121, GIVEN = 1122, FOUND = 1130, SUNK = 1131, STOKED = 1132,
+            RINGED = 1140, FALLING = 1141, LANCED = 1142, DRAWN = 1143, SPUN = 1144, GAZED = 1145, FELLED = 1146;
+
     private static final double RANGE = 96;
 
     public static Look at(int kind, Vec3 at) { return new Look(kind, -1, at, 0, 0, 0, 0, 0); }
@@ -76,7 +91,7 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public Look age(int t) { return new Look(kind, entity, at, yaw, a, b, n, t); }
 
     /** Та сама річ щосекунди має той самий ключ. */
-    public long key() { return kind * 1_000_003L ^ (kind == LOAD ? (n & 0xfffff) * 131L + 11 : kind == BANDITS || kind == WINDY ? 3 : entity >= 0 ? entity * 31L + 7 : BlockPos.containing(at).asLong()); }
+    public long key() { return kind * 1_000_003L ^ (kind == LOAD || kind == RAY ? (n & 0xfffff) * 131L + 11 : kind == BANDITS || kind == WINDY ? 3 : entity >= 0 ? entity * 31L + 7 : BlockPos.containing(at).asLong()); }
     public boolean cue() { return kind >= 1000 || kind >= SEAL && kind < 100; }
 
     /** Показує всім поруч; сам гравець бачить завжди. */

@@ -5,9 +5,10 @@ R = 'src/main/resources/assets/rasy/'
 KNACKS = {'upyr': {'bat': 'bat_form'}, 'molfar': {'weather': 'weather'}, 'vovkulaka': {'form': 'form', 'howl': 'howl'},
           'chuhaister': {'thump': 'thump'}, 'moroznyk': {'blizzard': 'blizzard'}, 'chort': {'deal': 'deal', 'gate': 'gate'}, 'avtomat': {'slot': 'slot', 'slot2': 'slot2', 'overload': 'overload'}, 'hremlin': {'bomb': 'bomb', 'mine': 'mine', 'jam': 'jam'},
           'domovyk': {'path': 'path', 'pantry': 'pantry'}, 'parovyk': {'steam': 'steam', 'jet': 'jet', 'boiler': 'boiler', 'blast': 'blast'}, 'korsar': {'hook': 'hook', 'aboard': 'aboard'}, 'hryfon': {'flap': 'flap', 'tail': 'tail', 'flight': 'flight', 'scream': 'scream'},
-          'hromovyk': {'friend': 'friend'}, 'levitan': {'hover': 'hover', 'shove': 'shove', 'own': 'own'}}
+          'hromovyk': {'friend': 'friend'}, 'levitan': {'hover': 'hover', 'shove': 'shove', 'own': 'own'},
+          'selenit': {'form': 'form'}, 'porozhniak': {'jump': 'jump', 'ghost': 'ghost'}, 'magmar': {'volcano': 'volcano'}}
 INDEX = {'upyr': 0, 'molfar': 2, 'vovkulaka': 3}
-ORDER = {'chuhaister': 4, 'moroznyk': 5, 'chort': 6, 'avtomat': 7, 'hremlin': 8, 'domovyk': 9, 'koval': 10, 'parovyk': 11, 'korsar': 12, 'hryfon': 13, 'hromovyk': 14, 'levitan': 15}
+ORDER = {'chuhaister': 4, 'moroznyk': 5, 'chort': 6, 'avtomat': 7, 'hremlin': 8, 'domovyk': 9, 'koval': 10, 'parovyk': 11, 'korsar': 12, 'hryfon': 13, 'hromovyk': 14, 'levitan': 15, 'zorianyn': 16, 'selenit': 17, 'porozhniak': 18, 'magmar': 19}
 races = json.load(open(R + 'ui/races.json', encoding='utf-8'))['races']
 langs = {l: json.load(open(R + f'lang/{l}.json', encoding='utf-8')) for l in ('uk_ua', 'en_us')}
 mix = lambda a, b, k: tuple(round(x + (y - x) * k) for x, y in zip(a, b))

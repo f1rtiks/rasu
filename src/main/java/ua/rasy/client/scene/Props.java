@@ -67,7 +67,7 @@ public final class Props {
             if (l.cue()) { Prop p = new Prop(l); CUES.add(p); Upyr.cue(p); Mavka.cue(p); Molfar.cue(p); for (Act a : Act.ALL) a.cue(p); if (l.kind() == SHAKE) Edge.shake(l.a()); continue; }
             Prop p = ALL.get(l.key());
             if (p == null) ALL.put(l.key(), p = new Prop(l));
-            if ((l.kind() == DANCE || l.kind() == PRESS || l.kind() == HEARTH || l.kind() == ANVIL || l.kind() == FEATHER || l.kind() == LOAD) && Math.abs(p.age - l.age()) > 2) p.age = l.age();      // такт рахує сервер
+            if ((l.kind() == DANCE || l.kind() == PRESS || l.kind() == HEARTH || l.kind() == ANVIL || l.kind() == FEATHER || l.kind() == LOAD || l.kind() == PULSAR) && Math.abs(p.age - l.age()) > 2) p.age = l.age();      // такт рахує сервер
             p.now = l;
             p.heard = clock;
             p.gone = -1;

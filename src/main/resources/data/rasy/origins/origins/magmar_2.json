@@ -1,0 +1,15 @@
+{
+  "name": "origin.rasy.magmar_2.name",
+  "description": "origin.rasy.magmar_2.description",
+  "icon": "rasy:chronicle_magmar",
+  "impact": "low",
+  "order": 9,
+  "powers": [
+    "rasy:magmar/warm",
+    "rasy:magmar/swim",
+    "rasy:magmar/wet",
+    "rasy:magmar/slow",
+    "rasy:magmar/cold"
+  ],
+  "unchoosable": true
+}

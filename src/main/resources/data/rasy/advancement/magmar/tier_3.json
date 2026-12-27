@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_magmar"
+    },
+    "title": {
+      "translate": "advancement.rasy.magmar_3.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.magmar_3.description"
+    },
+    "frame": "task",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:magmar/tier_2"
+}

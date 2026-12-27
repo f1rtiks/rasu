@@ -1,0 +1,14 @@
+{
+  "name": "origin.rasy.porozhniak_2.name",
+  "description": "origin.rasy.porozhniak_2.description",
+  "icon": "rasy:chronicle_porozhniak",
+  "impact": "low",
+  "order": 8,
+  "powers": [
+    "rasy:porozhniak/jump",
+    "rasy:porozhniak/ours",
+    "rasy:porozhniak/far",
+    "rasy:porozhniak/water"
+  ],
+  "unchoosable": true
+}

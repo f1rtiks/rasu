@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:chronicle_selenit"
+    },
+    "title": {
+      "translate": "advancement.rasy.selenit_5.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.selenit_5.description"
+    },
+    "frame": "challenge",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:selenit/tier_4"
+}
