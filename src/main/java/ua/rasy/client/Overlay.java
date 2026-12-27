@@ -41,6 +41,21 @@ public final class Overlay {
             new Active("root", "mavka/root", "irons_spellbooks:root"),
             new Active("bless", "mavka/blessing", "irons_spellbooks:blessing_of_life"),
             new Active("oak", "mavka/oakskin", "irons_spellbooks:oakskin")));
+
+    /** Решті рас список складає їхній опис: закляття й активні навички, вузол дерева зветься так само, як здібність. */
+    private static List<Active> actives(int race) {
+        if (ACTIVE.containsKey(race) || !(Kins.at(race) instanceof ua.rasy.folk.Folk f)) return ACTIVE.getOrDefault(race, List.of());
+        return f.skills.stream().filter(s -> !s.spell.isEmpty() || f.isActive(s)).map(s -> { String n = Races.ALL[race].nodes[s.index].id(); return new Active(n, f.id + "/" + n, s.spell); }).toList();
+    }
+
+    /** Перезарядки активних навичок без закляття: вузол → {кінець перезарядки, уся перезарядка, кінець дії} у тактах світу. */
+    private static final Map<Integer, long[]> COOL = new HashMap<>();
+
+    public static void cool(RasyNet.Cool c) {
+        long now = Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime();
+        COOL.put(c.node(), new long[]{now + c.left(), c.all(), now + c.on()});
+    }
+
     private static final ResourceLocation MAX_MANA = ResourceLocation.parse("irons_spellbooks:max_mana"), MANA_BAR = ResourceLocation.parse("irons_spellbooks:mana_overlay"),
             SPELL_BAR = ResourceLocation.parse("irons_spellbooks:spell_bar");
     private static final int HOTBAR = 91;
@@ -166,7 +181,7 @@ public final class Overlay {
         d.race = Races.ALL[race];
         d.skills.clear();
         list.clear();
-        for (Active a : ACTIVE.getOrDefault(race, List.of())) {
+        for (Active a : actives(race)) {
             Races.Node n = d.race.node(a.node);
             if (n == null || n.tier() > tier) continue;
             list.add(a);
@@ -183,6 +198,7 @@ public final class Overlay {
         for (int i = 0; i < LIST.size(); i++) {
             Active a = LIST.get(i);
             Hud.Skill s = DATA.skills.get(i);
+            if (a.spell.isEmpty() && race > 1) { cool(s, COOL.get(node(a.node)), dt, fresh); continue; }
             boolean on = a.spell.isEmpty() ? bat : a.spell.equals(casting);
             if (!fresh && a.spell.isEmpty() && on != s.on) s.flash = .3 + dt;
             cool(s, a.spell, on, dt, fresh);
@@ -191,6 +207,20 @@ public final class Overlay {
         var level = Minecraft.getInstance().level;
         DATA.undying = undyingAll == 0 || level == null || tier < 5 ? -1 : Math.max(0, undyingEnd - level.getGameTime()) / 20.0;
         DATA.undyingCd = Math.max(1, undyingAll / 20.0);
+    }
+
+    private static int node(String id) { var ns = Races.ALL[race].nodes; for (int i = 0; i < ns.length; i++) if (ns[i].id().equals(id)) return i; return -1; }
+
+    /** Те саме для навички без закляття. */
+    private static void cool(Hud.Skill s, long[] c, double dt, boolean fresh) {
+        s.flash = fresh ? 0 : Math.max(0, s.flash - dt);
+        s.deny = Math.max(0, s.deny - dt);
+        long now = Minecraft.getInstance().level == null ? 0 : Minecraft.getInstance().level.getGameTime();
+        double left = c == null ? 0 : Math.max(0, c[0] - now) / 20.0;
+        if (!fresh && left > 0 != s.left > 0) s.flash = left > 0 ? .3 : .45;
+        s.on = c != null && c[2] > now;
+        s.left = left;
+        if (c != null) s.cd = Math.max(.05, c[1] / 20.0);
     }
 
     /** Перезарядка закляття id і спалахи, коли вона починається й закінчується. */

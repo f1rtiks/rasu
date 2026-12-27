@@ -57,6 +57,14 @@ public final class RasyNet {
         @Override public Type<Status> type() { return TYPE; }
     }
 
+    /** Перезарядка активної навички без закляття, у тактах: node — номер у дереві, on — скільки ще діє. */
+    public record Cool(int node, int left, int all, int on) implements CustomPacketPayload {
+        public static final Type<Cool> TYPE = new Type<>(Rasy.id("cool"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Cool> CODEC = StreamCodec.composite(ByteBufCodecs.VAR_INT, Cool::node, ByteBufCodecs.VAR_INT, Cool::left,
+                ByteBufCodecs.VAR_INT, Cool::all, ByteBufCodecs.VAR_INT, Cool::on, Cool::new);
+        @Override public Type<Cool> type() { return TYPE; }
+    }
+
     /** Крок квесту; percent — показувати у відсотках (здоров'я боса); need 0 — здоров'я підопічного. */
     public record Step(Component name, int have, int need, boolean percent) {}
 
@@ -93,7 +101,7 @@ public final class RasyNet {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("7");
+        var r = e.registrar("8");
         r.playToServer(Action.TYPE, Action.CODEC, (a, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             switch (a.what) {
@@ -112,6 +120,7 @@ public final class RasyNet {
         r.playToClient(State.TYPE, State.CODEC, (s, ctx) -> ua.rasy.client.EvoScreen.show(s));
         r.playToClient(Toast.TYPE, Toast.CODEC, (t, ctx) -> ua.rasy.client.Toasts.add(t));
         r.playToClient(Quest.TYPE, Quest.CODEC, (q, ctx) -> ua.rasy.client.QuestOverlay.show(q));
+        r.playToClient(Cool.TYPE, Cool.CODEC, (c, ctx) -> ua.rasy.client.Overlay.cool(c));
         r.playToClient(Status.TYPE, Status.CODEC, (s, ctx) -> ua.rasy.client.Overlay.status(s));
     }
 

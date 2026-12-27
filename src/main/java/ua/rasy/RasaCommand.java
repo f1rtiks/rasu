@@ -22,6 +22,8 @@ public final class RasaCommand {
                 .then(sub("cancel", Quests::cancel))
                 .then(sub("evolve", Quests::evolve))
                 .then(sub("book", Quests::giveBook))
+                .then(Commands.literal("answer").then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(0, 99))
+                        .executes(c -> run(c, p -> ua.rasy.folk.Folks.answer(p, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "n"))))))
                 .then(sub("complete", p -> {
                     if (Quests.quest(p) > 0) Quests.complete(p);
                 }).requires(s -> s.hasPermission(2))));

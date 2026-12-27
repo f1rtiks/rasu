@@ -2,7 +2,7 @@ package ua.rasy;
 
 import com.mojang.logging.LogUtils;
 import com.mojang.serialization.MapCodec;
-import java.util.List;
+import java.util.*;
 import java.util.stream.Stream;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
@@ -49,8 +49,20 @@ public final class Rasy {
     /** Насінина Мавки: у першому квесті звичайна, у п'ятому з неї росте Дерево світу. */
     public static final DeferredItem<Item> SEED = ITEMS.register("forest_seed",
             () -> new SeedItem(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()));
+    /** Книги рас, описаних списком ({@link ua.rasy.folk.Folk}): назва раси → книга. */
+    public static final Map<String, DeferredItem<Item>> BOOKS = register("chronicle_", () -> new ChronicleItem(new Item.Properties().stacksTo(1).rarity(Rarity.RARE)),
+            "molfar", "vovkulaka", "chuhaister", "moroznyk", "chort");
+    /** Речі, які треба донести у квестах цих рас. */
+    public static final Map<String, DeferredItem<Item>> RELICS = register("relic_", () -> new Item(new Item.Properties().stacksTo(1).rarity(Rarity.EPIC).fireResistant()),
+            "bell", "ice", "crown", "stone");
     /** Предмети, які живуть лише в межах квесту: їх не викинути, після спроби вони зникають. */
-    public static final List<DeferredItem<Item>> QUEST_ITEMS = List.of(COFFIN, SEED);
+    public static final List<DeferredItem<Item>> QUEST_ITEMS = Stream.concat(Stream.of(COFFIN, SEED), RELICS.values().stream()).toList();
+
+    private static Map<String, DeferredItem<Item>> register(String prefix, java.util.function.Supplier<Item> make, String... names) {
+        Map<String, DeferredItem<Item>> m = new LinkedHashMap<>();
+        for (String n : names) m.put(n, ITEMS.register(prefix + n, make));
+        return m;
+    }
 
     /** Паросток: вік 0..3, рукою не зламати. */
     public static final DeferredBlock<SproutBlock> SPROUT = BLOCKS.register("sprout", () -> new SproutBlock(quest().noCollission().sound(SoundType.GRASS).lightLevel(s -> 7)));
@@ -92,7 +104,7 @@ public final class Rasy {
         RacialSpells.registerCast();
         container.registerConfig(ModConfig.Type.COMMON, RasyConfig.SPEC);
         bus.addListener((BuildCreativeModeTabContentsEvent e) -> {
-            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) { e.accept(CHRONICLE); e.accept(FOREST_CHRONICLE); e.accept(HEART); }
+            if (e.getTabKey() == CreativeModeTabs.TOOLS_AND_UTILITIES) { e.accept(CHRONICLE); e.accept(FOREST_CHRONICLE); BOOKS.values().forEach(e::accept); e.accept(HEART); }
         });
         bus.addListener(EventPriority.LOWEST, (BuildCreativeModeTabContentsEvent e) -> {   // сферу NeoOrigins замінило Серце
             for (ItemStack i : List.copyOf(e.getParentEntries())) if (RaceChange.orb(i)) e.remove(i, CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS);
