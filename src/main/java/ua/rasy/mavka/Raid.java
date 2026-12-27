@@ -12,10 +12,13 @@ import ua.rasy.Quests;
 final class Raid {
     /** Нападник: на гравця дивиться, лише коли той його вдарив. */
     static final String RAIDER = "rasy_raider";
+    /** Одержимий: бачить лише свою ціль і не зважає навіть на того, хто його б'є. */
+    static final String POSSESSED = "rasy_possessed";
     /** Підопічний: шкоди від світу не отримує. Значення — хто це. */
     static final String WARD = "rasy_ward";
 
     static boolean raider(Entity e) { return e.getPersistentData().getBoolean(RAIDER); }
+    static boolean possessed(Entity e) { return e.getPersistentData().getBoolean(POSSESSED); }
     static String ward(Entity e) { return e.getPersistentData().getString(WARD); }
 
     static BlockPos ground(ServerLevel l, int x, int z) { return l.getHeightmapPos(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, new BlockPos(x, 0, z)); }
@@ -48,6 +51,19 @@ final class Raid {
         m.setPersistenceRequired();
         for (EquipmentSlot s : EquipmentSlot.values()) m.setDropChance(s, 0);
         l.addFreshEntity(m);
+        return m;
+    }
+
+    /** Нападник, який іде лише до цілі: власних бажань у нього не лишається, ходою керує квест. */
+    static Mob possessed(ServerPlayer p, EntityType<? extends Mob> type, BlockPos target) {
+        Mob m = enemy(p, type, target);
+        if (m == null) return null;
+        m.getPersistentData().putBoolean(POSSESSED, true);
+        m.goalSelector.removeAllGoals(g -> !(g instanceof net.minecraft.world.entity.ai.goal.FloatGoal));
+        m.targetSelector.removeAllGoals(g -> true);
+        m.setTarget(null);
+        // інакше ударом щосекунди їх можна було б відсувати без кінця
+        m.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE).setBaseValue(.5);
         return m;
     }
 

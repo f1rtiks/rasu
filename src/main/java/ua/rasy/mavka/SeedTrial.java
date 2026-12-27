@@ -1,5 +1,6 @@
 package ua.rasy.mavka;
 
+import java.util.List;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -21,6 +22,10 @@ import static ua.rasy.Rasy.t;
 /** I. Украдена насінина: спіймати лисицю Корінням, посадити насінину й уберегти паросток. */
 final class SeedTrial implements Trial {
     private static final int FOX = 0, SEED = 1, SPROUT = 2;
+    /** Секунд між хвилями, найбільше нечисті водночас, шкода паростку за секунду від кожного. */
+    private static final int WAVE = 10, CROWD = 10, TRAMPLE = 2;
+    /** Хто приходить: перші двоє одразу, скелети з другої третини, хаски в залізі з останньої. */
+    private static final List<EntityType<? extends Mob>> FOES = List.of(EntityType.ZOMBIE, EntityType.SPIDER, EntityType.SKELETON, EntityType.HUSK);
     private static final String ROOT = "irons_spellbooks:root";
 
     @Override
@@ -102,11 +107,11 @@ final class SeedTrial implements Trial {
         var raiders = Raid.near(p, at, 40);
         for (Mob z : raiders) {
             if (z.distanceToSqr(at.getCenter()) < 3.2) {
-                hp -= 5;
+                hp -= TRAMPLE;
                 z.swing(InteractionHand.MAIN_HAND);
                 l.sendParticles(ParticleTypes.CRIT, at.getX() + .5, at.getY() + .5, at.getZ() + .5, 6, .3, .3, .3, .1);
                 l.playSound(null, at, SoundEvents.CROP_BREAK, SoundSource.BLOCKS, 1, .7f);
-            } else if (z.getTarget() == null) z.getNavigation().moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 1);
+            } else z.getNavigation().moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, 1);
         }
         m.putInt("hp", hp);
         if (hp <= 0) { fail(p, "sprout"); return; }
@@ -116,10 +121,18 @@ final class SeedTrial implements Trial {
             complete(p);
             return;
         }
-        // спершу по одному, з половини часу по двоє
-        if (time % 15 == 5) for (int i = 0; i < 1 + time * 2 / all && raiders.size() + i < 6; i++) {
-            Mob z = Raid.enemy(p, EntityType.ZOMBIE, at);
-            if (z != null) z.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));      // щоб не згорів удень
+        if (time % WAVE == 5) wave(p, at, time * 3 / all, raiders.size());
+    }
+
+    /** Хвиля нечисті; part — третина облоги 0..2: спершу по двоє, далі по троє, а наприкінці приходять і міцні. */
+    private static void wave(ServerPlayer p, BlockPos at, int part, int alive) {
+        List<EntityType<? extends Mob>> kinds = FOES.subList(0, 2 + part);
+        for (int i = 0; i < (part == 0 ? 2 : 3) && alive + i < CROWD; i++) {
+            Mob e = Raid.possessed(p, kinds.get(p.getRandom().nextInt(kinds.size())), at);
+            if (e == null) continue;
+            if (e.getType() == EntityType.HUSK) e.setItemSlot(EquipmentSlot.CHEST, new ItemStack(Items.IRON_CHESTPLATE));
+            else if (e.getType() != EntityType.SPIDER) e.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.LEATHER_HELMET));      // щоб не згорів удень
+            if (e.getType() == EntityType.SKELETON) e.setItemSlot(EquipmentSlot.MAINHAND, new ItemStack(Items.STONE_SWORD));
         }
     }
 
