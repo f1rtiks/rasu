@@ -428,3 +428,4 @@
 - Лише гравці: Sodium 0.8.15, Sodium Extra, Reese's Sodium Options, ImmediatelyFast, Entity Culling, More Culling (з Cloth Config), BadOptimizations, Dynamic FPS.
 - Не ставити: ScalableLux (Sable відмовляється запускатися), Radium і Palladium (Create відмовляється запускатися), Embeddium (не йде із Sodium), C2ME (альфа, є відкрите повідомлення про зависання сервера з доповненням до Aeronautics), Better Block Entities (за повідомленнями, блоки на кораблях Aeronautics бувають невидимі).
 - Щоб порівняти картинку: `-Phud -Preal` двічі, з модами оптимізації в `run/mods` і без них.
+- Hazen 'n Stuff: бери 1.4.0.14 із CurseForge разом із HazentouveLib і Soul Fire'd. Версія 1.4.0.13 з Modrinth не запускається без Apothic Attributes, хоч і не каже про це.
