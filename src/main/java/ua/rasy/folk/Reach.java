@@ -24,7 +24,7 @@ public class Reach extends Stage {
         SEEK.remove(r.p.getUUID());
         r.s().putString("dim", r.l().dimension().location().toString());
         if (structures.isEmpty()) return;
-        BlockPos at = Site.structure(r.l(), r.p.blockPosition(), 60, structures);
+        BlockPos at = Site.structure(r.l(), BlockPos.containing(Site.pos(r.p)), structures, a -> true);
         if (at != null) r.s().putLong("to", at.asLong());
     }
 

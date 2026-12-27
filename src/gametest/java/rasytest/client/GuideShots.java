@@ -19,7 +19,7 @@ import ua.rasy.*;
 /** Знімки лінії до мети: gradle runClient -Pguide. Смуга землі зі сходами, стіною, водою й провалом, а тоді справжня купівля клавішею. */
 @EventBusSubscriber(modid="rasytest",value=Dist.CLIENT)
 public class GuideShots {
-  static int t=0,wait=0,at=0,gx,gz,X,Y,Z; static boolean made,real; static final List<UiShots.Do> LIST=new ArrayList<>(); static final Minecraft mc=Minecraft.getInstance();
+  static int t=0,wait=0,at=0,gy=RasyNet.Quest.FLAT,gx,gz,X,Y,Z; static boolean made,real; static final List<UiShots.Do> LIST=new ArrayList<>(); static final Minecraft mc=Minecraft.getInstance();
   static void add(int w,UiShots.Act a){ LIST.add(new UiShots.Do(w,a)); }
   static void shot(String n){ add(3,()->{ Shots.shot("guide/"+n); System.out.println("[GUIDE] "+n+" "+state()); }); }
   static Object f(Object o,Class<?> c,String n) throws Exception { var q=c.getDeclaredField(n); q.setAccessible(true); return q.get(o); }
@@ -40,7 +40,15 @@ public class GuideShots {
   static {
     add(20,()->{ if(!(mc.screen instanceof ua.rasy.client.RaceScreen)) at--; }); add(60,()->mc.screen.keyPressed(257,0,0));
     add(80,()->{ mc.setScreen(null); io.redspace.ironsspellbooks.player.ClientMagicData.casting=""; Shots.srv(p->{ p.serverLevel().setDayTime(23600); p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"gamerule doDaylightCycle false"); p.setGameMode(GameType.CREATIVE); p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"effect give @p minecraft:night_vision infinite 0 true"); build(p); }); });
-    add(80,()->goal(0,70)); if("2".equals(System.getProperty("rasy.guide.only"))) second(); else first(); add(9,()->{ System.out.println("[GUIDE] DONE"); mc.stop(); });
+    add(80,()->goal(0,70)); if("2".equals(System.getProperty("rasy.guide.only"))) second(); else if("3".equals(System.getProperty("rasy.guide.only"))) third(); else first(); add(9,()->{ System.out.println("[GUIDE] DONE"); mc.stop(); });
+  }
+  /** Великі перепади: урвище вниз, стіна вгору, мета під землею: -Pguide=3. */
+  static void third(){
+    add(60,()->Shots.srv(p->{ var l=p.serverLevel(); p.setNoGravity(true); p.teleportTo(l,.5,150,.5,0,18); for(int x=-60;x<=60;x++) for(int z=-4;z<=60;z++) for(int y=-3;y<=24;y++){ int h=z<10?18:z<30?0:z<34?12:12; put(l,x,y,z,y<h-1?Blocks.STONE:y==h-1?Blocks.GRASS_BLOCK:Blocks.AIR); } p.setNoGravity(false); p.teleportTo(l,.5,Y+18,.5,0,18); }));
+    tp(.5,18,-2.5,0,18,100); shot("cliff_top"); tp(.5,18,7.5,0,45,50); shot("cliff_edge"); for(int i=0;i<6;i++){ add(20,()->{}); shot("cliff_still_"+i); }
+    tp(.5,0,15.5,0,5,60); shot("wall_up"); tp(.5,0,24.5,0,-10,60); shot("wall_near"); for(int i=0;i<4;i++){ add(20,()->{}); shot("wall_still_"+i); }
+    add(5,()->{ goal(0,50); gy=Y-23; }); tp(.5,12,37.5,0,20,60); shot("under_far"); tp(.5,12,45.5,0,15,60); shot("under"); add(4,()->gy=Y+40); shot("over");
+    for(int v=1;v<=3;v++){ int k=v; add(12,()->UiShots.quest(k,"TR",100)); shot("dist_"+v); add(12,()->{ gy=RasyNet.Quest.FLAT; gx=300; UiShots.quest(k,"L",100); }); shot("dist_L"+v); add(2,()->{ gx=0; gy=Y+40; }); }
   }
   /** Довгий біг і найдовші підказки: -Pguide=2. */
   static void second(){
@@ -51,7 +59,7 @@ public class GuideShots {
   static RasyNet.Quest show;
   /** Найдовша підказка про дім боса під найдовшою підказкою квесту. */
   static void show(int c){ String h="",m=""; for(var k:LONG){ String x=net.minecraft.client.resources.language.I18n.get(k); if(k.startsWith("rasy.home.")){ if(x.length()>m.length()) m=x; } else if(x.length()>h.length()) h=x; }
-    System.out.println("[GUIDE] long "+h+" | "+m); var st=new RasyNet.Step(Component.literal("Переможи боса"),0,1,false); show=new RasyNet.Quest(Component.literal("Лінія"),List.of(st,st,st),Component.empty(),-1,false,0,0,Component.literal(h+" Архіворожбит: "+m+"."),new RasyNet.Offer(Component.translatable(c==0?"rasy.guide.other":"rasy.guide.buy"),5,false)); }
+    System.out.println("[GUIDE] long "+h+" | "+m); var st=new RasyNet.Step(Component.literal("Переможи боса"),0,1,false); show=new RasyNet.Quest(Component.literal("Лінія"),List.of(st,st,st),Component.empty(),-1,false,0,0,RasyNet.Quest.FLAT,Component.literal(h+" Архіворожбит: "+m+"."),new RasyNet.Offer(Component.translatable(c==0?"rasy.guide.other":"rasy.guide.buy"),5,false)); }
   static final String[] LONG={"rasy.hint.guest","rasy.home.fire_boss"};
   static void first(){
     for(int v=1;v<=3;v++){ look(v); tp(.5,0,.5,0,18,60); shot("flat_"+v); tp(.5,0,5.5,0,25,60); shot("steps_"+v); }
@@ -77,7 +85,7 @@ public class GuideShots {
     if(!made){ if(mc.screen instanceof TitleScreen && ++t>20){ made=true; t=0; var s=new LevelSettings("guide"+System.currentTimeMillis(),GameType.SURVIVAL,false,Difficulty.EASY,true,new GameRules(),WorldDataConfiguration.DEFAULT); s.gameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,null);
         mc.createWorldOpenFlows().createFreshLevel(s.levelName(),s,new WorldOptions(42,false,false),r->r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),mc.screen); } return; }
     if(mc.player==null) return;
-    if(!real&&at>4) ua.rasy.client.QuestOverlay.show(show!=null?show:gx==Integer.MIN_VALUE?RasyNet.Quest.NONE:new RasyNet.Quest(Component.literal("Лінія"),List.of(new RasyNet.Step(Component.literal("Дійди до мети"),0,1,false)),Component.empty(),-1,true,gx,gz,Component.empty(),RasyNet.Offer.NONE));
+    if(!real&&at>4) ua.rasy.client.QuestOverlay.show(show!=null?show:gx==Integer.MIN_VALUE?RasyNet.Quest.NONE:new RasyNet.Quest(Component.literal("Лінія"),List.of(new RasyNet.Step(Component.literal("Дійди до мети"),0,1,false)),Component.empty(),-1,true,gx,gz,gy,Component.empty(),RasyNet.Offer.NONE));
     if(++t<wait||at>=LIST.size()) return; t=0; var d=LIST.get(at++); wait=d.after(); d.a().run();
   }
 }

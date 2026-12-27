@@ -48,6 +48,8 @@ public final class Quests {
         public Component time = Component.empty(), hint = Component.empty();
         public int left = -1, x, z;
         public boolean goal;
+        /** Висота мети, коли вона під землею чи високо; інакше FLAT. */
+        public int y = RasyNet.Quest.FLAT;
         /** Кого чи що треба знайти самому: туди лінію можна купити. */
         public final List<Guide.Lead> leads = new ArrayList<>();
         public RasyNet.Offer offer = RasyNet.Offer.NONE;
@@ -415,12 +417,12 @@ public final class Quests {
         int q = quest(p);
         if (q == 0) return RasyNet.Quest.NONE;
         Component name = Component.translatable(title(p));
-        if (d.getBoolean("done")) return new RasyNet.Quest(name, List.of(), Component.empty(), -1, false, 0, 0, t("hint.done", RasyConfig.LEVEL_COST[q - 2].get()), RasyNet.Offer.NONE);
+        if (d.getBoolean("done")) return new RasyNet.Quest(name, List.of(), Component.empty(), -1, false, 0, 0, RasyNet.Quest.FLAT, t("hint.done", RasyConfig.LEVEL_COST[q - 2].get()), RasyNet.Offer.NONE);
         if (!d.getBoolean("active")) return RasyNet.Quest.NONE;
         Tale t = new Tale();
         Kins.of(p).describe(p, d, q, t);
         Guide.tell(p, t);
-        return new RasyNet.Quest(name, List.copyOf(t.steps), t.time, t.left, t.goal, t.x, t.z, t.hint, t.offer);
+        return new RasyNet.Quest(name, List.copyOf(t.steps), t.time, t.left, t.goal, t.x, t.z, t.y, t.hint, t.offer);
     }
 
     // ── чесний бій, смерть ─────────────────────────────────────────────────

@@ -49,8 +49,8 @@ public class GuideTest {
       for(var m:all){ Object v=m.getValue(); Object[] c=new Object[3]; int i=0; for(var r:v.getClass().getRecordComponents()){ var g=r.getAccessor(); g.setAccessible(true); c[i++]=g.invoke(v); }
         @SuppressWarnings("unchecked") ServerLevel l=s.getLevel((net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level>)c[0]); String id=(String)c[1];
         RealTest.check(Quests.exists((String)m.getKey()),"істота "+m.getKey()); if(l==null){ RealTest.check(false,"світу немає "+c[0]); continue; } RealTest.check(Site.known(l,id),"споруда "+id);
-        long t=System.nanoTime(); var a=Site.fresh(l,BlockPos.ZERO,100,List.of(id)); long t1=System.nanoTime(); var b=Site.fresh(l,BlockPos.ZERO,100,List.of(id));
-        RealTest.check(a!=null,id+" → "+a+" за "+(t1-t)/1000000+" мс"); RealTest.check(a==null||!a.equals(b),"удруге інша: "+b+" за "+(System.nanoTime()-t1)/1000000+" мс"); }
+        long t=System.nanoTime(); var a=Site.structure(l,BlockPos.ZERO,List.of(id),q->true); long t1=System.nanoTime(); var b=a==null?null:Site.structure(l,BlockPos.ZERO,List.of(id),q->!q.equals(a));
+        RealTest.check(a!=null,id+" → "+a+" за "+(t1-t)/1000000+" мс"); RealTest.check(a==null||!a.equals(b),"удруге інша: "+b+" за "+(System.nanoTime()-t1)/1000000+" мс"); RealTest.check(a==null||b==null||a.distSqr(BlockPos.ZERO)<=b.distSqr(BlockPos.ZERO),"перша не далі за другу"); if(a!=null) System.out.println("[RASY] висота "+Site.depth(l,a,id)); var set=l.registryAccess().registryOrThrow(net.minecraft.core.registries.Registries.STRUCTURE).getHolder(net.minecraft.resources.ResourceLocation.parse(id)).get(); if(a!=null&&!id.startsWith("twilight")){ var vv=l.getChunkSource().getGenerator().findNearestMapStructure(l,HolderSet.direct(set),BlockPos.ZERO,100,false); double x=Math.sqrt(a.distSqr(BlockPos.ZERO)),y=vv==null?1e9:Math.sqrt(vv.getFirst().distSqr(BlockPos.ZERO)); RealTest.check(x<=y+1,"не далі, ніж /locate: "+Math.round(x)+" і "+Math.round(y)); } }
     }catch(Throwable x){ x.printStackTrace(); } RealTest.say("GUIDE WORLD DONE"); s.halt(false);
   }
 }

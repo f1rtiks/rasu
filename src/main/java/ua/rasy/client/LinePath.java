@@ -18,6 +18,7 @@ import net.minecraft.world.phys.shapes.VoxelShape;
 final class LinePath {
     static final double STEP = .2;
     /** Радіус згладжування у відліках і скільки відліків наприкінці ще може змінити продовження. */
+    private static final double STEEP = 3.5;
     private static final int R = 6, TAIL = R * 2, LAST = TAIL + R * 2;
 
     private final Level level;
@@ -30,6 +31,9 @@ final class LinePath {
     boolean closed;
     /** Дійшли до мети, а не до глухого кута. */
     boolean there;
+    /** Урвище на шляху: де, скільки блоків угору (вниз менше нуля) і земля біля краю. */
+    record Cliff(double u, int up, double ground) {}
+    final List<Cliff> cliffs = new ArrayList<>();
 
     LinePath(Level level, BlockPos from, double px, double pz, int goalX, int goalZ) {
         this.level = level; this.goalX = goalX; this.goalZ = goalZ; last = from;
@@ -46,6 +50,7 @@ final class LinePath {
         for (BlockPos c : cells) {
             double ax = rx.getDouble(rx.size() - 1), ay = ry.getDouble(ry.size() - 1), az = rz.getDouble(rz.size() - 1);
             double bx = c.getX() + .5, by = ground(level, c), bz = c.getZ() + .5;
+            if (Math.abs(by - ay) > STEEP) cliffs.add(new Cliff((rx.size() - 1) * STEP, (int) Math.round(by - ay), ay));
             int n = Math.max(1, (int) Math.round(Math.hypot(bx - ax, bz - az) / STEP));
             for (int i = 1; i <= n; i++) { double k = i / (double) n; rx.add(ax + (bx - ax) * k); ry.add(ay + (by - ay) * k); rz.add(az + (bz - az) * k); }
             last = c;
@@ -108,6 +113,13 @@ final class LinePath {
             if (Math.abs(probe(i) - h.getDouble(i)) > .05) return true;
         }
         return false;
+    }
+
+    /** На скільки ця висота не збігається з дорогою поруч; на урвищі пасує все від низу до верху. */
+    double off(double u, double py) {
+        double low = 1e9, top = -1e9;
+        for (int i = Math.max(0, (int) ((u - 1.6) / STEP)); i < Math.min(ry.size(), (u + 1.6) / STEP); i++) { low = Math.min(low, ry.getDouble(i)); top = Math.max(top, ry.getDouble(i)); }
+        return low > top ? 0 : Math.max(0, Math.max(low - py, py - top));
     }
 
     private static double at(DoubleArrayList v, double u) {
@@ -173,7 +185,7 @@ final class LinePath {
 
     /** Пошук дороги від клітинки в бік мети; рахує потроху, щоб гра не смикалась. */
     static final class Search {
-        private static final int REACH = 34, BUDGET = 5000;
+        private static final int REACH = 40, BUDGET = 10000, FALL = 64, CLIMB = 24;
         private record Node(BlockPos at, Node from, double cost, double rank) {}
 
         private final Level l;
@@ -208,7 +220,11 @@ final class LinePath {
                 if (a.cost > best.get(a.at.asLong())) continue;
                 if (left(a.at) + a.cost * .02 < left(top.at) + top.cost * .02) top = a;
                 if (left(a.at) <= 1.5) { top = a; there = done = true; break; }
-                if (Math.hypot(a.at.getX() - from.getX(), a.at.getZ() - from.getZ()) >= REACH) { top = a; far = done = true; break; }
+                if (Math.hypot(a.at.getX() - from.getX(), a.at.getZ() - from.getZ()) >= REACH) {
+                    // край пошуку збоку від мети ще не дорога: інакше перед урвищем лінія тікала б уздовж нього й верталась
+                    if (left(from) - left(a.at) < REACH * .8) continue;
+                    top = a; far = done = true; break;
+                }
                 for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) if (i != 0 || j != 0) step(a, i, j);
             }
             return done;
@@ -225,10 +241,11 @@ final class LinePath {
                 if (stand(l, q)) at = q;
                 else if (d <= 0 && !free(l, q)) break;                // крізь землю не падаємо
             }
+            if (at == null && (i == 0 || j == 0)) at = cliff(a.at, to);
             if (at == null || at.getY() < a.at.getY() && !free(l, to.above(1))) return;
             int up = at.getY() - a.at.getY();
             if (i != 0 && j != 0 && up > 0) return;                   // на блок застрибують прямо, а не через ріг
-            double cost = a.cost + (i != 0 && j != 0 ? 1.414 : 1) + (up > 0 ? .5 : -.25 * up);
+            double cost = a.cost + (i != 0 && j != 0 ? 1.414 : 1) + (up > 1 ? 20 + 2 * up : up > 0 ? .5 : up < -3 ? 12 - .5 * up : -.25 * up);
             if (wet(l, at)) cost += 2;
             if (l.getBlockState(at.below()).is(BlockTags.LEAVES)) cost += 3;
             for (Direction s : Direction.Plane.HORIZONTAL) if (!free(l, at.relative(s).above())) { cost += .4; break; }
@@ -237,6 +254,23 @@ final class LinePath {
             // трохи тягне до прямої, щоб дорога рівниною не була зубчастою
             double off = Math.abs((at.getX() - from.getX()) * dz - (at.getZ() - from.getZ()) * dx);
             this.open.add(new Node(at, a, cost, cost + left(at) + off * .02));
+        }
+
+        /** Урвище: зістрибнути чи вилізти. Дорого, тож лінія піде так, лише коли поблизу немає обходу. */
+        private BlockPos cliff(BlockPos a, BlockPos to) {
+            if (free(l, to) && free(l, to.above())) {
+                for (int d = -1; d >= -FALL; d--) {
+                    BlockPos q = to.above(d);
+                    if (stand(l, q)) return q;
+                    if (!free(l, q)) return null;
+                }
+                return null;
+            }
+            for (int d = 2; d <= CLIMB; d++) {
+                if (!free(l, a.above(d))) return null;
+                if (stand(l, to.above(d))) return free(l, a.above(d + 1)) ? to.above(d) : null;
+            }
+            return null;
         }
 
         private boolean open(BlockPos at) { return free(l, at) && free(l, at.above()); }
