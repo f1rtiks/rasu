@@ -1,0 +1,21 @@
+{
+  "name": "origin.rasy.upyr_4.name",
+  "description": "origin.rasy.upyr_4.description",
+  "icon": "rasy:blood_chronicle",
+  "impact": "high",
+  "order": -10,
+  "powers": [
+    "rasy:upyr/ray",
+    "rasy:upyr/sun",
+    "rasy:upyr/diet",
+    "rasy:upyr/night_vision",
+    "rasy:upyr/night_speed",
+    "rasy:upyr/mana",
+    "rasy:upyr/claw",
+    "rasy:upyr/blood_step",
+    "rasy:upyr/health",
+    "rasy:upyr/devour",
+    "rasy:upyr/lifesteal"
+  ],
+  "unchoosable": true
+}

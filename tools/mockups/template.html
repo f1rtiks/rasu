@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Барабан рас: вибір раси</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'Rasy Body';src:url(/_blob/5c7ffdbcf01292d96b8b7951c0911cef) format('woff2')}
+@font-face{font-family:'Rasy Head';src:url(/_blob/d975c5a6d2abe9edf94b1f98b7f01ea7) format('woff2')}
+body,button{font-synthesis:none}
+body{margin:0;background:#08080d}
+a{color:#fff}a:hover{color:#ddd}
+button{cursor:pointer}
+button:focus-visible{outline:4px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</helmet>
+<div style="width: 1600px; height: 900px; background: #08080d; font-family: 'Rasy Body', monospace; font-size: 24px; line-height: 27px; color: #f2f2f2">
+<div ref="{{ stage }}" style="position: relative; width: 1600px; height: 900px; overflow: hidden">
+<canvas ref="{{ cv }}" width="400" height="225" role="img" aria-label="{{ alt }}" style="position: absolute; left: 0; top: 0; width: 1600px; height: 900px; image-rendering: pixelated"></canvas>
+
+<sc-for list="{{ slots }}" as="s" hint-placeholder-count="20"><button aria-label="{{ s.n }}" title="{{ s.n }}" onClick="{{ s.pick }}" style="position: absolute; left: {{ s.x }}; top: {{ s.y }}; width: 76px; height: 76px; padding: 0; border: 0; background: none"></button></sc-for>
+
+<div style="position: absolute; left: 32px; top: 28px; width: 440px; display: flex; flex-direction: column; gap: 20px; opacity: {{ fade }}; transition: opacity .18s cubic-bezier(.6,0,.4,1)">
+<div>
+<div style="color: {{ soft }}; text-shadow: 3px 3px 0 #000">{{ r.tag }}</div>
+<h1 style="margin: 10px 0 12px; font: 400 {{ nameSize }}/1.1 'Rasy Head', monospace; color: {{ light }}; text-shadow: 5px 5px 0 {{ shade }}">{{ r.n }}</h1>
+<p style="margin: 0; text-shadow: 3px 3px 0 #000">{{ r.d }}</p>
+</div>
+<section style="background: {{ panel }}; box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, inset 0 0 0 4px {{ edge }}; padding: 18px 20px">
+<h2 style="margin: 0 0 8px; font: 400 32px/32px 'Rasy Body', monospace; color: {{ light }}">Історія</h2>
+<p style="margin: 0">{{ r.h }}</p>
+</section>
+</div>
+
+<div style="position: absolute; left: 1128px; top: 36px; width: 440px; display: flex; flex-direction: column; gap: 20px; opacity: {{ fade }}; transition: opacity .18s cubic-bezier(.6,0,.4,1)">
+<section style="background: #0f2114; box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, inset 0 0 0 4px #3f8f4f; padding: 18px 20px">
+<h2 style="margin: 0 0 8px; font: 400 32px/32px 'Rasy Body', monospace; color: #8dfa8d">Плюси</h2>
+<sc-for list="{{ plus }}" as="p" hint-placeholder-count="5"><div style="display: flex; gap: 10px; padding: 4px 0"><span style="width: 16px; color: #8dfa8d">+</span><span style="flex: 1">{{ p.t }}</span><span style="color: #b5cdb8">{{ p.l }}</span></div></sc-for>
+</section>
+<section style="background: #2a0f12; box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, inset 0 0 0 4px #b13c44; padding: 18px 20px">
+<h2 style="margin: 0 0 8px; font: 400 32px/32px 'Rasy Body', monospace; color: #ff9494">Мінуси</h2>
+<sc-for list="{{ minus }}" as="p" hint-placeholder-count="3"><div style="display: flex; gap: 10px; padding: 4px 0"><span style="width: 16px; color: #ff9494">−</span><span style="flex: 1">{{ p.t }}</span><span style="color: #dab4b7">{{ p.l }}</span></div></sc-for>
+</section>
+</div>
+
+<section style="position: absolute; left: 32px; top: 648px; width: 1536px; height: 166px; opacity: {{ fade }}; transition: opacity .18s cubic-bezier(.6,0,.4,1)">
+<div style="display: grid; grid-template-columns: {{ cols }}; grid-template-rows: 100%; gap: 14px; height: 100%">
+<sc-for list="{{ tiers }}" as="t" hint-placeholder-count="5">
+<div style="background: {{ panel }}; box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, inset 0 0 0 4px {{ edge }}; padding: 11px 13px 8px; display: flex; flex-direction: column; gap: 4px">
+<div style="line-height: 22px; color: {{ light }}">Ступінь {{ t.l }}</div>
+<sc-for list="{{ t.items }}" as="a" hint-placeholder-count="2"><div style="line-height: 23px"><span style="color: #ffe08a">{{ a.n }}</span><span style="color: #ececf0">{{ a.d }}</span></div></sc-for>
+</div>
+</sc-for>
+</div>
+</section>
+
+<div style="position: absolute; left: 32px; top: 847px; color: #e0e0e6; text-shadow: 3px 3px 0 #000">Крути коліщатко, щоб змінити расу</div>
+<div style="position: absolute; left: 700px; top: 847px; width: 200px; text-align: center; color: #e0e0e6; text-shadow: 3px 3px 0 #000">{{ count }}</div>
+<button disabled="{{ locked }}" style="position: absolute; right: 36px; top: 834px; width: 432px; height: 48px; padding: 0; border: 0; background: {{ btnBg }}; box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, inset 0 0 0 4px {{ btnHi }}, inset 0 -8px 0 4px {{ btnLo }}; color: {{ btnInk }}; font: 400 20px/40px 'Rasy Head', monospace; text-shadow: 3px 3px 0 #000">{{ btn }}</button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":900}}'>
+//SCRIPT
+</script>
+</body>
+</html>

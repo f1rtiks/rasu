@@ -1,0 +1,1 @@
+package io.redspace.ironsspellbooks.api.config; import java.util.*; public class SpellConfigHolder { public final Map<Object,Object> m=new HashMap<>(); public <T> void setDefaultValue(SpellConfigParameter<T> k,T v){m.put(k,v);} }

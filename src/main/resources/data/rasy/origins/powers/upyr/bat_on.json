@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:toggle",
+  "default": false,
+  "hidden": true,
+  "name": "power.rasy.upyr.bat_on.name",
+  "description": "power.rasy.upyr.bat_on.description"
+}

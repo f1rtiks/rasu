@@ -1,0 +1,1 @@
+package io.redspace.ironsspellbooks.api.spells; public record SpellSlot(SpellData spellData,int index){ public AbstractSpell getSpell(){return spellData.getSpell();} public int getLevel(){return spellData.getLevel();} }

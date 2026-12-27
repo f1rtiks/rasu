@@ -1,0 +1,47 @@
+{
+  "taken": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "rasy:taken",
+        "volume": 0.5
+      }
+    ]
+  },
+  "step": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "rasy:step",
+        "volume": 0.5
+      }
+    ]
+  },
+  "done": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "rasy:done",
+        "volume": 0.5
+      }
+    ]
+  },
+  "fail": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "rasy:fail",
+        "volume": 0.5
+      }
+    ]
+  },
+  "tier": {
+    "category": "player",
+    "sounds": [
+      {
+        "name": "rasy:tier",
+        "volume": 0.5
+      }
+    ]
+  }
+}

@@ -1,0 +1,120 @@
+package rasytest;
+import static rasytest.RasyTest.*;
+import com.cyberday1.neoorigins.api.NeoOriginsAPI;
+import io.redspace.ironsspellbooks.FakeIss;
+import io.redspace.ironsspellbooks.api.magic.MagicData;
+import java.util.*;
+import net.minecraft.core.BlockPos;
+import net.minecraft.gametest.framework.*;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.*;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.*;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.animal.Fox;
+import net.minecraft.world.item.*;
+import net.minecraft.world.level.block.*;
+import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.gametest.*;
+import ua.rasy.*;
+import ua.rasy.mavka.*;
+import ua.rasy.upyr.Upyr;
+
+/** Мавка: навички, слабкості, п'ять квестів і перехід Упир ↔ Мавка. Іде після перевірок Упиря. */
+@GameTestHolder("rasytest") @PrefixGameTestTemplate(false)
+public class MavkaTest {
+  static final int FX=1000, FZ=1000;
+  static void mavka(ServerPlayer p,int t){ NeoOriginsAPI.setOrigin(p,LAYER,Rasy.id("mavka_"+t)); ok(Mavka.KIN.tier(p)==t,"Мавка "+t); p.getData(com.cyberday1.neoorigins.attachment.OriginAttachments.originData()).setHadAllOrigins(true); Quests.second(p); Quests.second(p); }
+  static CompoundTag m(ServerPlayer p){ return MavkaQuests.state(p); }
+  static void s(ServerPlayer p,int n){ for(int i=0;i<n&&act(p);i++){ p.tickCount+=20; Quests.second(p); } }
+  static BlockPos ground(ServerLevel l,int x,int z){ return l.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,new BlockPos(x,0,z)); }
+  static void go(ServerPlayer p,double x,double z){ var g=ground(p.serverLevel(),(int)Math.floor(x),(int)Math.floor(z)); p.moveTo(x,g.getY(),z); p.setHealth(p.getMaxHealth()); }
+  static void live(ServerPlayer p,int tier){ p.invulnerableTime=0; Mavka.KIN.live(p,tier); Mavka.KIN.body(p,tier); }
+  static List<Mob> raiders(ServerPlayer p){ return p.serverLevel().getEntitiesOfClass(Mob.class,p.getBoundingBox().inflate(80),e->e.isAlive()&&e.getPersistentData().getBoolean("rasy_raider")); }
+  static void evolve(ServerPlayer p,int to){ p.setExperienceLevels(100); ok(Quests.evolve(p)&&Mavka.KIN.tier(p)==to,"Мавка: еволюція "+to); Quests.second(p); }
+  static void give(ServerPlayer p,Item i){ p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(i)); }
+
+  @GameTest(template="empty",timeoutTicks=1200,batch="b") public static void mavka(GameTestHelper h){ if("real".equals(System.getenv("RASY_ONLY"))){ h.succeed(); return; }
+    ServerLevel l=h.getLevel();
+    for(int x=-8;x<=8;x++) for(int z=-8;z<=8;z++) l.setChunkForced((FX>>4)+x,(FZ>>4)+z,true);
+    var src=l.getServer().createCommandSourceStack().withSuppressedOutput().withLevel(l);
+    h.runAfterDelay(100,()->{
+      for(int x=-6;x<6;x++) for(int z=-6;z<6;z++) l.getServer().getCommands().performPrefixedCommand(src,"fillbiome "+(FX+x*16)+" -64 "+(FZ+z*16)+" "+(FX+x*16+15)+" 40 "+(FZ+z*16+15)+" minecraft:forest");
+      body(h,l);
+    });
+  }
+  /** Шматок рівного лісу далеко від інших перевірок. */
+  static void body(GameTestHelper h,ServerLevel l){
+    var p=player(h); time(l,18000); go(p,FX+.5,FZ+.5); mavka(p,1);
+    ok(l.getBiome(p.blockPosition()).is(Mavka.FOREST)&&Mavka.inForest(p),"стоїть у лісі");
+    ok(Quests.quest(p)==1,"перший квест");
+    for(var id:List.of("root","fire","nether")) ok(NeoOriginsAPI.hasPower(p,Rasy.id("mavka/"+id)),"I: mavka/"+id);
+    ok(ability(p,"root")&&!ability(p,"oakskin")&&!ability(p,"ray_of_siphoning"),"Коріння є, чужих чарів немає"); MagicData.getPlayerMagicData(p).casting="";
+    // вогонь
+    AM=false; p.setHealth(20); p.invulnerableTime=0; p.hurt(p.damageSources().inFire(),4); ok(p.getHealth()==14,"вогонь +50%: "+p.getHealth());
+    p.setHealth(20); p.invulnerableTime=0; p.hurt(p.damageSources().generic(),4); ok(p.getHealth()==16,"інша шкода звичайна"); p.clearFire();
+
+    // I: Украдена насінина
+    RasyConfig.SPROUT_SECONDS.set(60); ok(Quests.start(p),"квест I почато"); var fox=(Fox)l.getEntity(m(p).getUUID("fox")); ok(fox!=null&&fox.getMainHandItem().is(Rasy.SEED.get()),"лисиця з насіниною"); ok(hint(p).equals("rasy.hint.seed.fox"),"підказка I "+steps(p));
+    MavkaQuests.touch(p,fox,ItemStack.EMPTY); ok(m(p).getInt("stage")==0,"без коріння не віддає");
+    fox.hurt(p.damageSources().playerAttack(p),1); ok(!act(p),"ударила лисицю: провал"); Quests.second(p); 
+    ok(Quests.start(p),"квест I знову"); fox=(Fox)l.getEntity(m(p).getUUID("fox")); var root=mob(l,FakeIss.ROOT.get(),p,3,0); fox.startRiding(root,true); s(p,1); ok(hint(p).equals("rasy.hint.seed.take"),"коріння тримає");
+    var ev=new PlayerInteractEvent.EntityInteract(p,InteractionHand.MAIN_HAND,root); NeoForge.EVENT_BUS.post(ev); ok(ev.isCanceled()&&m(p).getInt("stage")==1&&p.getInventory().contains(q->q.is(Rasy.SEED.get())),"насінину забрано кліком по корінню"); root.discard(); fox.discard();
+    p.drop(p.getInventory().getItem(p.getInventory().findSlotMatchingItem(new ItemStack(Rasy.SEED.get()))),false); 
+    var at=ground(l,FX+5,FZ); ok(MavkaQuests.plant(p,at)&&l.getBlockState(at).is(Rasy.SPROUT.get()),"паросток посаджено"); s(p,6); ok(!raiders(p).isEmpty(),"зомбі прийшли"); var z=raiders(p).get(0); z.setTarget(p); ok(z.getTarget()==null,"зомбі йде не по гравця"); z.setNoAi(true); z.moveTo(at.getX()+.5,at.getY(),at.getZ()+.5); s(p,1); ok(m(p).getInt("hp")<100,"зомбі топче: "+m(p).getInt("hp")); s(p,30); ok(!act(p)&&!l.getBlockState(at).is(Rasy.SPROUT.get()),"затоптали: провал, прибрано");
+    Quests.second(p); raiders(p).forEach(Entity::discard);
+    Quests.start(p); m(p).putInt("stage",1); MavkaQuests.plant(p,at); for(int i=0;i<70&&act(p);i++){ s(p,1); raiders(p).forEach(Entity::discard); } ok(!act(p)&&Quests.quest(p)==2&&l.getBlockState(at).is(BlockTags.SAPLINGS),"квест I пройдено, виріс саджанець"); ok(p.getInventory().contains(q->q.is(Rasy.FOREST_CHRONICLE.get())),"Літопис лісу видано"); l.removeBlock(at,false);
+
+    // II: Зниклі вогники
+    ok(Quests.start(p),"квест II почато"); long end=System.currentTimeMillis()+60000; while(m(p).getList("wisps",10).stream().anyMatch(w->!((CompoundTag)w).contains("x"))&&System.currentTimeMillis()<end){ Quests.second(p); try{Thread.sleep(5);}catch(InterruptedException e){} }
+    ok(m(p).getList("wisps",10).stream().allMatch(w->((CompoundTag)w).contains("x")),"місця духів знайдено"); ok(hint(p).equals("rasy.hint.wisp.song"),"пісня веде");
+    Item[] gifts={Items.HONEY_BOTTLE,Items.BONE_MEAL,Items.FEATHER,Items.APPLE,Items.SNOWBALL,Items.GLOW_BERRIES,Items.RED_MUSHROOM,Items.WHITE_WOOL,Items.WATER_BUCKET,Items.LILY_PAD,Items.EGG};
+    for(int i=0;i<3;i++){ var w=m(p).getList("wisps",10).getCompound(i); w.putInt("x",FX+20); w.putInt("z",FZ+10*i); go(p,FX+18.5,FZ+10*i+.5); Quests.second(p); var a=l.getEntity(w.getUUID("id")); ok(a!=null,"дух "+i+" з'явився"); give(p,Items.STICK); a.hurt(p.damageSources().playerAttack(p),100); ok(a.isAlive(),"духа не вбити");
+      if(i==0){ MavkaQuests.touch(p,a,p.getMainHandItem()); ok(a.isAlive()&&w.getBoolean("heard"),"спершу загадка"); MavkaQuests.touch(p,a,p.getMainHandItem()); ok(a.isRemoved(),"не той дар: сховався"); w.remove("wait"); Quests.second(p); a=l.getEntity(w.getUUID("id")); }
+      w.putBoolean("heard",true); give(p,gifts[w.getInt("gift")]); MavkaQuests.touch(p,a,p.getMainHandItem()); ok(a.isRemoved()&&!p.getMainHandItem().is(gifts[w.getInt("gift")]),"дар прийнято"); }
+    ok(done(p),"квест II пройдено"); p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY); evolve(p,2);
+
+    // дари II
+    go(p,FX+.5,FZ+.5); p.setHealth(10); p.tickCount=100; live(p,2); ok(p.getHealth()==11,"Дім лікує пів серця"); p.igniteForSeconds(3); p.setHealth(10); live(p,2); ok(p.getHealth()==10,"не лікує, поки горить"); p.clearFire();
+    var soil=ground(l,FX+2,FZ).below(); l.setBlockAndUpdate(soil,Blocks.FARMLAND.defaultBlockState().setValue(FarmBlock.MOISTURE,7)); l.setBlockAndUpdate(soil.above(),Blocks.WHEAT.defaultBlockState()); l.setBlockAndUpdate(soil.above(4),Blocks.GLOWSTONE.defaultBlockState()); light(l,p); var rt=l.getGameRules().getRule(net.minecraft.world.level.GameRules.RULE_RANDOMTICKING); rt.set(3,l.getServer()); for(int i=0;i<8000;i++) live(p,2); rt.set(0,l.getServer()); int age=l.getBlockState(soil.above()).getOptionalValue(CropBlock.AGE).orElse(-1); ok(age>2,"Зелена рука ростить пшеницю: "+age+" світло "+l.getRawBrightness(soil.above(),0)+" рівень "+Quests.level(p,Mavka.GREEN)+" стан "+l.getBlockState(soil.above())+l.getBlockState(soil)+" відстань "+p.blockPosition().subtract(soil)); l.removeBlock(soil.above(4),false); l.removeBlock(soil.above(),false); l.setBlockAndUpdate(soil,Blocks.GRASS_BLOCK.defaultBlockState()); light(l,p);
+
+    // III: Проводи
+    RasyConfig.ESCORT.set(60); time(l,18000); ok(Quests.start(p),"квест III почато"); m(p).putInt("tx",FX+60); m(p).putInt("tz",FZ); s(p,1); var d=(Mob)l.getEntity(m(p).getUUID("deer")); ok(d!=null&&d.getHealth()==24,"олень є"); ok(hint(p).equals("rasy.hint.escort.go"),"підказка III: "+hint(p)+" "+steps(p));
+    d.hurt(p.damageSources().playerAttack(p),5); ok(d.getHealth()==24,"гравець оленя не ранить"); var wolf=mob(l,EntityType.ZOMBIE,p,1,1); d.invulnerableTime=0; d.hurt(l.damageSources().mobAttack(wolf),4); ok(d.getHealth()==20,"хижак ранить"); wolf.discard(); give(p,Items.APPLE); MavkaQuests.touch(p,d,p.getMainHandItem()); ok(d.getHealth()==24&&p.getMainHandItem().isEmpty(),"яблуко лікує");
+    give(p,Items.TORCH); s(p,1); ok(hint(p).equals("rasy.hint.escort.light"),"смолоскип лякає"); p.setItemInHand(InteractionHand.MAIN_HAND,ItemStack.EMPTY); s(p,6); ok(!hint(p).equals("rasy.hint.escort.light"),"заспокоївся");
+    time(l,6000); s(p,1); ok(d.isNoAi()&&hint(p).equals("rasy.hint.escort.day"),"удень спить"); time(l,18000);
+    d.setHealth(1); d.invulnerableTime=0; var wf=mob(l,EntityType.ZOMBIE,p,1,1); d.hurt(l.damageSources().mobAttack(wf),50); wf.discard(); ok(!d.isAlive()&&act(p),"олень упав, квест триває"); go(p,FX+.5,FZ+.5); s(p,1); d=(Mob)l.getEntity(m(p).getUUID("deer")); ok(d!=null&&d.isAlive(),"олень повернувся до стоянки");
+    d.moveTo(FX+58.5,ground(l,FX+58,FZ).getY(),FZ+.5); go(p,FX+56.5,FZ+.5); s(p,1); ok(done(p),"квест III пройдено"); ok(BlockPos.betweenClosedStream(new BlockPos(FX+60,-64,FZ),new BlockPos(FX+61,100,FZ+1)).filter(b->l.getBlockState(b).is(Blocks.WATER)).count()==4,"ставок стоїть"); Quests.second(p); evolve(p,3);
+    ok(ability(p,"blessing_of_life"),"Благословення"); MagicData.getPlayerMagicData(p).casting="";
+    var bee=(Mob)mob(l,EntityType.WOLF,p,2,0); bee.setTarget(p); ok(bee.getTarget()==null,"Мир: вовк не нападає"); bee.hurt(p.damageSources().playerAttack(p),1); bee.setTarget(p); ok(bee.getTarget()==p,"на удар відповідає"); bee.discard();
+
+    // IV: Серце пущі
+    RasyConfig.SIEGE_MINUTES.set(3); go(p,FX+.5,FZ-30.5); ok(Quests.start(p),"квест IV почато"); var tree=m(p); var pos=BlockPos.of(tree.getLong("pos")); long[] leaves=tree.getLongArray("leaves"); ok(leaves.length>60&&l.getBlockState(pos).is(Blocks.OAK_WOOD),"дерево стоїть, листя: "+leaves.length);
+    var br=new net.neoforged.neoforge.event.level.BlockEvent.BreakEvent(l,pos,l.getBlockState(pos),p); NeoForge.EVENT_BUS.post(br); ok(br.isCanceled(),"дерево не зрубати");
+    p.setGameMode(net.minecraft.world.level.GameType.CREATIVE); s(p,16); ok(raiders(p).stream().anyMatch(e->e.getType()==EntityType.HUSK),"палії прийшли"); raiders(p).forEach(e->{ e.setNoAi(true); e.moveTo(pos.getX()+1.5,pos.getY(),pos.getZ()+.5); }); for(int i=0;i<40&&m(p).getCompound("fire").isEmpty();i++) s(p,1); ok(!m(p).getCompound("fire").isEmpty(),"гілка горить"); ok(hint(p).equals("rasy.hint.heart.fire"),"підказка: гаси "+steps(p));
+    var fire=BlockPos.of(Long.parseLong(m(p).getCompound("fire").getAllKeys().iterator().next())); ok(l.getBlockState(fire).is(Rasy.BURNING.get()),"палаюча гілка"); NeoForge.EVENT_BUS.post(new PlayerInteractEvent.LeftClickBlock(p,fire,net.minecraft.core.Direction.UP,PlayerInteractEvent.LeftClickBlock.Action.START)); ok(l.getBlockState(fire).is(BlockTags.LEAVES),"удар гасить");
+    for(int i=0;i<300&&act(p);i++) s(p,1); ok(!act(p),"третина згоріла: провал"); long rest=0; for(long b:tree.getLongArray("blocks")) if(!l.getBlockState(BlockPos.of(b)).isAir()) rest++; ok(rest==0,"дерево прибрано: "+rest); Quests.second(p); raiders(p).forEach(Entity::discard);
+    go(p,FX+.5,FZ-30.5); Quests.start(p); for(int i=0;i<200&&act(p);i++){ s(p,1); for(var e:raiders(p)) if(e.getPersistentData().getBoolean("rasy_leader")) kill(e,p); else e.discard(); } ok(done(p),"квест IV пройдено, хвиль вистояно"); p.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); Quests.second(p); evolve(p,4);
+    go(p,FX+.5,FZ+.5); live(p,4); ok(p.getMaxHealth()==26,"Крона: +3 серця: "+p.getMaxHealth());
+
+    // V: Чотири пори року
+    ok(Quests.start(p),"квест V почато"); var names=Mavka.KIN.bosses(); ok(names.size()==4,"боси: "+names); var types=names.stream().map(n->(EntityType<? extends LivingEntity>)net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.get(ResourceLocation.parse(n))).toList();
+    var b0=mob(l,types.get(0),p,4,0); p.setItemSlot(EquipmentSlot.CHEST,new ItemStack(Items.IRON_CHESTPLATE)); float bh=b0.getHealth(); b0.hurt(p.damageSources().playerAttack(p),5); ok(b0.getHealth()==bh,"у залізі удар не шкодить"); p.setItemSlot(EquipmentSlot.CHEST,new ItemStack(Items.LEATHER_CHESTPLATE)); kill(b0,p); ok(steps(p).startsWith("1/1 0/1"),"весна: "+steps(p));
+    for(int i=1;i<4;i++) kill(mob(l,types.get(i),p,4,0),p); ok(m(p).getInt("stage")==1&&p.getInventory().contains(q->q.is(Rasy.SEED.get())),"насінина Дерева світу"); go(p,FX+.5,FZ+40.5); var wt=ground(l,FX+3,FZ+40); ok(MavkaQuests.plant(p,wt),"посаджено");
+    give(p,Items.SNOWBALL); var c=new PlayerInteractEvent.RightClickBlock(p,InteractionHand.MAIN_HAND,wt,new BlockHitResult(wt.getCenter(),net.minecraft.core.Direction.UP,wt,false)); NeoForge.EVENT_BUS.post(c); ok(m(p).getInt("age")==0&&c.isCanceled(),"навесні сніг не треба");
+    for(var it:List.of(Items.WATER_BUCKET,Items.BONE_MEAL,Items.OAK_LEAVES,Items.SNOWBALL)){ give(p,it); NeoForge.EVENT_BUS.post(new PlayerInteractEvent.RightClickBlock(p,InteractionHand.MAIN_HAND,wt,new BlockHitResult(wt.getCenter(),net.minecraft.core.Direction.UP,wt,false))); ok(m(p).getInt("wait")>0,"догляд: "+it); s(p,46); }
+    ok(done(p)&&l.getBlockState(wt.above(10)).is(Blocks.OAK_WOOD),"квест V пройдено, Дерево світу стоїть"); evolve(p,5);
+    ok(NeoOriginsAPI.hasPower(p,Rasy.id("mavka/fire_weak"))&&!NeoOriginsAPI.hasPower(p,Rasy.id("mavka/fire")),"V: вогонь слабший"); go(p,FX+.5,FZ+.5); p.setHealth(20); p.invulnerableTime=0; p.hurt(p.damageSources().inFire(),5); ok(p.getHealth()==14,"вогонь +20%: "+p.getHealth()); p.clearFire();
+    var friend=player(h); go(friend,FX+5.5,FZ+.5); friend.setHealth(10); var foe=mob(l,EntityType.ZOMBIE,p,6,0); for(int i=0;i<5;i++){ p.tickCount+=20; live(p,5); } ok(friend.getHealth()>10,"аура лікує друга"); ok(foe.hasEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN),"аура сповільнює ворога"); foe.discard();
+
+    p.setItemSlot(EquipmentSlot.CHEST,ItemStack.EMPTY);
+    // Упир ↔ Мавка
+    p.setExperienceLevels(50); ok(Quests.upgrade(p,Mavka.ROOT.index),"Коріння 2"); p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Rasy.HEART.get())); ok(RaceChange.change(p,0),"Мавка стає Упирем"); Quests.second(p); ok(Upyr.tierOf(p)==1&&Quests.level(p,Upyr.RAY)==1&&Mavka.KIN.tier(p)==0,"Упир з нуля"); Quests.second(p); ok(p.getMaxHealth()==20,"серця Крони знято: "+p.getMaxHealth());
+    p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Rasy.HEART.get())); ok(RaceChange.change(p,1),"Упир знову Мавка"); Quests.second(p); ok(Mavka.KIN.tier(p)==5&&Quests.level(p,Mavka.ROOT)==2,"поступ Мавки повернувся"); ok(p.getAdvancements().getOrStartProgress(p.server.getAdvancements().get(Rasy.id("mavka/tier_5"))).isDone(),"досягнення Мавки повернулися");
+    System.out.println("[RASY] MAVKA ALL "+n); h.succeed();
+  }
+}

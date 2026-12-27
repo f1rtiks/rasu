@@ -1,0 +1,2 @@
+package io.redspace.ironsspellbooks.api.events; import io.redspace.ironsspellbooks.api.spells.*; import net.minecraft.world.entity.player.Player; import net.neoforged.bus.api.ICancellableEvent; import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+public class InscribeSpellEvent extends PlayerEvent implements ICancellableEvent { final SpellData d; public InscribeSpellEvent(Player p,SpellData d){super(p);this.d=d;} public SpellData getSpellData(){return d;} }

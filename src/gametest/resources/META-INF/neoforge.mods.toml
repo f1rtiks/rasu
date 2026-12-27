@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="test"
+[[mods]]
+modId="rasytest"
+version="1"
+displayName="Rasy tests"

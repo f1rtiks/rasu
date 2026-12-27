@@ -1,0 +1,14 @@
+{
+  "type": "neoorigins:entity_model",
+  "entity_type": "minecraft:bat",
+  "first_person": "hidden",
+  "render_held_item": false,
+  "hidden": true,
+  "power_condition": {
+    "type": "neoorigins:power_active",
+    "power": "rasy:upyr/bat_on"
+  },
+  "power_condition_mode": "ALLOW",
+  "name": "power.rasy.upyr.bat_shape.name",
+  "description": "power.rasy.upyr.bat_shape.description"
+}

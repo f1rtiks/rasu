@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="test"
+[[mods]]
+modId="irons_spellbooks"
+version="1.21.1-3.16.5"
+displayName="Fake ISS"

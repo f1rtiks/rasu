@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:hanging_roots",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:cast",
+    "spell": "irons_spellbooks:root"
+  },
+  "name": "power.rasy.mavka.root.name",
+  "description": "power.rasy.mavka.root.description"
+}

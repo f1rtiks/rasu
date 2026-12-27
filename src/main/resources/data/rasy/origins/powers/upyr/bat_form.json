@@ -1,0 +1,12 @@
+{
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 20,
+  "cooldown_icon": "minecraft:phantom_membrane",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "neoorigins:toggle",
+    "power": "rasy:upyr/bat_on"
+  },
+  "name": "power.rasy.upyr.bat_form.name",
+  "description": "power.rasy.upyr.bat_form.description"
+}

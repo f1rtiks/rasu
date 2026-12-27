@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Дерево навичок і квести</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'Rasy Body';src:url(/_blob/5c7ffdbcf01292d96b8b7951c0911cef) format('woff2')}
+@font-face{font-family:'Rasy Head';src:url(/_blob/d975c5a6d2abe9edf94b1f98b7f01ea7) format('woff2')}
+body{margin:0;background:#08080d}
+body,button{font-synthesis:none}
+a{color:#fff}a:hover{color:#ddd}
+button{cursor:pointer}
+button:disabled{cursor:default}
+button:focus-visible{outline:4px solid #fff;outline-offset:4px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</helmet>
+<div style="width: 1600px; height: 1060px; background: #08080d; font-family: 'Rasy Body', monospace; font-size: 24px; line-height: 27px; color: #f2f2f2">
+<div style="position: relative; width: 1600px; height: 900px; overflow: hidden">
+<canvas ref="{{ cv }}" width="400" height="225" role="img" aria-label="Дерево навичок: п’ять орбів ступенів на стовбурі та чотири гілки" style="position: absolute; left: 0; top: 0; width: 1600px; height: 900px; image-rendering: pixelated"></canvas>
+
+<div style="position: absolute; left: 32px; top: 28px; width: 380px">
+<div style="color: {{ soft }}; text-shadow: 3px 3px 0 #000">{{ book }}</div>
+<h1 style="margin: 10px 0 8px; font: 400 {{ nameSize }}/1.1 'Rasy Head', monospace; color: {{ light }}; text-shadow: 5px 5px 0 {{ shade }}">{{ r.n }}</h1>
+<div style="text-shadow: 3px 3px 0 #000">{{ tierName }}</div>
+</div>
+
+<sc-for list="{{ branches }}" as="b" hint-placeholder-count="4"><div style="position: absolute; left: {{ b.x }}; top: {{ b.y }}; font-size: 32px; line-height: 32px; color: #ffe08a; text-shadow: 4px 4px 0 #000">{{ b.n }}</div></sc-for>
+<sc-for list="{{ nodes }}" as="n" hint-placeholder-count="12"><button aria-label="{{ n.aria }}" aria-pressed="{{ n.on }}" onClick="{{ n.pick }}" style="position: absolute; left: {{ n.x }}; top: {{ n.y }}; width: 220px; height: 112px; padding: 87px 0 0; border: 0; background: none; color: {{ n.ink }}; font: 400 24px/24px 'Rasy Body', monospace; text-align: center; white-space: nowrap"><span style="padding: 1px 6px 3px; background: {{ tag }}">{{ n.n }}</span></button></sc-for>
+<sc-for list="{{ orbs }}" as="o" hint-placeholder-count="5"><button aria-label="{{ o.aria }}" aria-pressed="{{ o.on }}" onClick="{{ o.pick }}" style="position: absolute; left: {{ o.x }}; top: {{ o.y }}; width: 104px; height: 104px; padding: 0; border: 0; border-radius: 52px; background: none"></button></sc-for>
+
+<section aria-live="polite" style="position: absolute; left: 1092px; top: 36px; width: 472px; height: 760px; box-sizing: border-box; padding: 24px; background: {{ panel }}; box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, inset 0 0 0 4px {{ edge }}">
+<div style="opacity: {{ fade }}; transition: opacity .18s cubic-bezier(.6,0,.4,1)">
+<div style="display: flex; gap: 18px; align-items: center">
+<canvas ref="{{ ic }}" width="18" height="18" aria-hidden="true" style="flex: none; width: 90px; height: 90px; image-rendering: pixelated"></canvas>
+<div style="flex: 1"><div style="color: {{ d.kindInk }}">{{ d.kind }}</div><h2 style="margin: 4px 0 0; font: 400 32px/32px 'Rasy Body', monospace; color: {{ light }}">{{ d.n }}</h2></div>
+</div>
+<p style="margin: 18px 0 0">{{ d.d }}</p>
+<sc-for list="{{ d.blocks }}" as="b" hint-placeholder-count="2">
+<h3 style="margin: 20px 0 6px; font: 400 24px/27px 'Rasy Body', monospace; color: #ffe08a">{{ b.n }}</h3>
+<sc-for list="{{ b.rows }}" as="r" hint-placeholder-count="3"><div style="display: flex; gap: 12px; padding: 7px 10px; margin: 0 -10px; background: {{ r.bg }}; color: {{ r.ink }}"><span style="width: 24px; flex: none; color: {{ r.mark }}">{{ r.m }}</span><span style="flex: 1">{{ r.t }}</span><span style="flex: none; color: {{ r.ink }}">{{ r.v }}</span></div></sc-for>
+</sc-for>
+<p style="margin: 20px 0 0; color: {{ soft }}">{{ d.note }}</p>
+</div>
+</section>
+
+<div style="position: absolute; left: 32px; top: 838px; width: 1000px; display: flex; align-items: center; gap: 18px">
+<span style="font: 400 24px/40px 'Rasy Head', monospace; color: #8dfa5a; text-shadow: 3px 3px 0 #000">{{ xp }}</span>
+<div role="img" aria-label="{{ xpAria }}" style="flex: 1; height: 20px; background: #17230f; box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000"><div style="width: {{ xpW }}; height: 20px; background: #7ddc3c; box-shadow: inset 0 4px 0 #c4ff8a, inset 0 -4px 0 #4a9a1e; transition: width .6s cubic-bezier(.75,0,.25,1)"></div></div>
+<span style="text-shadow: 3px 3px 0 #000">{{ xpNote }}</span>
+</div>
+<button disabled="{{ act.off }}" onClick="{{ act.go }}" style="position: absolute; right: 36px; top: 834px; width: 472px; height: 48px; padding: 0; border: 0; background: {{ act.bg }}; box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, inset 0 0 0 4px {{ act.hi }}, inset 0 -8px 0 4px {{ act.lo }}; color: {{ act.ink }}; font: 400 20px/40px 'Rasy Head', monospace; text-shadow: 3px 3px 0 #000">{{ act.t }}</button>
+</div>
+
+<div style="height: 80px; box-sizing: border-box; padding: 0 32px; background: #ececf1; color: #1b1b22; display: flex; align-items: center; gap: 12px">
+<span style="white-space: nowrap; margin-right: 6px">Для показу (не частина гри). Ступінь:</span>
+<sc-for list="{{ demo }}" as="m" hint-placeholder-count="7"><button aria-pressed="{{ m.on }}" onClick="{{ m.go }}" style="height: 48px; min-width: 52px; padding: 0 14px; border: 3px solid #1b1b22; background: {{ m.bg }}; color: {{ m.ink }}; font: 400 24px 'Rasy Body', monospace; white-space: nowrap">{{ m.n }}</button></sc-for>
+</div>
+<div style="height: 80px; box-sizing: border-box; padding: 0 32px; background: #ececf1; color: #1b1b22; display: flex; align-items: center; gap: 8px">
+<span style="white-space: nowrap; margin-right: 6px">Раса:</span>
+<sc-for list="{{ races }}" as="m" hint-placeholder-count="20"><button aria-label="{{ m.n }}" title="{{ m.n }}" onClick="{{ m.pick }}" style="width: 60px; height: 56px; padding: 0; border: 4px solid {{ m.bd }}; background: {{ m.bg }}"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 12 12" shape-rendering="crispEdges" style="display: block; margin: auto; width: 40px; height: 40px"><path d="{{ m.px }}" fill="{{ m.ink }}"></path></svg></button></sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1060}}'>
+//SCRIPT
+</script>
+</body>
+</html>

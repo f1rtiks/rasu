@@ -1,0 +1,21 @@
+{
+  "display": {
+    "icon": {
+      "id": "rasy:ancestor_coffin"
+    },
+    "title": {
+      "translate": "advancement.rasy.upyr_4.title"
+    },
+    "description": {
+      "translate": "advancement.rasy.upyr_4.description"
+    },
+    "frame": "goal",
+    "announce_to_chat": false
+  },
+  "criteria": {
+    "evolved": {
+      "trigger": "minecraft:impossible"
+    }
+  },
+  "parent": "rasy:upyr/tier_3"
+}

@@ -1,0 +1,53 @@
+{
+ "neoforge:conditions": [
+  {
+   "type": "neoforge:not",
+   "value": {
+    "type": "neoforge:mod_loaded",
+    "modid": "cataclysm"
+   }
+  },
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "twilightforest"
+  },
+  {
+   "type": "neoforge:mod_loaded",
+   "modid": "create"
+  }
+ ],
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "INC",
+  "FSF",
+  "MPM"
+ ],
+ "key": {
+  "N": {
+   "item": "minecraft:nether_star"
+  },
+  "S": {
+   "item": "irons_spellbooks:divine_soulshard"
+  },
+  "M": {
+   "item": "irons_spellbooks:mithril_ingot"
+  },
+  "I": {
+   "item": "minecraft:netherite_block"
+  },
+  "C": {
+   "item": "minecraft:netherite_block"
+  },
+  "F": {
+   "item": "twilightforest:fiery_ingot"
+  },
+  "P": {
+   "item": "create:precision_mechanism"
+  }
+ },
+ "result": {
+  "id": "rasy:heart_of_rebirth",
+  "count": 1
+ }
+}

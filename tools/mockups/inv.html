@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<title>Кнопка дерева навичок в інвентарі</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+@font-face{font-family:'Rasy Body';src:url(/_blob/5c7ffdbcf01292d96b8b7951c0911cef) format('woff2')}
+@font-face{font-family:'Rasy Head';src:url(/_blob/d975c5a6d2abe9edf94b1f98b7f01ea7) format('woff2')}
+body{margin:0;background:#08080d}
+body,button{font-synthesis:none}
+a{color:#fff}a:hover{color:#ffe08a}
+button{cursor:pointer}
+button:focus-visible,a:focus-visible{outline:4px solid #fff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</helmet>
+<div style="width: 1600px; height: 1060px; background: #08080d; font-family: 'Rasy Body', monospace; font-size: 24px; line-height: 27px; color: #f2f2f2">
+<div style="position: relative; width: 1600px; height: 900px; overflow: hidden">
+<canvas ref="{{ cv }}" width="400" height="225" role="img" aria-label="Два інвентарі з кнопкою дерева навичок" style="position: absolute; left: 0; top: 0; width: 1600px; height: 900px; image-rendering: pixelated"></canvas>
+<div style="position: absolute; left: 56px; top: 40px; font-size: 32px; line-height: 36px; text-shadow: 4px 4px 0 #000">Варіант 1: вросла кнопка</div>
+<div style="position: absolute; left: 808px; top: 40px; font-size: 32px; line-height: 36px; text-shadow: 4px 4px 0 #000">Варіант 2: пухлина на межі</div>
+<div style="position: absolute; left: 444px; top: 134px; font-size: 32px; line-height: 32px; color: #404040">Створення</div>
+<div style="position: absolute; left: 1196px; top: 134px; font-size: 32px; line-height: 32px; color: #404040">Створення</div>
+<sc-for list="{{ spots }}" as="s" hint-placeholder-count="2"><a href="Evolution.dc.html" aria-label="Відкрити дерево навичок" onMouseEnter="{{ s.enter }}" onMouseLeave="{{ s.leave }}" onFocus="{{ s.enter }}" onBlur="{{ s.leave }}" style="position: absolute; left: {{ s.x }}; top: {{ s.y }}; width: {{ s.w }}; height: {{ s.h }}; display: block"></a></sc-for>
+<sc-for list="{{ tips }}" as="s" hint-placeholder-count="0"><div style="position: absolute; left: {{ s.x }}; top: {{ s.y }}; padding: 8px 14px 10px; background: {{ panel }}; box-shadow: 0 -4px 0 #000, 0 4px 0 #000, -4px 0 0 #000, 4px 0 0 #000, inset 0 0 0 4px {{ edge }}; white-space: nowrap; pointer-events: none"><div style="color: {{ light }}">Дерево навичок</div><div style="color: #cfc8d4">Доступний новий квест</div></div></sc-for>
+<div style="position: absolute; left: 56px; top: 822px; width: 704px; text-shadow: 3px 3px 0 #000">Кнопка праворуч від книжки крафтів. Коріння раси пробило панель і розповзлося між слотами.</div>
+<div style="position: absolute; left: 808px; top: 822px; width: 704px; text-shadow: 3px 3px 0 #000">Наріст на краю інвентаря. Дихає, пускає жили всередину й не займає місця на панелі.</div>
+</div>
+<div style="height: 80px; box-sizing: border-box; padding: 0 32px; background: #ececf1; color: #1b1b22; display: flex; align-items: center; gap: 12px">
+<span style="white-space: nowrap; margin-right: 6px">Для показу (не частина гри):</span>
+<button onClick="{{ regrow }}" style="height: 48px; padding: 0 14px; border: 3px solid #1b1b22; background: #fff; color: #1b1b22; font: 400 24px 'Rasy Body', monospace; white-space: nowrap">Показати, як вростає</button>
+<span>Наведи на кнопку, щоб побачити підказку. Натискання відкриває дерево.</span>
+</div>
+<div style="height: 80px; box-sizing: border-box; padding: 0 32px; background: #ececf1; color: #1b1b22; display: flex; align-items: center; gap: 8px">
+<span style="white-space: nowrap; margin-right: 6px">Раса:</span>
+<sc-for list="{{ races }}" as="m" hint-placeholder-count="20"><button aria-label="{{ m.n }}" title="{{ m.n }}" onClick="{{ m.pick }}" style="width: 60px; height: 56px; padding: 0; border: 4px solid {{ m.bd }}; background: {{ m.bg }}"><svg aria-hidden="true" width="48" height="48" viewBox="0 0 12 12" shape-rendering="crispEdges" style="display: block; margin: auto; width: 40px; height: 40px"><path d="{{ m.px }}" fill="{{ m.ink }}"></path></svg></button></sc-for>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1600,"height":1060}}'>
+//SCRIPT
+</script>
+</body>
+</html>

@@ -1,0 +1,7 @@
+{
+  "type": "neoorigins:prevent_action",
+  "action": "FALL_DAMAGE",
+  "hidden": true,
+  "name": "power.rasy.upyr.bat_landing.name",
+  "description": "power.rasy.upyr.bat_landing.description"
+}

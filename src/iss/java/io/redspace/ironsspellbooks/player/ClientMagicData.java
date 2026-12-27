@@ -1,0 +1,4 @@
+package io.redspace.ironsspellbooks.player; import io.redspace.ironsspellbooks.capabilities.magic.PlayerCooldowns;
+public class ClientMagicData { public static int mana=100; public static String casting=""; static final PlayerCooldowns C=new PlayerCooldowns();
+ public static int getPlayerMana(){return mana;} public static PlayerCooldowns getCooldowns(){return C;} public static boolean isCasting(){return !casting.isEmpty();} public static String getCastingSpellId(){return casting;} public static float percent=.4f; public static int duration=100; public static io.redspace.ironsspellbooks.api.spells.CastType type=io.redspace.ironsspellbooks.api.spells.CastType.CONTINUOUS;
+ public static io.redspace.ironsspellbooks.api.spells.CastType getCastType(){return type;} public static float getCastCompletionPercent(){return percent;} public static int getCastDuration(){return duration;} }

@@ -1,0 +1,7 @@
+{
+  "required": true,
+  "package": "ua.rasy.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": ["CooldownHudMixin", "GuiMixin"],
+  "mixinextras": { "minVersion": "0.4.1" }
+}

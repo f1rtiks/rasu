@@ -1,0 +1,17 @@
+{
+  "name": "origin.rasy.mavka_3.name",
+  "description": "origin.rasy.mavka_3.description",
+  "icon": "rasy:forest_chronicle",
+  "impact": "medium",
+  "order": -9,
+  "powers": [
+    "rasy:mavka/root",
+    "rasy:mavka/fire",
+    "rasy:mavka/nether",
+    "rasy:mavka/green",
+    "rasy:mavka/home",
+    "rasy:mavka/blessing",
+    "rasy:mavka/peace"
+  ],
+  "unchoosable": true
+}

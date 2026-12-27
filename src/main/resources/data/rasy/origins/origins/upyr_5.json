@@ -1,0 +1,27 @@
+{
+  "name": "origin.rasy.upyr_5.name",
+  "description": "origin.rasy.upyr_5.description",
+  "icon": "rasy:blood_chronicle",
+  "impact": "high",
+  "order": -10,
+  "powers": [
+    "rasy:upyr/ray",
+    "rasy:upyr/sun_weak",
+    "rasy:upyr/diet",
+    "rasy:upyr/night_vision",
+    "rasy:upyr/night_speed",
+    "rasy:upyr/mana",
+    "rasy:upyr/claw",
+    "rasy:upyr/blood_step",
+    "rasy:upyr/health",
+    "rasy:upyr/devour",
+    "rasy:upyr/lifesteal",
+    "rasy:upyr/bat_form",
+    "rasy:upyr/bat_on",
+    "rasy:upyr/bat_flight",
+    "rasy:upyr/bat_shape",
+    "rasy:upyr/bat_landing",
+    "rasy:upyr/undying"
+  ],
+  "unchoosable": true
+}

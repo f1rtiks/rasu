@@ -1,0 +1,173 @@
+item.rasy.blood_chronicle|Літопис крові|Blood Chronicle
+item.rasy.ancestor_coffin|Домовина предка|Ancestor's Coffin
+rasy.chronicle.tip|ПКМ: дерево навичок і квести|Right-click: skill tree and quests
+rasy.coffin.tip|Бережи від сонця. Постав уночі в кінці дороги.|Keep it out of the sun. Set it down at night at the end of the road.
+rasy.tier.1|I. Новачок|I. Novice
+rasy.tier.2|II. Учень|II. Apprentice
+rasy.tier.3|III. Майстер|III. Master
+rasy.tier.4|IV. Герой|IV. Hero
+rasy.tier.5|V. Легенда|V. Legend
+rasy.quest.2|Нічний гість|The Night Guest
+rasy.quest.3|Суд крові|The Trial of Blood
+rasy.quest.4|Дорога без світанку|The Road Without Dawn
+rasy.quest.5|Кривавий бенкет|The Blood Feast
+rasy.ready|Еволюція чекає в дереві: %s рів.|Evolve in the tree: %s levels
+rasy.no_xp|Треба %s рівнів досвіду|%s experience levels needed
+rasy.cancelled|Ти здався, спроба не рахується|You gave up this attempt
+rasy.done|Квест виконано|Quest complete
+rasy.evolved|Тепер Упир: %s|Now an Upyr: %s
+rasy.welcome|Ти прокинувся Упирем|You wake as an Upyr
+rasy.overworld_only|Починай у звичайному світі|Start it in the Overworld
+rasy.wait_dusk|Почнеться із заходом сонця|It begins at dusk
+rasy.guest.go|Три села, три укуси, жодного свідка|Three villages, three bites, no witness
+rasy.guest.same|У цьому селі ти вже гостював|You already visited this village
+rasy.guest.no_guard|Село без голема не рахується|A village without a golem doesn't count
+rasy.guest.bite|Укус %s із 3|Bite %s of 3
+rasy.duel.find|Знайди Короля-небіжчика|Find the Dead King
+rasy.duel.wounded|Король уже поранений, потрібен свіжий|This king is already wounded
+rasy.duel.go|Лікує лише твій Промінь|Only your Ray heals you
+rasy.road.start_sun|Спершу сховайся від сонця|Hide from the sun first
+rasy.road.go|Неси домовину до X %s, Z %s|Carry the coffin to X %s, Z %s
+rasy.road.ambush|Мисливці на упирів знайшли тебе!|Vampire hunters found you!
+rasy.road.not_here|Зарано, лишилося %s блоків|Too soon, %s blocks to go
+rasy.road.need_night|Предок прокинеться лише вночі|The ancestor wakes only at night
+rasy.road.peaceful|На мирній складності предок спить|The ancestor sleeps on Peaceful
+rasy.road.rise|Домовина тріснула, предок повстав|The coffin splits: the ancestor rises
+rasy.hunter|Мисливець на упирів|Vampire Hunter
+rasy.ancestor|Предок|The Ancestor
+rasy.feast.go|Бенкет почався. Ночей: %s|The feast begins. Nights: %s
+rasy.feast.course|%s, гість %s із 3|%s, guest %s of 3
+rasy.feast.shared|Боса бив хтось іще, не рахується|Someone else hit this boss
+rasy.not_your_fight|Це чужий бій.|This is not your fight.
+rasy.bar.guest|Нічний гість: укусів %s з 3|The Night Guest: %s of 3 bites
+rasy.bar.duel|Суд крові: лікує лише Промінь|Trial of Blood: only the Ray heals
+rasy.bar.road|Дорога без світанку: %s блоків %s|The Road Without Dawn: %s blocks %s
+rasy.bar.road_end|Кінець дороги. Постав домовину (%s) %s|End of the road. Set down the coffin (%s) %s
+rasy.bar.feast|Кривавий бенкет, лишились: %s|The Blood Feast, remaining: %s
+rasy.fail.dawn|Світає, ніч програно|Dawn breaks, the night is lost
+rasy.fail.golem|Тебе помітив голем|A golem saw you
+rasy.fail.fled|Двобій перервано|The duel was broken off
+rasy.fail.no_space|Звільни місце для домовини|Make room for the coffin
+rasy.fail.dimension|Домовина не терпить інших вимірів|The coffin can't leave this world
+rasy.fail.coffin_lost|Домовину втрачено|The coffin is lost
+rasy.fail.sun|Домовини торкнулося сонце|Sunlight touched the coffin
+rasy.fail.teleport|Домовину треба нести, не телепортувати|Carry the coffin, don't teleport it
+rasy.fail.time|Ночі скінчилися|The nights ran out
+rasy.fail.ate|Ти з'їв смертну їжу|You ate mortal food
+rasy.fail.death|Ти загинув|You died
+rasy.spell.locked|Це закляття дає лише кров своєї раси.|This spell comes only from the blood of its race.
+rasy.sun|Сонце палить тебе!|The sun burns you!
+rasy.bat.no_attack|Кажан не може битися.|A bat cannot fight.
+death.attack.rasy.sunlight|%1$s згорів на сонці|%1$s burned up in the sunlight
+death.attack.rasy.sunlight.player|%1$s згорів на сонці, тікаючи від %2$s|%1$s burned up in the sunlight while fleeing %2$s
+origin.rasy.upyr_1.name|Упир|Upyr
+origin.rasy.upyr_1.description|Нічний кровопивця. Починає слабким, але росте через випробування до V ступеня.|A drinker of blood. Starts weak and grows through trials up to tier V.
+origin.rasy.upyr_2.name|Упир II|Upyr II
+origin.rasy.upyr_2.description|Учень ночі.|Apprentice of the night.
+origin.rasy.upyr_3.name|Упир III|Upyr III
+origin.rasy.upyr_3.description|Майстер крові.|Master of blood.
+origin.rasy.upyr_4.name|Упир IV|Upyr IV
+origin.rasy.upyr_4.description|Герой темряви.|Hero of the dark.
+origin.rasy.upyr_5.name|Упир V|Upyr V
+origin.rasy.upyr_5.description|Легенда, якої боїться ніч.|A legend feared by the night itself.
+power.rasy.upyr.ray.name|Промінь знесилення|Ray of Siphoning
+power.rasy.upyr.ray.description|Висмоктує життя з ворога й лікує тебе. Витрачає ману.|Drains life from an enemy and heals you. Costs mana.
+power.rasy.upyr.blood_step.name|Кров'яний крок|Blood Step
+power.rasy.upyr.blood_step.description|Стрибок крізь простір. Витрачає ману.|Step through space. Costs mana.
+power.rasy.upyr.devour.name|Пожирання|Devour
+power.rasy.upyr.devour.description|Щелепи з крові кусають ціль. Витрачає ману.|Jaws of blood bite the target. Costs mana.
+power.rasy.upyr.sun.name|Сонячне прокляття|Curse of the Sun
+power.rasy.upyr.sun.description|Сонце палить тебе. Не рятують ні броня, ні зілля, ні чари, ні вогнетривкі речі, лише тінь.|The sun burns you. No armour, potion, enchantment or fireproof item helps, only shade.
+power.rasy.upyr.sun_weak.name|Приборкане сонце|Tamed Sun
+power.rasy.upyr.sun_weak.description|Сонце більше не палить, а лише послаблює.|The sun no longer burns you, only weakens you.
+power.rasy.upyr.diet.name|Сире м'ясо|Raw Meat
+power.rasy.upyr.diet.description|Їсть лише сире м'ясо.|Eats only raw meat.
+power.rasy.upyr.night_vision.name|Очі ночі|Eyes of Night
+power.rasy.upyr.night_vision.description|Бачить у темряві.|Sees in the dark.
+power.rasy.upyr.night_speed.name|Нічна хода|Night Stride
+power.rasy.upyr.night_speed.description|Уночі швидший. Росте з прокачуванням.|Faster at night. Grows with skill levels.
+power.rasy.upyr.health.name|Густа кров|Thick Blood
+power.rasy.upyr.health.description|Додаткові серця. Росте з прокачуванням.|Extra hearts. Grows with skill levels.
+power.rasy.upyr.lifesteal.name|Жага|Thirst
+power.rasy.upyr.lifesteal.description|Удар у ближньому бою лікує. Росте з прокачуванням.|Melee hits heal you. Grows with skill levels.
+power.rasy.upyr.bat_form.name|Форма кажана|Bat Form
+power.rasy.upyr.bat_form.description|Перетворення на кажана з польотом. Кажан не б'ється, а політ витрачає голод.|Turn into a flying bat. A bat cannot fight, and flying costs hunger.
+power.rasy.upyr.bat_shape.name|Подоба кажана|Bat Shape
+power.rasy.upyr.bat_shape.description|Вигляд кажана.|The look of a bat.
+power.rasy.upyr.bat_landing.name|М'яке приземлення|Soft Landing
+power.rasy.upyr.bat_landing.description|Не б'ється при падінні.|Takes no fall damage.
+power.rasy.upyr.undying.name|Невмирущий|Undying
+power.rasy.upyr.undying.description|Раз на 20 хвилин (з прокачуванням на 10) переживає смертельний удар.|Survives a lethal blow every 20 minutes (10 when upgraded).
+advancement.rasy.upyr_1.title|Перша кров|First Blood
+advancement.rasy.upyr_1.description|Виконай перший квест Упиря|Complete the first Upyr quest
+advancement.rasy.upyr_2.title|Нічний гість|The Night Guest
+advancement.rasy.upyr_2.description|Досягни II ступеня Упиря|Reach Upyr tier II
+advancement.rasy.upyr_3.title|Суд крові|The Trial of Blood
+advancement.rasy.upyr_3.description|Досягни III ступеня Упиря|Reach Upyr tier III
+advancement.rasy.upyr_4.title|Дорога без світанку|The Road Without Dawn
+advancement.rasy.upyr_4.description|Досягни IV ступеня Упиря|Reach Upyr tier IV
+advancement.rasy.upyr_5.title|Кривавий бенкет|The Blood Feast
+advancement.rasy.upyr_5.description|Досягни V ступеня Упиря|Reach Upyr tier V
+rasy.screen.title|Дерево навичок|Skill Tree
+rasy.grace|Сховайся! Сонце почне палити через %s с|Hide! The sun will start burning in %s s
+power.rasy.upyr.bat_on.name|Кажан|Bat
+power.rasy.upyr.bat_on.description|Чи ввімкнена форма кажана.|Whether bat form is on.
+power.rasy.upyr.bat_flight.name|Політ|Flight
+power.rasy.upyr.bat_flight.description|Політ кажана.|Bat flight.
+rasy.race.title|Обери расу|Choose Your Race
+rasy.quest.1|Перша кров|First Blood
+rasy.note|Не зараз|Not now
+rasy.failed|Квест провалено|Quest failed
+rasy.new_tier|Новий ступінь|New tier
+rasy.welcome.text|Уникай сонця, перший квест в інвентарі|Avoid the sun. First quest: see inventory
+rasy.first.go|Убий ворога Променем і зустрінь світанок|Kill with the Ray and greet the dawn
+rasy.first.ray|Ворог висох від самого Променя|Drained by the Ray alone
+rasy.first.sun|Ти зустрів світанок у тіні|You met the dawn from the shade
+rasy.first.gaze|Дивись на сонце, не відвертайся…|Keep your eyes on the sun…
+rasy.first.reward|Літопис крові тепер твій|The Blood Chronicle is yours
+rasy.undying|Смерть відступила на %s хв|Death holds off for %s min
+rasy.bat.hungry|Кажан зголоднів|The bat is starving
+power.rasy.upyr.mana.name|Запас крові|Blood Reserve
+power.rasy.upyr.mana.description|Більше мани. Росте з прокачуванням.|More mana. Grows with skill levels.
+power.rasy.upyr.claw.name|Гострі ікла|Sharp Fangs
+power.rasy.upyr.claw.description|Уночі б'є сильніше. Росте з прокачуванням.|Hits harder at night. Grows with skill levels.
+power.rasy.upyr.eyes_2.name|Очі ночі II|Eyes of Night II
+power.rasy.upyr.eyes_2.description|Видно живих за 8 блоків.|Sees the living within 8 blocks.
+power.rasy.upyr.eyes_3.name|Очі ночі III|Eyes of Night III
+power.rasy.upyr.eyes_3.description|Видно живих за 16 блоків.|Sees the living within 16 blocks.
+rasy.overlay.title|Оверлей навичок і мани|Skill and mana overlay
+rasy.overlay.1|Біля хотбара|Next to hotbar
+rasy.overlay.2|Гілка раси|Race branch
+rasy.overlay.3|Куля мани|Mana orb
+rasy.overlay.4|Дуга|Arc
+rasy.overlay.5|Намисто|Necklace
+rasy.overlay.6|Вишиванка|Embroidery
+rasy.overlay.7|Тонка лінія|Thin line
+rasy.overlay.8|Амулет|Amulet
+rasy.overlay.9|Віконце|Window
+rasy.overlay.10|Квадрат|Square
+rasy.overlay.min|хв|m
+rasy.overlay.of|з|of
+rasy.overlay.size|Розмір|Size
+rasy.overlay.fits|тут вміщається %s%%|fits at %s%%
+rasy.overlay.on|Показано|Shown
+rasy.overlay.off|Сховано|Hidden
+rasy.overlay.done|Готово|Done
+rasy.overlay.place.l|Ліворуч|Left
+rasy.overlay.place.r|Праворуч|Right
+rasy.overlay.place.t|Угорі|Top
+rasy.overlay.place.h|Зліва від хотбара|Left of hotbar
+rasy.overlay.place.b|Справа від хотбара|Right of hotbar
+rasy.overlay.place.c|Посередині|Centre
+rasy.overlay.place.tl|Ліворуч угорі|Top left
+rasy.overlay.place.tr|Праворуч угорі|Top right
+rasy.overlay.place.bl|Ліворуч унизу|Bottom left
+rasy.overlay.place.br|Праворуч унизу|Bottom right
+rasy.overlay.place.xy|Своє місце|Custom spot
+key.rasy.overlay|Меню оверлея навичок і мани|Skill and mana overlay menu
+key.categories.rasy|Раси: Еволюція|Races: Evolution
+item.rasy.heart_of_rebirth|Серце перевтілення|Heart of Rebirth
+rasy.heart.tip|Затисни ПКМ на 3 секунди, щоб змінити расу|Hold right-click for 3 seconds to change race
+rasy.heart.keep|Поступ старої раси збережеться|Progress of your old race is kept
+rasy.returned|Кров пам'ятає тебе|The blood remembers you
+rasy.orb_off|Сфера не діє. Расу змінює Серце перевтілення.|The orb is powerless. Use the Heart of Rebirth.
