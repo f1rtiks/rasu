@@ -154,7 +154,6 @@ public final class Chuhaister extends Folk {
             if (!held) { r.effect(MobEffects.MOVEMENT_SLOWDOWN, 2, 3); r.bar(r.text("hold").withStyle(net.minecraft.ChatFormatting.RED)); }
             int t = p.tickCount / 20;
             BlockPos peak = Trials.peak(r.m.getInt("slot"));
-            r.thread(ParticleTypes.END_ROD, peak);
             switch (zone) {
                 case 0 -> { if (t % 45 == 0 && r.mine(40).size() < 5) Hold.foes(r, 2, p.getRandom().nextBoolean() ? "minecraft:spider" : "minecraft:zombie"); }
                 case 1 -> { if (t % 6 == 0) rock(r); }

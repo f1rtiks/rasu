@@ -2,7 +2,6 @@ package ua.rasy.folk;
 
 import java.util.function.*;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.effect.MobEffects;
@@ -89,7 +88,6 @@ public class Carry extends Stage {
             int gone = (int) ((r.s().getInt("len") - far) / every);
             if (gone > r.s().getInt("leg") && far > 24) { r.s().putInt("leg", gone); ambush.accept(r, gone); Quests.step(p, "ambush"); }
         }
-        r.thread(ParticleTypes.END_ROD, to);
         if (far <= (biomes.isEmpty() ? 8 : 24)) { Quests.removeQuestItems(p); r.next(); }
     }
 

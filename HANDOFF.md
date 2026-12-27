@@ -443,6 +443,14 @@
 - Спосіб лежить у `rasy-client.toml` (`skills.wheel`, типово `true`), сервер дізнається його з `Action(WHEEL)` і забуває, коли гравець виходить. У режимі кола `rasy:cast` і `rasy:use` від клавіш мовчать.
 - Тести: `WheelTest` (`RASY_ONLY=wheel`, також із `-Preal`), знімки `gradle runClient -Pwheel -Preal`.
 
+## 0.10.0: лінія до мети й купівля шляху
+- Клієнт: `client/LinePath` (пошук дороги частинами, згладжена крива, готові відліки не міняються) і `client/GuideLine` (рух кінця, танення, три вигляди, клавіша `key.rasy.guide`, типово H). Мета та сама, що в `RasyNet.Quest`: `goal`, `x`, `z`. Окремі частинки до мети більше не потрібні, у новому квесті досить повернути `goal(Run)`.
+- Сервер: `Guide`. `Lead` це те, до чого продається шлях: `Guide.boss(id)`, `Guide.village(…)`, `Guide.mob(…)`. Де живе бос, записано в `HOMES`, тексти `rasy.home.*` і `rasy.place.*`. Етап віддає їх у `Stage.leads(Run)`; `Slay` робить це сам. Новий бос: рядок у `HOMES` і два тексти.
+- Правило власника для кожного квесту кожної раси: убити або знайти означає, що лінію можна купити (бос чи село 5 рівнів кожен, моб 3); місце, куди квест і так веде, безкоштовне; загадки й боси, яких викликають будь-де, без лінії. Не списувати досвід, якщо місця не знайдено.
+- Куплене лежить у даних гравця `guide` і стирається з новим квестом. `Site.fresh` щоразу дає іншу споруду.
+- `Site.scan`: споруди Сутінкового лісу шукаємо самі, бо `findNearestMapStructure` з `skipKnown` там спиняє сервер більш ніж на хвилину.
+- Тести: `GuideTest` (`RASY_ONLY=guide`; зі справжніми модами в `run-server/mods`: `RASY_ONLY=guide gradle -Preal runServer`, перевіряє споруди всіх босів). Знімки: `gradle runClient -Pguide`, довгі підказки й біг `-Pguide=2`.
+
 ## Моди на оптимізацію (перевірено 2026-12-27 з модом 0.7.0 і NeoOrigins 3.0.2)
 - Сервер і гравці: Lithium, FerriteCore, ModernFix, Noisium (Forked), Clumps, Chunky, spark. Їх ставить і `ci/smoke.py`, тож кожна нова версія мода запускається разом із ними.
 - Лише гравці: Sodium 0.8.15, Sodium Extra, Reese's Sodium Options, ImmediatelyFast, Entity Culling, More Culling (з Cloth Config), BadOptimizations, Dynamic FPS.

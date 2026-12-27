@@ -32,6 +32,10 @@ final class OverlayConfig {
     static final BooleanValue CAST_SHOW = BUILDER.comment("Чи показувати час дії закляття в стилі раси; якщо ні, його показує Iron's Spells").define("cast.show", true);
     static final IntValue CAST_VARIANT = BUILDER.comment("Вигляд часу дії закляття: 1 коріння, 2 дуга, 3 крапля").defineInRange("cast.variant", 2, 1, CastHud.COUNT);
     static final IntValue CAST_SIZE = BUILDER.comment("Розмір у відсотках").defineInRange("cast.size", 100, MIN, MAX);
+
+    static final BooleanValue LINE_SHOW = BUILDER.comment("Чи показувати лінію до мети квесту").define("line.show", true);
+    static final IntValue LINE_VARIANT = BUILDER.comment("Вигляд лінії: 1 брусок, 2 повідець, 3 кубики").defineInRange("line.variant", 1, 1, GuideLine.COUNT);
+    static final IntValue LINE_SIZE = BUILDER.comment("Товщина у відсотках").defineInRange("line.size", 100, MIN, MAX);
     static final ModConfigSpec SPEC = BUILDER.build();
 
     /** Чи може варіант стояти в цьому місці. */

@@ -456,7 +456,7 @@ public final class Overlay {
 
     @EventBusSubscriber(modid = Rasy.ID, value = Dist.CLIENT, bus = EventBusSubscriber.Bus.MOD)
     static final class Setup {
-        @SubscribeEvent static void keys(RegisterKeyMappingsEvent e) { e.register(MENU); }
+        @SubscribeEvent static void keys(RegisterKeyMappingsEvent e) { e.register(MENU); e.register(GuideLine.KEY); }
 
         /** Нові ресурси чи мова: значки й назви заклять треба прочитати заново. */
         @SubscribeEvent static void reload(RegisterClientReloadListenersEvent e) { e.registerReloadListener((ResourceManagerReloadListener) m -> SPELLS.clear()); }

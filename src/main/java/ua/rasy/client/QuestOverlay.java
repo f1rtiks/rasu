@@ -38,6 +38,7 @@ public final class QuestOverlay {
         DATA.name = q.name().getString();
         DATA.time = q.time().getString();
         DATA.left = q.left();
+        offer(DATA, q.offer());
         String hint = q.hint().getString();
         if (!same || !hint.equals(DATA.hint)) since = 0;
         DATA.hint = hint;
@@ -49,6 +50,17 @@ public final class QuestOverlay {
             s.name = n.name().getString(); s.have = n.have(); s.need = n.need(); s.percent = n.percent();
             if (!same) s.shown = s.have;
         }
+    }
+
+    static RasyNet.Quest quest() { return quest; }
+
+    /** Рядок про лінію: для кнопки ще й клавіша та ціна. */
+    private static void offer(QuestHud.Data d, RasyNet.Offer o) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        boolean poor = o.price() > 0 && p != null && p.experienceLevel < o.price();
+        d.kind = o.price() > 0 ? poor ? QuestHud.Kind.POOR : QuestHud.Kind.SELL : o.on() ? QuestHud.Kind.ON : QuestHud.Kind.INFO;
+        d.offer = o.price() == 0 ? o.text().getString() : poor ? Rasy.t("guide.poor", o.price()).getString()
+                : "[" + GuideLine.keyName() + "] " + Rasy.t("guide.levels", o.text(), o.price()).getString();
     }
 
     /** Чи показано оверлей у грі просто зараз. */
@@ -102,9 +114,12 @@ public final class QuestOverlay {
         boolean right = p == Place.TR || p == Place.R || p == Place.XY && OverlayConfig.QUEST_X.get() > .5;
         for (QuestHud.Step s : d.steps) { s.shown += (s.have - s.shown) * Math.min(1, dt * 6); s.flash = Math.max(0, s.flash - dt); }
         d.arrow = d == DATA ? arrow(mc.player) : -1;
+        if (d == DATA) offer(d, quest.offer());
+        d.fill = d == DATA ? GuideLine.held() : 0;
         double out = Math.min(1, since / SLIDE);
+        if (d.fill > 0) since = Math.max(SLIDE, Math.min(since, READ - 1));     // поки тримають клавішу, орб показує кнопку
         if (v == 3) out = menu ? 1 : Math.min(out, Math.max(0, 1 - (since - READ) / SLIDE));
-        String key = v + "|" + right + d.name + d.hint + d.steps.size() + (d.left >= 0) + (d.arrow >= 0);
+        String key = v + "|" + right + d.name + d.hint + d.steps.size() + (d.left >= 0) + (d.arrow >= 0) + d.offer;
         boolean fresh = !key.equals(boxKey);
         if (fresh) {                    // межі міряємо з висунутою підказкою, щоб оверлей не сіпався
             boxKey = key;

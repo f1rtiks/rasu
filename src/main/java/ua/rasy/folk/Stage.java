@@ -38,6 +38,8 @@ public abstract class Stage {
     protected boolean percent() { return false; }
     /** Куди йти: null — нікуди. */
     protected BlockPos goal(Run r) { return null; }
+    /** Кого гравець має знайти сам: туди можна купити лінію. */
+    protected List<ua.rasy.Guide.Lead> leads(Run r) { return List.of(); }
     protected Component hint(Run r) { return r.text("h" + order); }
     protected void died(Run r, LivingEntity dead, Entity killer) {}
     /** ПКМ по блоку; true — подію з'їдено. */

@@ -3,7 +3,6 @@ package ua.rasy.folk;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import ua.rasy.*;
@@ -45,7 +44,6 @@ public class Reach extends Stage {
             r.s().putLong("to", (at != null ? at : here.offset((int) (Math.cos(a) * fallback), 0, (int) (Math.sin(a) * fallback))).asLong());
         }
         BlockPos to = goal(r);
-        r.thread(ParticleTypes.END_ROD, to);
         if (Run.far(p, to) <= near) r.next();
     }
 

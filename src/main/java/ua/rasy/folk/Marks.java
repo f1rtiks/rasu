@@ -106,7 +106,6 @@ public class Marks extends Stage {
             if (left <= 0) { r.broken("time"); return; }
         }
         if (how == How.STAND) for (CompoundTag c : all) if (!lit(c) && r.p.position().distanceToSqr(at(c).getBottomCenter()) < 4) { light(r, c); return; }
-        if (lure) for (CompoundTag c : all) if (!lit(c)) { r.thread(glow, at(c)); break; }
         second.accept(r);
     }
 

@@ -1,0 +1,295 @@
+package ua.rasy.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.blaze3d.vertex.*;
+import java.util.*;
+import net.minecraft.client.*;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.GameRenderer;
+import net.minecraft.core.BlockPos;
+import net.minecraft.util.Mth;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
+import net.neoforged.api.distmarker.Dist;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.client.event.*;
+import net.neoforged.neoforge.client.settings.KeyConflictContext;
+import net.neoforged.neoforge.network.PacketDistributor;
+import ua.rasy.*;
+import ua.rasy.client.gfx.Races;
+
+/**
+ * Лінія над землею, що веде до мети квесту. Уся робота на клієнті: сервер каже лише, де мета.
+ * Кінець лінії стоїть, доки до нього більше ніж NEAR блоків, а тоді плавно тікає на FAR. Відійшов далі ніж LOST — стара тане, нова росте від гравця.
+ */
+@EventBusSubscriber(modid = Rasy.ID, value = Dist.CLIENT)
+public final class GuideLine {
+    static final int COUNT = 3;
+    static final KeyMapping KEY = new KeyMapping("key.rasy.guide", KeyConflictContext.IN_GAME, InputConstants.Type.KEYSYM, InputConstants.KEY_H, "key.categories.rasy");
+    private static final double FAR = 15, NEAR = 5, LOST = 4, LIFT = .07, FROM = 1.2, HOLD = .8, MELT = .6;
+    /** Скільки тактів між пошуками й скільки клітинок за такт. */
+    private static final int REST = 10, CELLS = 500;
+
+    /** Лінія на своєму шляху: s — де гравець, head — де кінець, k — наскільки ще видно, seed — свій малюнок розривів. */
+    private static final class Line {
+        final LinePath path;
+        final double seed = Math.random() * 1000;
+        double s, head, speed, k = 1;
+        boolean go = true;
+        private final List<double[]> bits = new ArrayList<>();
+
+        Line(LinePath path) { this.path = path; }
+
+        /** Чи є тут шматок лінії: вони різної довжини, між ними короткі розриви. */
+        boolean solid(double u) {
+            while (bits.isEmpty() || bits.getLast()[1] < u) {
+                int i = bits.size();
+                double a = i == 0 ? 0 : bits.getLast()[1] + .3 + .45 * hash(i + seed, 8);
+                bits.add(new double[]{a, a + 4 + 5 * hash(i + seed, 3)});
+            }
+            for (int i = bits.size() - 1; i >= 0; i--) if (u > bits.get(i)[0]) return u < bits.get(i)[1];
+            return false;
+        }
+
+        /** Товщина в точці: розриви, тонший початок біля гравця й кінець. */
+        double size(double u) {
+            if (u < s + FROM - 1e-6 || u > head + 1e-6 || !solid(u)) return 0;
+            return ease(k) * (.5 + .5 * ease((u - s - FROM) / 1.5)) * (.5 + .5 * ease((head - u) / 1.8));
+        }
+    }
+
+    private static Line now, old;
+    private static LinePath.Search search;
+    /** Для чого шукаємо: новий шлях від гравця чи продовження теперішнього. */
+    private static boolean fresh;
+    private static BlockPos begin;
+    private static double beginX, beginZ, held, speed, time;
+    private static int rest, gx, gz;
+    private static boolean aimed, sent;
+    private static int[] demo;
+    private static Vec3 was;
+    private static Level world;
+    private static long last;
+
+    private static double hash(double x, double y) { double s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); }
+    private static double c1(double v) { return Math.max(0, Math.min(1, v)); }
+    private static double ease(double k) { k = c1(k); return k * k * (3 - 2 * k); }
+
+    static String keyName() { return KEY.getTranslatedKeyMessage().getString(); }
+    /** Скільки клавішу купівлі вже утримують, 0..1. */
+    static double held() { return Math.min(1, held); }
+
+    // ── такт ───────────────────────────────────────────────────────────────
+
+    @SubscribeEvent
+    static void tick(ClientTickEvent.Post e) {
+        Minecraft mc = Minecraft.getInstance();
+        LocalPlayer p = mc.player;
+        if (p == null || mc.level != world) { drop(); old = null; was = null; world = mc.level; held = 0; if (p == null) return; }
+        if (mc.isPaused()) return;
+        hold(mc, p);
+        aim(p);
+        if (!aimed) { if (now != null) melt(); search = null; rest = 0; return; }
+        if (rest > 0) rest--;
+        if (search != null && search.run(CELLS)) found();
+        if (search != null) return;
+        if (now == null) { if (rest == 0) seek(p); return; }
+        LinePath w = now.path;
+        double me = Math.hypot(p.getX() - w.x(now.s), p.getZ() - w.z(now.s)), high = p.onGround() ? Math.abs(p.getY() - w.y(now.s)) : 0;
+        double shift = Math.hypot(gx - w.goalX, gz - w.goalZ), left = Math.hypot(gx - p.getX(), gz - p.getZ());
+        boolean moved = shift > Math.max(2, left * .15);
+        boolean stuck = w.closed && !w.there && now.head - now.s < NEAR;
+        boolean stale = p.tickCount % 20 == 0 && w.stale(now.s, now.head + 2);
+        if (rest == 0 && (me > LOST || high > 5 || moved || stuck || stale)) seek(p);
+        else if (rest == 0 && !w.closed && w.end() - now.head < FAR + speed) { fresh = false; search = new LinePath.Search(p.level(), w.last(), gx, gz); }
+    }
+
+    /** Мета з пакета квесту або зразок, поки відкрито вкладку лінії в меню. */
+    private static void aim(LocalPlayer p) {
+        RasyNet.Quest q = QuestOverlay.quest();
+        boolean menu = OverlayScreen.showsLine();
+        aimed = OverlayConfig.LINE_SHOW.get() && !p.isSpectator() && (q.goal() || menu);
+        if (q.goal()) { demo = null; gx = q.x(); gz = q.z(); }
+        else if (menu) {
+            if (demo == null) { double a = Math.toRadians(p.getYRot()); demo = new int[]{Mth.floor(p.getX() - Math.sin(a) * 40), Mth.floor(p.getZ() + Math.cos(a) * 40)}; }
+            gx = demo[0]; gz = demo[1];
+        } else demo = null;
+        if (aimed && Math.hypot(gx + .5 - p.getX(), gz + .5 - p.getZ()) < 3) aimed = false;
+    }
+
+    private static void seek(LocalPlayer p) {
+        rest = REST;
+        begin = LinePath.start(p.level(), p.blockPosition());
+        if (begin == null) return;
+        beginX = p.getX(); beginZ = p.getZ();
+        fresh = true;
+        search = new LinePath.Search(p.level(), begin, gx, gz);
+    }
+
+    private static void found() {
+        LinePath.Search f = search;
+        search = null;
+        rest = REST;
+        List<BlockPos> cells = f.cells();
+        boolean end = f.there || !f.far;                          // не дійшли ні до мети, ні до межі пошуку: далі не пройти
+        if (!fresh) { if (now != null) { now.path.add(cells, end, f.there); if (end && !f.there) rest = 60; } return; }
+        if (cells.size() < 2) { rest = 60; return; }
+        LinePath w = new LinePath(world, begin, beginX, beginZ, gx, gz);
+        w.add(cells, end, f.there);
+        // мета лише посунулась: нова лінія одразу тієї ж довжини
+        boolean same = now != null && Math.hypot(w.x(3) - now.path.x(now.s + 3), w.z(3) - now.path.z(now.s + 3)) < 2.5;
+        double gap = same ? now.head - now.s : 1.5, v = same ? now.speed : speed;
+        melt();
+        now = new Line(w);
+        now.head = Math.min(w.end(), gap);
+        now.speed = v;
+        if (end && !f.there) rest = 60;
+    }
+
+    private static void melt() { if (now != null) old = now; now = null; }
+    private static void drop() { now = null; search = null; rest = 0; }
+
+    /** Утримана клавіша купує шлях; щоб купити ще раз, її треба відпустити. */
+    private static void hold(Minecraft mc, LocalPlayer p) {
+        RasyNet.Offer o = QuestOverlay.quest().offer();
+        if (!KEY.isDown() || mc.screen != null) { held = 0; sent = false; return; }
+        if (sent || o.price() <= 0) { held = 0; return; }
+        if (p.experienceLevel < o.price()) return;
+        held += .05 / HOLD;
+        if (held < 1) return;
+        sent = true;
+        held = 0;
+        PacketDistributor.sendToServer(new RasyNet.Action(RasyNet.GUIDE, 0));
+    }
+
+    // ── кадр ───────────────────────────────────────────────────────────────
+
+    /** Рух гравця вздовж шляху й кінця лінії. */
+    private static void move(Vec3 at, double dt) {
+        if (was != null && dt > 0) {
+            double v = Math.hypot(at.x - was.x, at.z - was.z) / dt;
+            speed += (Math.min(v, 40) - speed) * Math.min(1, dt * 6);
+        }
+        was = at;
+        if (old != null && (old.k -= dt / MELT) <= 0) old = null;
+        Line n = now;
+        if (n == null) return;
+        double best = 1e9, s = n.s;
+        for (double u = Math.max(0, n.s - 2); u <= Math.min(n.path.end(), n.s + 3); u += .1) {
+            double d = Math.hypot(n.path.x(u) - at.x, n.path.z(u) - at.z);
+            if (d < best) { best = d; s = u; }
+        }
+        n.s += (s - n.s) * Math.min(1, dt * 15);
+        double gap = n.head - n.s;
+        if (gap <= NEAR) n.go = true;
+        if (gap >= FAR - .35) n.go = false;
+        double want = n.go ? speed + Math.min(8, (FAR - gap) * 1.5 + .6) : 0;
+        n.speed += (want - n.speed) * (1 - Math.exp(-dt * (n.go ? 3.6 : 5)));
+        if (n.speed < .005) n.speed = 0;
+        n.head = Math.max(n.head, Math.min(n.path.end(), n.head + n.speed * dt));
+    }
+
+    @SubscribeEvent
+    static void render(RenderLevelStageEvent e) {
+        if (e.getStage() != RenderLevelStageEvent.Stage.AFTER_BLOCK_ENTITIES) return;
+        Minecraft mc = Minecraft.getInstance();
+        if (mc.player == null || mc.level != world) return;
+        long t = System.nanoTime();
+        double dt = Math.min(.05, (t - last) / 1e9);
+        last = t;
+        if (!mc.isPaused()) { time += dt; move(mc.player.getPosition(e.getPartialTick().getGameTimeDeltaPartialTick(true)), dt); }
+        if (now == null && old == null || mc.options.hideGui) return;
+        Vec3 c = e.getCamera().getPosition();
+        BufferBuilder b = Tesselator.getInstance().begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
+        for (Line l : new Line[]{now, old}) if (l != null) draw(b, l, c);
+        MeshData m = b.build();
+        if (m == null) return;
+        RenderSystem.setShader(GameRenderer::getPositionColorShader);
+        RenderSystem.setShaderColor(1, 1, 1, 1);
+        RenderSystem.enableDepthTest();
+        RenderSystem.depthMask(true);
+        RenderSystem.disableBlend();
+        RenderSystem.disableCull();
+        BufferUploader.drawWithShader(m);
+        RenderSystem.enableCull();
+    }
+
+    // ── вигляд ─────────────────────────────────────────────────────────────
+
+    /** Тон клітинки малюнка, як у текстур гри: шість сходинок; світла хвиля біжить до мети. face: 0 верх, 1 боки, 2 торці, 3 низ. */
+    private static int tone(int look, int color, double u, int cell, int face, double r) {
+        int a = (int) Math.floor(u * 8);
+        double z = .5 + .5 * Math.sin(a * .16 - time * 4), n = look == 0 ? (cell == 0 || cell == 3 ? .34 : .62) + .24 * (r - .5)
+                : look == 1 ? Math.floorMod(a / 2, 2) == 0 ? .68 : .3 : .32 + .36 * hash(Math.floor(u * 4 + .01), 9) + .16 * (r - .5);
+        n = Math.floor((n + .4 * z * z * z * z) * 6 + .5) / 6;
+        double shade = face == 0 ? 1 : face == 1 ? .72 : .84;
+        int o = 0xFF;
+        for (int i = 16; i >= 0; i -= 8) {
+            double v = (color >> i & 255) / 255.0;
+            v = n < .5 ? v * (.55 + .45 * n * 2) : v + (1 - v) * Math.min(1, (n - .5) * 1.15);
+            o = o << 8 | (int) Math.round(255 * c1(v * shade));
+        }
+        return o;
+    }
+
+    private static void quad(BufferBuilder b, int color, double[] p, double[] q, double[] r, double[] s) {
+        for (double[] v : new double[][]{p, q, r, s}) b.addVertex((float) v[0], (float) v[1], (float) v[2]).setColor(color);
+    }
+
+    private static double[] mix(double[] a, double[] b, double k) { return new double[]{a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k}; }
+
+    private static void draw(BufferBuilder b, Line l, Vec3 c) {
+        int look = OverlayConfig.LINE_VARIANT.get() - 1, color = Races.ALL[Math.max(0, InventoryButton.race())].color;
+        double big = OverlayConfig.LINE_SIZE.get() / 100.0, from = l.s + FROM, to = Math.min(l.head, l.path.end());
+        if (to <= from) return;
+        if (look == 2) { cubes(b, l, c, color, big, from, to); return; }
+        double wide = big * (look == 1 ? .055 : .115), tall = big * (look == 1 ? .1 : .15);
+        int cells = look == 1 ? 2 : 4;
+        double[][] prev = null;
+        double pu = 0;
+        for (double u = from; ; u = Math.min(to, (Math.floor(u * 8 + 1e-6) + 1) / 8)) {
+            double k = l.size(u);
+            double[][] cut = null;
+            if (k > .02) {
+                double a = l.path.turn(u), w = wide * k, h = tall * k, x = l.path.x(u) - c.x, z = l.path.z(u) - c.z, y = l.path.y(u) - c.y + LIFT + (tall - h) * .3, nx = -Math.sin(a) * w, nz = Math.cos(a) * w;
+                cut = new double[][]{{x - nx, y, z - nz}, {x - nx, y + h, z - nz}, {x + nx, y + h, z + nz}, {x + nx, y, z + nz}};
+            }
+            if (prev != null && cut != null) {
+                int[][] sides = {{1, 2, 0}, {0, 1, 1}, {2, 3, 1}, {3, 0, 3}};
+                double mid = (pu + u) / 2;
+                for (int[] f : sides) for (int i = 0; i < cells; i++) {
+                    double k0 = i / (double) cells, k1 = (i + 1) / (double) cells;
+                    int col = tone(look, color, mid, i, f[2], hash(Math.floor(mid * 8), i + f[2] * 7));
+                    quad(b, col, mix(prev[f[0]], prev[f[1]], k0), mix(cut[f[0]], cut[f[1]], k0), mix(cut[f[0]], cut[f[1]], k1), mix(prev[f[0]], prev[f[1]], k1));
+                }
+            }
+            // рівні торці, як у блоків
+            if (prev == null != (cut == null) || cut != null && u >= to) { double[][] q = cut == null ? prev : cut; quad(b, tone(look, color, u, 1, 2, .5), q[0], q[1], q[2], q[3]); }
+            prev = cut;
+            pu = u;
+            if (u >= to) return;
+        }
+    }
+
+    private static final int[][] BOX = {{0, 1, 0, 0, 1, 1, 1, 1, 1, 1, 1, 0, 0}, {1, 0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1}, {0, 0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 1},
+            {0, 0, 1, 1, 0, 1, 1, 1, 1, 0, 1, 1, 2}, {0, 0, 0, 0, 1, 0, 1, 1, 0, 1, 0, 0, 2}, {0, 0, 0, 1, 0, 0, 1, 0, 1, 0, 0, 1, 3}};
+
+    /** Кубики різного розміру, що ледь гойдаються. */
+    private static void cubes(BufferBuilder b, Line l, Vec3 c, int color, double big, double from, double to) {
+        for (int i = (int) Math.ceil(from * 4); i < to * 4; i++) {
+            double u = i / 4.0, k = l.size(u) * ease((to - u) / .9) * ease((u - from) / .5);
+            if (k < .12) continue;
+            double a = l.path.turn(u), cos = Math.cos(a), sin = Math.sin(a), s = big * (.085 + .035 * hash(i % 97, 2)) * (.35 + .65 * k), off = .09 * (hash(i % 89, 5) - .5);
+            double x = l.path.x(u) - c.x, z = l.path.z(u) - c.z, y = l.path.y(u) - c.y + LIFT + .025 + .02 * Math.sin(time * 2.2 + i * .7);
+            for (int[] f : BOX) {
+                double[][] v = new double[4][];
+                for (int q = 0; q < 4; q++) { double dx = (f[q * 3] * 2 - 1) * s, dz = (f[q * 3 + 2] * 2 - 1) * s + off; v[q] = new double[]{x + dx * cos - dz * sin, y + f[q * 3 + 1] * s * 2, z + dx * sin + dz * cos}; }
+                quad(b, tone(2, color, u, 0, f[12], hash(i, f[12] * 7)), v[0], v[1], v[2], v[3]);
+            }
+        }
+    }
+
+    private GuideLine() {}
+}
