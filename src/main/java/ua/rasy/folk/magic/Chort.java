@@ -50,13 +50,13 @@ public final class Chort extends Folk {
         trail(4).from(Level.NETHER)
                 .add(0, new Reach(48, 150, "@minecraft:bastion_remnant").peaceful())
                 .add(1, new Marks(1, Marks.How.CLICK, "", () -> Blocks.GOLD_BLOCK.defaultBlockState(), () -> Blocks.AIR.defaultBlockState()).spread(6, 30).glow(ParticleTypes.WAX_ON)
-                        .shown((r, i) -> r.show(r.relic("crown"), BlockPos.of(Marks.all(r).get(0).getLong("p")).getCenter().add(0, 1, 0), 1)).second(Chort::alarm).soft().peaceful())
-                .add(2, new Carry("crown", 1000).ambush(150, (r, n) -> Hold.foes(r, 1 + n / 2, "minecraft:piglin_brute")).peaceful().deadly());
-        trail(5).add(0, new Quiz("deal", 3, 5) {
-                    @Override protected Component hint(Run r) { return r.text("h0"); }
-                }.any((r, i) -> r.m.putBoolean("curse" + i, true)))
+                        .drawn(r -> Marks.all(r).stream().filter(c -> c.getInt("lit") == 0).forEach(c -> Look.show(r.p, Look.at(Look.CROWN, BlockPos.of(c.getLong("p")).above()))))
+                        .done((r, i) -> Look.show(r.p, Look.at(Look.ALARM, BlockPos.of(Marks.all(r).get(i).getLong("p"))))).second(Chort::alarm).soft().peaceful())
+                .add(2, new Carry("crown", 1000).each(Chort::chase).ambush(150, (r, n) -> Hold.foes(r, 1 + n / 2, "minecraft:piglin_brute")).peaceful().deadly());
+        trail(5).add(0, new Deal().any((r, i) -> { r.m.putBoolean("curse" + i, true); Look.show(r.p, Look.on(Look.BRAND, r.p).n(i).at(Deal.sign(r, i))); }))
                 .add(1, new Slay(Foe.of("Ігніса", "Візера", "cataclysm:ignis", "minecraft:wither"), Foe.of("Тироса", "Вардена", "irons_spellbooks:fire_boss", "minecraft:warden")) {
                     @Override protected void second(Run r) {
+                        Look.show(r.p, Look.on(Look.BRANDS, r.p).n(Deal.mask(r)));
                         if (curse(r.p, 1)) for (EquipmentSlot s : EquipmentSlot.values()) if (s.isArmor() && r.p.getItemBySlot(s).getItem() instanceof ArmorItem) { ItemStack a = r.p.getItemBySlot(s); r.p.setItemSlot(s, ItemStack.EMPTY); r.give(a); }
                         if (curse(r.p, 3)) r.effect(MobEffects.DARKNESS, 4, 0);
                         if (curse(r.p, 4)) r.effect(MobEffects.MOVEMENT_SLOWDOWN, 3, 1);
@@ -141,7 +141,48 @@ public final class Chort extends Folk {
     // ── квести ─────────────────────────────────────────────────────────────
 
     private static void alarm(Run r) {
-        for (Mob m : r.l().getEntitiesOfClass(Mob.class, r.p.getBoundingBox().inflate(24), m -> m instanceof AbstractPiglin && m.getTarget() == r.p)) { m.setTarget(null); r.broken("alarm"); return; }
+        for (Mob m : r.l().getEntitiesOfClass(Mob.class, r.p.getBoundingBox().inflate(24), m -> m instanceof AbstractPiglin && m.getTarget() == r.p)) { Look.show(r.p, Look.at(Look.ALARM, m.position())); m.setTarget(null); r.broken("alarm"); return; }
+        eyes(r);
+    }
+
+    /** Око над кожним пігліном поблизу: спить, шукає, бачить. Показуємо лише тому, хто краде. */
+    private static void eyes(Run r) {
+        Look.tell(r.p, r.l().getEntitiesOfClass(Mob.class, r.p.getBoundingBox().inflate(32), m -> m instanceof AbstractPiglin).stream()
+                .map(m -> Look.on(Look.GAZER, m).n(m.getTarget() == r.p ? 2 : m.distanceTo(r.p) < 12 && m.hasLineOfSight(r.p) ? 1 : 0)).toList());
+    }
+
+    private static void chase(Run r) {
+        double far = r.mine(32).stream().mapToDouble(m -> m.distanceTo(r.p)).min().orElse(32);
+        Look.show(r.p, Look.on(Look.CROWNED, r.p).v(1 - far / 32, 0));
+        eyes(r);
+    }
+
+    /** V. Кам'яна плита з п'ятьма знаками: торкнувся знака — узяв прокляття. Написи в чаті лишаються як підказка. */
+    private static final class Deal extends Quiz {
+        Deal() { super("deal", 3, 5); }
+
+        static int mask(Run r) { int n = 0; for (int i = 0; i < 5; i++) if (r.m.getBoolean("curse" + i)) n |= 1 << i; return n; }
+        private static Direction way(Run r) { return Direction.from2DDataValue(r.s().getInt("way")); }
+        private static BlockPos slot(Run r, int i) { return BlockPos.of(r.s().getLong("slab")).above().relative(way(r).getCounterClockWise(), 2 - i); }
+        static Vec3 sign(Run r, int i) { return slot(r, i).getCenter().subtract(Vec3.atLowerCornerOf(way(r).getNormal()).scale(.4)); }
+        private static Look look(Run r, int kind) { return Look.at(kind, BlockPos.of(r.s().getLong("slab"))).yaw(way(r).toYRot()).n(mask(r)); }
+
+        @Override
+        protected void begin(Run r) {
+            Direction d = r.p.getDirection();
+            BlockPos c = r.p.blockPosition().relative(d, 4), f = Site.floor(r.l(), c.getX(), c.getY(), c.getZ(), 6);
+            r.s().putInt("way", d.get2DDataValue());
+            r.s().putLong("slab", (f == null ? c : f).asLong());
+            for (int i = 0; i < 5; i++) if (Site.free(r.l(), slot(r, i))) r.place(slot(r, i), Rasy.MARK.get().defaultBlockState());
+            r.l().playSound(null, c, SoundEvents.DEEPSLATE_PLACE, SoundSource.BLOCKS, 2, .5f);
+            Look.show(r.p, look(r, Look.SLAB));
+            super.begin(r);
+        }
+
+        @Override protected void second(Run r) { super.second(r); Look.show(r.p, look(r, Look.SLAB)); }
+        @Override protected boolean click(Run r, BlockPos at, ItemStack held) { for (int i = 0; i < 5; i++) if (at.equals(slot(r, i))) { answer(r, i); return true; } return false; }
+        @Override protected void end(Run r) { if (Integer.bitCount(mask(r)) >= 3) Look.show(r.p, look(r, Look.SIGN)); }
+        @Override protected Component hint(Run r) { return r.text("h0"); }
     }
 
     private static Mob villager(Run r, BlockPos at, String name) {
@@ -162,8 +203,15 @@ public final class Chort extends Folk {
                 Mob v = villager(r, Site.near(r.l(), r.p.blockPosition(), 3, 7, r.p.getRandom()), "want." + Math.min(i, 2));
                 if (v == null) continue;
                 v.getPersistentData().putInt("rasy_want", i);        // 3 — той, хто підсовує підробку: просить те саме, що третій
-                r.show(i == 0 ? new ItemStack(Items.MUSHROOM_STEW) : new ItemStack(GIVES[Math.min(i, 2) - 1]), v.position().add(0, 2.7, 0), .6f);
             }
+        }
+
+        @Override
+        protected void second(Run r) {
+            Look.tell(r.p, r.mine(48).stream().filter(m -> m.getPersistentData().contains("rasy_want")).map(m -> {
+                int i = m.getPersistentData().getInt("rasy_want");
+                return Look.on(Look.CLOUD, m).n(net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(i == 0 ? Items.MUSHROOM_STEW : GIVES[Math.min(i, 2) - 1])).v(i == 3 ? 1 : 0, 0);
+            }).toList());
         }
 
         private static boolean fake(ItemStack s) { return s.has(DataComponents.LORE) && s.get(DataComponents.LORE).lines().stream().anyMatch(c -> c.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().equals("rasy.fake")); }
@@ -180,6 +228,8 @@ public final class Chort extends Folk {
                 r.sound(SoundEvents.VILLAGER_NO, 1);
                 return true;
             }
+            Look trade = Look.on(Look.TRADE, e).at(r.p.position());
+            Look.show(r.p, trade.n(net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(held.getItem())), trade.v(1, 0).n(net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(back.getItem())));
             held.shrink(1);
             r.sound(SoundEvents.VILLAGER_YES, 1);
             r.give(back);
@@ -215,6 +265,21 @@ public final class Chort extends Folk {
                 v.getPersistentData().putInt("rasy_man", i);
                 r.s().putUUID("v" + i, v.getUUID());
             }
+            talk(r, i -> r.s().getBoolean("ok" + i) ? word(r, i) : net.minecraft.core.registries.BuiltInRegistries.ITEM.getId(WANT[r.s().getInt("w" + i)]) << 3, -1);
+        }
+
+        /** Слова кожного висять над ним, поки поруч той, хто слухає. */
+        static void talk(Run r, java.util.function.IntUnaryOperator say, int aimed) {
+            Look.tell(r.p, r.mine(48).stream().filter(m -> m.getPersistentData().contains("rasy_man")).map(m -> {
+                int i = m.getPersistentData().getInt("rasy_man");
+                return Look.on(Look.SAY, m).n(say.applyAsInt(i)).v(i == aimed ? 1 : 0, 0);
+            }).toList());
+        }
+
+        /** Про кого каже і чи звинувачує: два біти на ім'я, третій на брехню. */
+        static int word(Run r, int i) {
+            int liar = r.m.getInt("liar"), about = (i + 1) % 3;
+            return about | ((about == liar) != (i == liar) ? 4 : 0);
         }
 
         @Override
@@ -233,9 +298,8 @@ public final class Chort extends Folk {
 
         /** Правдомовець каже правду про сусіда, брехун навпаки; брехун один, тож підказок вистачає. */
         static void clue(Run r, int i) {
-            int liar = r.m.getInt("liar"), about = (i + 1) % 3;
-            boolean lies = about == liar;
-            if (i == liar) lies = !lies;
+            int about = word(r, i) & 3;
+            boolean lies = (word(r, i) & 4) != 0;
             r.p.sendSystemMessage(r.text(lies ? "says_lies" : "says_honest", r.text("man." + i), r.text("man." + about)).withStyle(net.minecraft.ChatFormatting.GOLD));
         }
 
@@ -255,12 +319,33 @@ public final class Chort extends Folk {
             }
         }
 
-        @Override protected void second(Run r) { if (r.p.tickCount / 20 % 60 == 0) begin(r); }
+        @Override protected void second(Run r) {
+            if (r.s().contains("won")) { r.s().putInt("won", r.s().getInt("won") - 1); if (r.s().getInt("won") <= 0) r.next(); return; }
+            if (r.p.tickCount / 20 % 60 == 0) begin(r);
+            Errands.talk(r, i -> Errands.word(r, i), r.s().contains("aim") ? r.s().getInt("aim") : -1);
+        }
+
+        /** Перший дотик нахиляє свічку до того, на кого думаєш; другий звинувачує. */
+        @Override
+        protected boolean touch(Run r, Entity e, ItemStack held) {
+            if (!e.getPersistentData().contains("rasy_man")) return false;
+            int i = e.getPersistentData().getInt("rasy_man");
+            if (r.s().contains("aim") && r.s().getInt("aim") == i) { answer(r, i); return true; }
+            r.s().putInt("aim", i);
+            r.sound(SoundEvents.FLINTANDSTEEL_USE, 1.4f);
+            Errands.talk(r, n -> Errands.word(r, n), i);
+            r.bar(r.text("sure", r.text("man." + i)).withStyle(net.minecraft.ChatFormatting.GOLD));
+            return true;
+        }
 
         @Override
         protected void answer(Run r, int n) {
-            if (n > 2) return;
-            if (n == r.m.getInt("liar")) { r.next(); return; }
+            if (n > 2 || r.s().contains("won")) return;
+            boolean right = n == r.m.getInt("liar");
+            r.s().remove("aim");
+            Look.show(r.p, r.mine(48).stream().filter(m -> m.getPersistentData().contains("rasy_man") && (!right || m.getPersistentData().getInt("rasy_man") == n))
+                    .map(m -> Look.at(Look.HORNS, m.position()).yaw(((LivingEntity) m).yBodyRot).n(right ? 1 : 0)).toList());
+            if (right) { r.s().putInt("won", 4); return; }
             r.p.giveExperienceLevels(-5);
             r.note("chort.wrong_man");
             r.sound(SoundEvents.VILLAGER_NO, .8f);
@@ -282,7 +367,8 @@ public final class Chort extends Folk {
             BlockPos c = r.p.blockPosition().relative(d, 4);
             BlockPos f = Site.floor(r.l(), c.getX(), c.getY(), c.getZ(), 6);
             if (f == null) f = c;
-            for (int i = 0; i < 3; i++) { BlockPos at = f.relative(d.getClockWise(), (i - 1) * 2); r.s().putLong("p" + i, at.asLong()); r.place(at, Blocks.CAULDRON.defaultBlockState()); }
+            for (int i = 0; i < 3; i++) { BlockPos at = f.relative(d.getClockWise(), (i - 1) * 2); r.s().putLong("p" + i, at.asLong()); r.place(at, Rasy.MARK.get().defaultBlockState()); }
+            r.s().putFloat("yaw", d.toYRot());
             r.s().putInt("ball", r.p.getRandom().nextInt(3));
         }
 
@@ -292,17 +378,18 @@ public final class Chort extends Folk {
         protected void tick(Run r) {
             int t = r.s().getInt("t") + 1, ball = r.s().getInt("ball"), win = r.s().getInt("n"), len = 18 - 4 * win;
             r.s().putInt("t", t);
-            if (t < SHOW) { r.puff(ParticleTypes.SOUL_FIRE_FLAME, at(r, ball), 2, .1, .01); return; }
+            if (t == 1 || t % 10 == 0 && t <= SHOW) look(r, t < SHOW ? ball + 1 : 0, t / (double) SHOW);
+            if (t < SHOW) return;
             int k = (t - SHOW) / len, q = (t - SHOW) % len;
             if (k >= SWAPS + 2 * win) return;
-            if (q == 0) { int a = r.p.getRandom().nextInt(3), b = (a + 1 + r.p.getRandom().nextInt(2)) % 3; r.s().putInt("a", a); r.s().putInt("b", b); r.sound(SoundEvents.CHAIN_STEP, 1); }
+            if (q == 0) { int a = r.p.getRandom().nextInt(3), b = (a + 1 + r.p.getRandom().nextInt(2)) % 3; r.s().putInt("a", a); r.s().putInt("b", b); r.s().putBoolean("sham", win == 2 && r.p.getRandom().nextInt(4) == 0);
+                Look.show(r.p, base(r, Look.SWAP).n(a | b << 2 | (r.s().getBoolean("sham") ? 16 : 0)).v(len / 20.0, 0)); r.sound(SoundEvents.CHAIN_STEP, 1); }
             int a = r.s().getInt("a"), b = r.s().getInt("b");
-            double f = q / (double) len, arc = Math.sin(f * Math.PI);
-            Vec3 va = at(r, a), vb = at(r, b);
-            r.puff(ParticleTypes.CRIT, va.lerp(vb, f).add(0, .3 + arc, 0), 3, .05, 0);
-            r.puff(ParticleTypes.CRIT, vb.lerp(va, f).add(0, .3 + arc * .4, 0), 3, .05, 0);
-            if (q == len - 1) { if (ball == a) r.s().putInt("ball", b); else if (ball == b) r.s().putInt("ball", a); }
+            if (q == len - 1 && !r.s().getBoolean("sham")) { if (ball == a) r.s().putInt("ball", b); else if (ball == b) r.s().putInt("ball", a); }
         }
+
+        private static Look base(Run r, int kind) { return Look.at(kind, BlockPos.of(r.s().getLong("p1"))).yaw(r.s().getFloat("yaw")); }
+        private static void look(Run r, int fire, double k) { Look.show(r.p, base(r, Look.POTS).n(fire).v(k, 0)); }
 
         private static boolean ready(Run r) { int win = r.s().getInt("n"); return r.s().getInt("t") >= SHOW + (SWAPS + 2 * win) * (18 - 4 * win); }
 
@@ -311,13 +398,13 @@ public final class Chort extends Folk {
             for (int i = 0; i < 3; i++) if (r.s().getLong("p" + i) == b.asLong()) {
                 if (!ready(r)) { r.note("wait"); return true; }
                 if (i != r.s().getInt("ball")) {
-                    r.puff(ParticleTypes.LARGE_SMOKE, at(r, i), 30, .3, .05);
+                    Look.show(r.p, Look.at(Look.OPEN, b));
                     ItemStack s = r.p.getMainHandItem();
                     if (s.getItem() instanceof SwordItem) { s.shrink(1); r.sound(SoundEvents.ITEM_BREAK, .8f); }
                     r.fail("soul_lost");
                     return true;
                 }
-                r.puff(ParticleTypes.SOUL_FIRE_FLAME, at(r, i), 40, .3, .05);
+                Look.show(r.p, Look.at(Look.OPEN, b).v(1, 0));
                 int n = r.s().getInt("n") + 1;
                 r.s().putInt("n", n); r.s().putInt("t", 0);
                 r.sound(SoundEvents.NOTE_BLOCK_CHIME.value(), 1 + .2f * n);
@@ -329,6 +416,7 @@ public final class Chort extends Folk {
 
         @Override
         protected void second(Run r) {
+            if (r.s().getInt("t") > SHOW) look(r, 0, 1);
             // хто сховав меч чи пішов, програв
             if (!(r.p.getMainHandItem().getItem() instanceof SwordItem)) { r.bar(r.text("hold").withStyle(net.minecraft.ChatFormatting.RED)); if (r.s().getInt("away") > 10) r.fail("no_stake"); r.s().putInt("away", r.s().getInt("away") + 1); }
             else r.s().remove("away");

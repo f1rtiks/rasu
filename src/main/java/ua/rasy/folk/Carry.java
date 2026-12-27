@@ -15,6 +15,7 @@ public class Carry extends Stage {
     private int melt, every, leg = 60;
     private Predicate<Run> safe = r -> true;
     private boolean heavy;
+    private java.util.function.Consumer<Run> each = r -> {};
     private BiConsumer<Run, Integer> ambush;
     private Function<Run, BlockPos> to;
     private java.util.List<String> biomes = java.util.List.of();
@@ -31,6 +32,9 @@ public class Carry extends Stage {
     public Carry to(Function<Run, BlockPos> f) { to = f; return this; }
     /** Нести до найближчого з цих біомів, а як їх немає, просто на задану відстань. */
     public Carry biome(String... names) { biomes = java.util.List.of(names); return this; }
+    /** Щосекунди дороги. */
+    public Carry each(java.util.function.Consumer<Run> f) { each = f; return this; }
+    public int left(Run r) { return melt == 0 ? 100 : r.s().getInt("hp") * 100 / melt; }
     /** Скільки блоків за секунду ще не телепорт. */
     public Carry leg(int blocks) { leg = blocks; return this; }
 
@@ -76,6 +80,7 @@ public class Carry extends Stage {
             r.s().putInt("hp", hp);
             if (hp <= 0) { r.broken("melted"); return; }
         }
+        each.accept(r);
         if (!r.s().contains("to")) {
             var f = SEEK.get(p.getUUID());
             if (f != null && !f.isDone()) return;

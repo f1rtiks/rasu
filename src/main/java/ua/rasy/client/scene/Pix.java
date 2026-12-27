@@ -24,7 +24,9 @@ final class Pix {
     /** Короткі назви матеріалів. */
     private static final Map<String, String> NAMES = Map.ofEntries(Map.entry("log", "oak_log"), Map.entry("dark", "dark_oak_planks"), Map.entry("plank", "oak_planks"), Map.entry("gold", "gold_block"),
             Map.entry("iron", "iron_block"), Map.entry("moss", "moss_block"), Map.entry("verd", "oxidized_copper"), Map.entry("copper", "copper_block"), Map.entry("brick", "stone_bricks"),
-            Map.entry("cobble", "cobblestone"), Map.entry("ice", "packed_ice"), Map.entry("blue", "blue_ice"), Map.entry("amet", "amethyst_block"), Map.entry("wool", "white_wool"));
+            Map.entry("cobble", "cobblestone"), Map.entry("ice", "packed_ice"), Map.entry("blue", "blue_ice"), Map.entry("amet", "amethyst_block"), Map.entry("wool", "white_wool"),
+            Map.entry("nether", "netherrack"), Map.entry("black", "polished_blackstone_bricks"), Map.entry("cut", "oak_log_top"), Map.entry("bone", "bone_block_side"), Map.entry("red", "red_wool"),
+            Map.entry("hay", "hay_block_side"), Map.entry("moon", "end_stone"), Map.entry("purp", "purpur_block"), Map.entry("basalt", "basalt_side"));
 
     /** lit — світиться сам, alpha менше 1 — просвічує. */
     record Mat(ResourceLocation tex, int r, int g, int b, boolean lit, float alpha) {
@@ -137,6 +139,16 @@ final class Pix {
         box(lit("#ffd84a"), 0, 0, 0, 5 * s, 13 * s * (1 + sn(13, .3, z)), 5 * s);
         out();
         glow("#ff7a1a", x, y + 7 * s, z, 46 * s, .8);
+    }
+
+    /** Коробка від точки до точки: стрічка, промінь, мотузка. */
+    void line(Mat m, net.minecraft.world.phys.Vec3 a, net.minecraft.world.phys.Vec3 b, double w) {
+        net.minecraft.world.phys.Vec3 d = b.subtract(a);
+        double n = d.length();
+        if (n < .01) return;
+        in(a.x, a.y, a.z).ry(Math.atan2(-d.z, d.x)).rz(Math.asin(d.y / n));
+        box(m, n / 2, -w / 2, 0, n + w * .3, w, w);
+        out();
     }
 
     // ── блоки й предмети ───────────────────────────────────────────────────
