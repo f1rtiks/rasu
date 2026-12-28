@@ -99,10 +99,11 @@ public final class CogTrials extends Play {
             Mob m = pup(r);
             if (m == null) return;
             CompoundTag s = r.s();
-            Vec3 at = box(r).getBottomCenter();
+            Vec3 at = box(r).getBottomCenter(), beside = at.subtract(to(m, at).scale(1.7));   // стоїть поруч, не в ящику
+            if (m.position().distanceTo(at) < 1.1) m.setDeltaMovement(to(m, r.p.position()).scale(.3).add(0, .1, 0));
             if (s.getInt("up") > 0) {
                 show(r);
-                if (m.position().distanceTo(at) > 2.6) run(r, m, at, 1.2); else { m.getNavigation().stop(); face(m, to(m, r.p.position())); }
+                if (m.position().distanceTo(at) > 2.8) run(r, m, beside, 1.2); else { m.getNavigation().stop(); face(m, to(m, r.p.position())); }
                 if (r.p.tickCount / 20 % 4 == 0) bark(r, m, 1.7);
                 CogTrials.show(r, m, GLAD, 1);
                 return;
@@ -110,7 +111,7 @@ public final class CogTrials extends Play {
             int wait = s.getInt("wait") + 1;
             s.putInt("wait", wait);
             boolean there = m.position().distanceTo(at) < 2.4 || wait > 14;
-            if (!there) { if (m.distanceTo(r.p) > 14) { m.getNavigation().stop(); face(m, to(m, r.p.position())); bark(r, m, 1.6); s.putInt("wait", wait - 1); } else run(r, m, at, 1); CogTrials.show(r, m, RUN, 1); return; }
+            if (!there) { if (m.distanceTo(r.p) > 14) { m.getNavigation().stop(); face(m, to(m, r.p.position())); bark(r, m, 1.6); s.putInt("wait", wait - 1); } else run(r, m, beside, 1); CogTrials.show(r, m, RUN, 1); return; }
             int dig = s.getInt("dig") + 1;                                                     // три секунди лапами, тоді ящик вистромлюється
             s.putInt("dig", dig);
             m.getNavigation().stop();
@@ -176,8 +177,8 @@ public final class CogTrials extends Play {
             show(r); Avtomat.wind(r, 600);
             Mob m = pup(r);
             if (m == null) return;
-            Vec3 at = goal(r).getBottomCenter();
-            if (m.position().distanceTo(at) > 2.2) run(r, m, at, 1.1); else { m.getNavigation().stop(); face(m, to(m, at)); }
+            Vec3 at = goal(r).getBottomCenter(), side = at.add(-1.8, 0, -.6);                       // біля корби, не перед колесом
+            if (m.position().distanceTo(side) > .9) run(r, m, side, 1.1); else { m.getNavigation().stop(); face(m, to(m, at)); }
             CogTrials.show(r, m, Run.since(r.p, r.s(), "last") < 25 ? WHEEL : jam(r) ? DIG : RUN, 1);
         }
 
