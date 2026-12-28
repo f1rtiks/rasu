@@ -142,7 +142,7 @@ final class Chort extends Act {
         Entity e = p.entity();
         if (e == null) return;
         boolean sly = p.now.a() > 0;
-        double up = e instanceof net.minecraft.world.entity.Mob m && m.isNoAi() ? 34 : 16;                         // над дашком ятки
+        double up = e instanceof net.minecraft.world.entity.Mob m && m.isNoAi() ? 41 : 16;                         // над дашком ятки
         x.in(0, e.getBbHeight() * 16 + up + x.sn(2, 1.2), 0).ry(Kit.face(p.at(pt))).size(Math.max(.01, p.shown(pt)) * .8);
         x.box("wool", 0, -9, 0, 24, 18, 2); x.box("wool", 0, -11, 0, 18, 22, 2); x.box("wool", -7, -15, 0, 5, 4, 2); x.box("wool", -10, -19, 0, 3, 3, 2);
         x.item(item(p.now.n()), 0, 0, 1.8, 15, null);
