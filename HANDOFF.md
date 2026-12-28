@@ -513,6 +513,14 @@
 - Механізми для «Ламача»: тег `rasy:machines` (`tags/entity_type`). Значок ефекту: `tools/effects.py`.
 - Сцени: `client/scene/Skills`, знімки `-Plook=skills`.
 
+## Характеристики навичок у дереві (після 0.16.0)
+- `assets/rasy/ui/skills.json`, пишеться руками: раса → id навички з `races.json` → `d` опис, `s` рядки, `c` умови («+ …» добре, «- …» обмеження).
+- Рядок: `[піктограма, назва, значення, одиниця, префікс]`. Значення: сталий текст, масив на кожен рівень або `"@0/2"`: перше число нульового рядка підказки закляття (`getUniqueInfo`), поділене на 2. Рядки `"@mana"`, `"@cast"`, `"@cd"` беруть ціну, каст і перезарядку закляття. Шкоду й здоров'я показуємо серцями: 1 ♥ = 2 одиниці.
+- Закляття, яке тримають (`CONTINUOUS`), б'є й бере ману кожні 10 тактів, тож за секунду виходить удвічі більше, ніж пише Iron's Spells; `@mana` це вже враховує.
+- Читає `client/SkillCard.java`, малює `EvoScreen.skill`, піктограми в `client/Icons.java` (8×8, рядок = байт). Немає картки: панель показує старі `d` і `lv` з `races.json`.
+- Змінюєш числа навички в коді, зміни їх і в `skills.json`: числа дарів звідти, а не з коду. `tools/check_texts.py` звіряє склад карток і довжину масивів.
+- Перевірка, що все вміщується: `gradle runClient -Pui=tree` (з `-Preal` справжні числа), рядки `[TREE]` у виводі; `-Pui=tree:chort,koval` ще й робить знімки.
+
 ## Моди на оптимізацію (перевірено 2026-12-27 з модом 0.7.0 і NeoOrigins 3.0.2)
 - Сервер і гравці: Lithium, FerriteCore, ModernFix, Noisium (Forked), Clumps, Chunky, spark. Їх ставить і `ci/smoke.py`, тож кожна нова версія мода запускається разом із ними.
 - Лише гравці: Sodium 0.8.15, Sodium Extra, Reese's Sodium Options, ImmediatelyFast, Entity Culling, More Culling (з Cloth Config), BadOptimizations, Dynamic FPS.

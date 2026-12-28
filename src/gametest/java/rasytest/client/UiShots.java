@@ -38,7 +38,23 @@ public class UiShots {
     add(20,()->{ if(!(mc.screen instanceof ua.rasy.client.RaceScreen)) at--; }); add(60,()->mc.screen.keyPressed(257,0,0));
     add(60,()->{ mc.setScreen(null); ClientMagicData.casting=""; Shots.srv(p->{ p.serverLevel().setDayTime(18000); p.setGameMode(GameType.CREATIVE); }); });
     add(5,()->{ var c=Class.forName("com.cyberday1.neoorigins.client.CooldownHudOverlay"); var m=c.getDeclaredMethod("buildRenderSlots"); m.setAccessible(true); System.out.println("[UI] icon mixin in class="+Arrays.stream(c.getDeclaredMethods()).anyMatch(q->q.getName().contains("rasy$hide"))+" slots="+((List<?>)m.invoke(null)).size()); });
-    if("name".equals(System.getProperty("rasy.ui.only"))){ names("creative",GameType.CREATIVE); names("survival",GameType.SURVIVAL); add(9,()->{ System.out.println("[UI] DONE"); mc.stop(); }); } else rest();
+    if("name".equals(System.getProperty("rasy.ui.only"))){ names("creative",GameType.CREATIVE); names("survival",GameType.SURVIVAL); add(9,()->{ System.out.println("[UI] DONE"); mc.stop(); }); } else if(System.getProperty("rasy.ui.only","").startsWith("tree")) tree(System.getProperty("rasy.ui.only").substring(4)); else rest();
+  }
+  static java.lang.reflect.Field evo(String n) throws Exception { var f=ua.rasy.client.EvoScreen.class.getDeclaredField(n); f.setAccessible(true); return f; }
+  /** Панель кожної навички кожної раси: чи все вміщується без прокрутки. -Pui=tree усі, -Pui=tree:chort,magmar зі знімками цих рас. */
+  static void tree(String only){
+    LIST.clear(); add(60,()->{}); add(20,()->mc.setScreen(null));      // зі справжнім Iron's Spells підставних полів нема
+    var ids=ua.rasy.Kins.ALL.stream().map(k->k.id).toList(); var want=only.isEmpty()?List.<String>of():List.of(only.substring(1).split(","));
+    for(int tier:new int[]{5,1}) for(int r=0;r<ids.size();r++){ if(!want.isEmpty()&&!want.contains(ids.get(r))) continue; int race=r;
+      var nodes=ua.rasy.client.gfx.Races.ALL[r].nodes; int[] lv=new int[nodes.length]; Arrays.fill(lv,2); for(int i=0;i<lv.length;i++) lv[i]=Math.min(lv[i],nodes[i].levels().length);
+      add(2,()->ua.rasy.client.EvoScreen.show(new RasyNet.State(true,race,tier,true,0,0,lv,new int[]{20,40,70,100},List.of()))); add(tier==5?30:4,()->{});
+      for(var n:nodes){ if(tier==1&&n.tier()==1) continue; String id=ids.get(r)+"."+n.id();
+        add(3,()->{ evo("selected").set(mc.screen,n.id()); evo("shown").set(mc.screen,n.id()); evo("look").set(mc.screen,0); evo("scroll").set(mc.screen,0f); evo("cardOf").set(mc.screen,null); });
+        add(3,()->{ float over=evo("rest").getFloat(mc.screen); var c=evo("card").get(mc.screen); if(over>0||c==null) System.out.println("[TREE] "+id+" tier "+tier+" over="+over+(c==null?" без картки":"")); if(tier==5||over>0) System.out.println("[CARD] "+id+" "+c); if(!want.isEmpty()||over>0) Shots.shot("ui/tree_"+tier+"_"+id); }); } }
+    // клац по комірці рівня й колесо: показує інший рівень і гортає довгу панель
+    add(4,()->{ ua.rasy.client.EvoScreen.show(new RasyNet.State(true,0,5,true,0,0,new int[12],new int[]{20,40,70,100},List.of())); evo("selected").set(mc.screen,"ray"); }); add(30,()->{});
+    add(3,()->Shots.click(1092+24+4*86+20,evo("chipY").getFloat(mc.screen)+20)); add(3,()->{ System.out.println("[TREE] клац: "+evo("look").getInt(mc.screen)); evo("rest").set(mc.screen,100f); double k=Math.min(mc.screen.width/1600.0,mc.screen.height/900.0); mc.screen.mouseScrolled((mc.screen.width-1600*k)/2+1300*k,mc.screen.height/2.0,0,-1); System.out.println("[TREE] колесо: "+evo("scroll").getFloat(mc.screen)); });
+    add(9,()->{ System.out.println("[UI] DONE"); mc.stop(); });
   }
   static void rest(){
     add(30,()->Shots.srv(p->Quests.start(p))); shot("q1_toast",0); add(120,()->{}); all("q1");

@@ -53,6 +53,11 @@ abstract class CanvasScreen extends Screen {
 
     void bars(GuiGraphics g, int color) { g.fill(0, 0, width, height, color); }
 
+    /** Обрізає все поза прямокутником полотна, доки не покличуть g.disableScissor(). */
+    void clip(GuiGraphics g, int x, int y, int w, int h) {
+        g.enableScissor((int) (ox + x * scale), (int) (oy + y * scale), (int) Math.ceil(ox + (x + w) * scale), (int) Math.ceil(oy + (y + h) * scale));
+    }
+
     static void panel(GuiGraphics g, int x, int y, int w, int h, int bg, int edge, float a) {
         int k = Txt.fade(0xFF000000, a);
         g.fill(x, y - 4, x + w, y, k); g.fill(x, y + h, x + w, y + h + 4, k);
