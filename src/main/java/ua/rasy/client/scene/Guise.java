@@ -122,7 +122,7 @@ final class Guise extends Act {
         b.draw(p, m, x, pt);
         x.out();
         x.hurt = false;
-        if (m.hasCustomName() && m.isAlive() && !x.far && m.distanceToSqr(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 9) Kit.label(x, m.getCustomName(), m.getBbHeight() * 16 + 9, 1, 0xffffff);
+        if (m.hasCustomName() && m.isAlive() && !x.far && m.distanceToSqr(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 9) Kit.label(x, m.getCustomName(), m.getBbHeight() * 16 + (p.now.n() >> 8 >= 12 && p.now.n() >> 8 < 16 && m instanceof net.minecraft.world.entity.Mob q && q.isNoAi() ? 19 : 9), 1, 0xffffff);      // над дашком ятки
     }
 
     /** Свої кольори одягу, шкіри й металу; напівпрозорі матеріали лишаються собою. */
