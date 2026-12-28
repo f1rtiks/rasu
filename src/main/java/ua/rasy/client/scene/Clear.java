@@ -12,9 +12,10 @@ import ua.rasy.client.scene.Moves.Pose;
 import java.lang.Math;
 
 /**
- * Не дає частинам тіла заходити одна в одну. Після того, як {@link Moves} зібрали позу, руки, що влізли в тулуб, таз
- * чи голову, відводяться рівно настільки, щоб торкатися їх, а морда не тоне в грудях. Поправка тягнеться за минулим
- * кадром, тож рука ковзає по тілу, а не стрибає.
+ * Не дає кінцям рук тонути в тілі. Після того, як {@link Moves} зібрали позу, кисті, що влізли в тулуб, таз чи голову,
+ * відводяться рівно настільки, щоб торкатися їх, а морда не тоне в грудях. Плече й лікоть лишаються щільно до тіла: біля
+ * основи рука трохи заходить у тулуб, і це гарніше за розставлені руки. Поправка тягнеться за минулим кадром, тож кисть
+ * ковзає по тілу, а не стрибає.
  */
 final class Clear {
     /** Наскільки глибоко ще можна: край куба під кутом, якого оком не видно. */
@@ -22,6 +23,10 @@ final class Clear {
     private static final double SOFT = .35;
     /** Найбільша швидкість поправки, радіан за секунду: без неї рука смикалась би. */
     private static final double QUICK = 20;
+    /** Наскільки неохоче рухається суглоб: спершу згинається лікоть, а плече вбік відходить останнім. */
+    private static final double[] ARM = {1.5, 4, 6, 1, 1}, EVEN = {1, 1, 1};
+    /** З якої частки передпліччя починаємо стежити й наскільки глибоко там іще можна; до пальців дозвіл сходить нанівець. */
+    private static final double FROM = .5, DEEP = 2;
 
     private record Box(double x, double y, double z, double w, double h, double d) {
         /** Скільки точці йти назовні; від'ємне, коли вона вже зовні. side — бік, з якого росте кінцівка: крізь тіло на другий бік її не ведемо. */
@@ -33,13 +38,13 @@ final class Clear {
     }
     private static final class Bone { String name; Bone up; double[] at, rot; double scale; final List<Box> boxes = new ArrayList<>(); }
     /** Точка кінцівки; loose — дозволена глибина в кожній перешкоді. */
-    private record Dot(Bone bone, Vector3d at, double[] loose) {}
+    private record Dot(Bone bone, Vector3d at, double soft, double[] loose) {}
     private record Wall(Bone bone, Box box) {}
 
     /** Кінцівка: її точки, перешкоди й суглоби, якими можна рухати. */
     private static final class Limb {
-        final String key; final int side; final String[] joints; final int[] axes; final List<Dot> dots = new ArrayList<>(); final List<Wall> walls = new ArrayList<>();
-        Limb(String key, int side, String[] joints, int[] axes) { this.key = key; this.side = side; this.joints = joints; this.axes = axes; }
+        final String key; final int side; final String[] joints; final int[] axes; final double[] heavy; final List<Dot> dots = new ArrayList<>(); final List<Wall> walls = new ArrayList<>();
+        Limb(String key, int side, String[] joints, int[] axes) { this.key = key; this.side = side; this.joints = joints; this.axes = axes; heavy = side == 0 ? EVEN : ARM; }
     }
 
     private static final Map<String, Clear> ALL = new HashMap<>();
@@ -70,7 +75,7 @@ final class Clear {
         for (String s : List.of("r", "l")) {
             if (!bones.containsKey("arm_" + s) || !bones.containsKey("fore_" + s)) continue;
             Limb arm = new Limb("arm_" + s, s.equals("r") ? -1 : 1, new String[]{"arm_" + s, "arm_" + s, "arm_" + s, "fore_" + s, "fore_" + s}, new int[]{0, 1, 2, 0, 2});
-            dots(arm, "arm_" + s, .5); dots(arm, "fore_" + s, 0); dots(arm, "hand_" + s, 0);
+            dots(arm, "fore_" + s, FROM); dots(arm, "hand_" + s, 0);
             walls(arm, "body", "hips", "head", "jaw", "plate0", "hat", "mask");
             finish(arm, false);
         }
@@ -78,7 +83,7 @@ final class Clear {
 
     private static double[] three(JsonObject o, String k) { JsonArray a = o.getAsJsonArray(k); return new double[]{a.get(0).getAsDouble(), a.get(1).getAsDouble(), a.get(2).getAsDouble()}; }
 
-    /** Кути, середини ребер і граней кожної коробки; skip — яку частку згори не чіпати: плече й так росте з тулуба. */
+    /** Кути, середини ребер і граней кожної коробки; skip — яку частку згори не чіпати. */
     private void dots(Limb l, String name, double skip) {
         Bone b = bones.get(name);
         if (b == null) return;
@@ -89,14 +94,14 @@ final class Clear {
                 double y = q.y - q.h / 2 + q.h * i / n;
                 if (name.equals("head") && Z < 1) continue;                      // потилиця лягає на шию, стежимо лише за мордою
                 if (y > top - (top - low) * skip || X == 0 && Z == 0 && i > 0 && i < n) continue;
-                l.dots.add(new Dot(b, new Vector3d(q.x + X * q.w / 2, y, q.z + Z * q.d / 2), null));
+                l.dots.add(new Dot(b, new Vector3d(q.x + X * q.w / 2, y, q.z + Z * q.d / 2), skip > 0 ? DEEP * (y - low) / ((top - low) * (1 - skip)) : 0, null));
             }
         }
     }
 
     private void walls(Limb l, String... names) { for (String n : names) { Bone b = bones.get(n); if (b != null) for (Box q : b.boxes) if (q.solid()) l.walls.add(new Wall(b, q)); } }
 
-    /** Що торкається одне одного в самій моделі, те дозволено й далі: плече, шия. */
+    /** Що торкається одне одного в самій моделі, те дозволено й далі: шия. */
     private void finish(Limb l, boolean neck) {
         Map<Bone, Matrix4d> at = new HashMap<>();
         Pose rest = new Pose();
@@ -104,8 +109,8 @@ final class Clear {
         l.dots.clear();
         for (Dot d : all) {
             double[] loose = new double[l.walls.size()];
-            for (int i = 0; i < loose.length; i++) loose[i] = SLACK + (neck || d.bone.name.startsWith("arm_") ? Math.max(0, depth(d, l, l.walls.get(i), rest, at)) : 0);
-            l.dots.add(new Dot(d.bone, d.at, loose));
+            for (int i = 0; i < loose.length; i++) loose[i] = SLACK + d.soft + (neck ? Math.max(0, depth(d, l, l.walls.get(i), rest, at)) : 0);
+            l.dots.add(new Dot(d.bone, d.at, d.soft, loose));
         }
         limbs.add(l);
     }
@@ -158,12 +163,12 @@ final class Clear {
             double[] d = o.clear.computeIfAbsent(l.key, k -> new double[n * 2]);
             double[] want = Arrays.copyOf(d, n);      // спершу знайдена поправка, далі та, яку видно
             Depths f = e -> { Pose q = p.with(l.joints); for (int i = 0; i < n; i++) q.of(l.joints[i])[l.axes[i]] += e[i] * unit(l.axes[i]); return excess(l, q); };
-            solve(want, f, fresh ? 40 : 10);
+            solve(want, f, l.heavy, fresh ? 40 : 10);
             if (l.side != 0 && Arrays.stream(f.at(want)).max().orElse(0) > .6) {                 // застрягла між грудьми й мордою: шукаємо шлях збоку
                 double[] out = new double[n];
                 out[2] = l.side * .9;
-                solve(out, f, 20);
-                if (cost(f.at(out), out) < cost(f.at(want), want)) want = out;
+                solve(out, f, l.heavy, 20);
+                if (cost(f.at(out), out, l.heavy) < cost(f.at(want), want, l.heavy)) want = out;
             }
             for (int i = 0; i < n; i++) {
                 double far = want[i] - d[n + i], most = fresh ? 9 : o.dt * QUICK;
@@ -180,7 +185,7 @@ final class Clear {
     private interface Depths { double[] at(double[] d); }
 
     /** Найменший поворот суглобів, за якого ніщо нікуди не заходить (метод Ґаусса — Ньютона). d — поправка минулого кадру, вона ж відповідь. */
-    private static void solve(double[] d, Depths f, int steps) {
+    private static void solve(double[] d, Depths f, double[] w, int steps) {
         int n = d.length;
         double[] r = f.at(d);
         double hold = SOFT;
@@ -190,7 +195,7 @@ final class Clear {
             for (double v : d) turned = Math.max(turned, Math.abs(v));
             if (most <= 0 && turned < .002) { Arrays.fill(d, 0); return; }
             double[][] A = new double[n][n + 1];
-            for (int i = 0; i < n; i++) { A[i][i] = hold; A[i][n] = -SOFT * d[i]; }
+            for (int i = 0; i < n; i++) { A[i][i] = hold * w[i]; A[i][n] = -SOFT * w[i] * d[i]; }
             if (most > 0) {
                 double[][] J = new double[n][];
                 for (int i = 0; i < n; i++) { double[] e = d.clone(); e[i] += .01; J[i] = f.at(e); for (int j = 0; j < r.length; j++) J[i][j] = r[j] > 0 ? (J[i][j] - r[j]) / .01 : 0; }
@@ -199,15 +204,15 @@ final class Clear {
             for (int i = 0; i < n; i++) for (int k = 0; k < n; k++) if (k != i) { double q = A[k][i] / A[i][i]; for (int c = i; c <= n; c++) A[k][c] -= q * A[i][c]; }
             double far = 0;
             for (int i = 0; i < n; i++) far = Math.max(far, Math.abs(A[i][n] / A[i][i]));
-            double k = far > .4 ? .4 / far : 1, now = cost(r, d);
+            double k = far > .4 ? .4 / far : 1, now = cost(r, d, w);
             double[] e = d.clone();
             for (int i = 0; i < n; i++) e[i] = Math.max(-1.8, Math.min(1.8, d[i] + A[i][n] / A[i][i] * k));
             double[] q = f.at(e);
-            if (cost(q, e) < now) { System.arraycopy(e, 0, d, 0, n); r = q; hold = Math.max(SOFT, hold / 4); if (now - cost(q, e) < .002) return; }
+            if (cost(q, e, w) < now) { System.arraycopy(e, 0, d, 0, n); r = q; hold = Math.max(SOFT, hold / 4); if (now - cost(q, e, w) < .002) return; }
             else hold *= 12;                                                 // крок завеликий: пробуємо обережніший
         }
     }
-    private static double cost(double[] r, double[] d) { double c = 0; for (double v : r) c += v * v; for (double v : d) c += SOFT * v * v; return c; }
+    private static double cost(double[] r, double[] d, double[] w) { double c = 0; for (double v : r) c += v * v; for (int i = 0; i < d.length; i++) c += SOFT * w[i] * d[i] * d[i]; return c; }
 
     // ── модель гравця ──────────────────────────────────────────────────────
 
@@ -221,13 +226,13 @@ final class Clear {
             Matrix4d head = matrix(m.head, m.head.xRot, m.head.yRot, m.head.zRot).invertAffine(), body = matrix(m.body, m.body.xRot, m.body.yRot, m.body.zRot).invertAffine();
             solve(d, e -> {
                 Matrix4d a = matrix(arm, arm.xRot + e[0], arm.yRot + e[1], arm.zRot + e[2]);
-                double[] out = new double[36];
-                for (int i = 0, y = 0; y < 4; y++) for (int X = -1; X <= 1; X++) for (int Z = -1; Z <= 1; Z++, i++) {
-                    Vector3d v = a.transformPosition(new Vector3d(side + X * 2, 3 + y * 7 / 3.0, Z * 2));
-                    out[i] = Math.max(0, Math.max(HEAD.depth(head.transformPosition(v, new Vector3d()), (int) side), TORSO.depth(body.transformPosition(v, new Vector3d()), (int) side)) - SLACK);
+                double[] out = new double[27];
+                for (int i = 0, y = 0; y < 3; y++) for (int X = -1; X <= 1; X++) for (int Z = -1; Z <= 1; Z++, i++) {
+                    Vector3d v = a.transformPosition(new Vector3d(side + X * 2, 7 + y * 1.5, Z * 2));
+                    out[i] = Math.max(0, Math.max(HEAD.depth(head.transformPosition(v, new Vector3d()), (int) side), TORSO.depth(body.transformPosition(v, new Vector3d()), (int) side)) - SLACK - (2 - y) * DEEP / 2);
                 }
                 return out;
-            }, 10);
+            }, EVEN, 10);
             arm.xRot += (float) d[0]; arm.yRot += (float) d[1]; arm.zRot += (float) d[2];
         }
     }

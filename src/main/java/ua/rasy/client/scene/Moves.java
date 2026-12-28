@@ -647,7 +647,7 @@ final class Moves {
         // удар: права, ліва, раз на три обома
         if (o.swung < .55) {
             double q = o.swung / .55, wind = key(q, 0, .6, .14, 1, .3, 0), go = key(q, .12, 0, .38, 1, .62, 1, 1, 0); int c = o.hits % 3; int e = c == 1 ? 1 : -1;
-            for (int z = -1; z <= 1; z += 2) if (c == 0 || z == e) { String n = z < 0 ? "r" : "l"; p.r("arm_" + n, -2.3 * wind - 1.25 * go, z * -.75 * go, z * (.7 * wind - .35 * go)).r("fore_" + n, -.5 * wind + .35 * go, 0, 0).r("hand_" + n, -.5 * wind + .5 * go, 0, 0); }
+            for (int z = -1; z <= 1; z += 2) if (c == 0 || z == e) { String n = z < 0 ? "r" : "l"; p.r("arm_" + n, -2.2 * wind - (c == 0 ? 1.0 : .85) * go, z * (.75 * wind - (c == 0 ? .15 : .45) * go), z * (-.45 * wind - (c == 0 ? .05 : .2) * go)).r("fore_" + n, -.25 * wind + .5 * go, 0, 0).r("hand_" + n, -.4 * wind + .4 * go, 0, 0); }
             p.r("body", .3 * go - .15 * wind, c == 0 ? 0 : e * (.55 * wind - .75 * go), 0).t("hips", 0, -1.2 * go, 2.4 * go).r("jaw", .4 * go, 0, 0);
         }
         double tilt = .16 * two + .42 * all4 + .1 * two + .5 * all4 + .55 * low + 1.25 * curl - .74 * cry;
