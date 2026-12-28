@@ -177,6 +177,8 @@ final class Moves {
             case "whitedeer" -> deer(p, o); case "ghost_grey", "ghost_black", "ghost_horn", "alpha", "packwolf", "hound" -> wolf(p, o); case "werewolf" -> werewolf(p, o); case "netter" -> netter(p, o); case "priest" -> priest(p, o); case "catcher" -> catcher(p, o);
             case "opryshok" -> bandit(p, o); case "opryshok_bow" -> HillMoves.archer(p, o); case "otaman" -> HillMoves.otaman(p, o); case "crooked" -> HillMoves.crooked(p, o); case "dancer" -> HillMoves.dancer(p, o); case "rival" -> HillMoves.rival(p, o); case "sister" -> HillMoves.sister(p, o);
             case "stoker" -> FrostMoves.stoker(p, o); case "wraith" -> FrostMoves.wraith(p, o); case "zharyna" -> FrostMoves.zharyna(p, o); case "snizhka" -> FrostMoves.snizhka(p, o); case "zharovar" -> FrostMoves.zharovar(p, o);
+            case "buyer_cook" -> DealMoves.cook(p, o); case "buyer_mason" -> DealMoves.mason(p, o); case "buyer_scribe" -> DealMoves.scribe(p, o, false); case "buyer_rogue" -> DealMoves.scribe(p, o, true); case "man_hnat", "man_panas", "man_kyrylo" -> DealMoves.man(p, o, name.substring(4));
+            case "kutsyi" -> DealMoves.kutsyi(p, o); case "hazard" -> DealMoves.hazard(p, o); case "potling" -> DealMoves.pot(p, o); case "crown_guard" -> DealMoves.guard(p, o); case "hellclerk" -> DealMoves.clerk(p, o);
             default -> { stride(p, o, 12, 6, 3, 0, 0); common(p, o, 1); fall(p, o, 5); } }
         cloth(p, o);
         if (tidy) Clear.of(name).fix(p, o);
