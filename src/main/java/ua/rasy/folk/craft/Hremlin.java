@@ -35,7 +35,6 @@ public final class Hremlin extends Folk {
         flaw("frail", "generic.max_health", ADD, ALWAYS, -10);
         flaw("weak", "generic.attack_damage", PART, ALWAYS, -.25);
         gift(TINY, "generic.scale", ADD, -.4);
-        gift(BREAKER, "player.block_break_speed", PART, Hremlin::aimsMachine, 1, 1.5, 2);
 
         trail(1).from(Level.OVERWORLD).add(0, new Odd());
         trail(2).from(Level.OVERWORLD).add(0, new Marks(5, Marks.How.CLICK, "", Hremlin::mark, Hremlin::mark).spread(4, 13).away(26).ordered().hidden().drawn(Hremlin::plant)
@@ -195,11 +194,21 @@ public final class Hremlin extends Folk {
 
     // ── навички ────────────────────────────────────────────────────────────
 
-    private static boolean aimsMachine(ServerPlayer p) { return p.pick(6, 1, false) instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK && Avtomat.mechanic(p.level().getBlockState(h.getBlockPos())); }
+    /** Големи й механічні боси. */
+    private static final net.minecraft.tags.TagKey<EntityType<?>> MACHINES = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ENTITY_TYPE, Rasy.id("machines"));
+
+    /** Ламач: кожен удар відкручує ще трохи броні. */
+    @Override
+    public void strike(ServerPlayer p, int tier, LivingEntity to, LivingIncomingDamageEvent e) {
+        int l = Quests.level(p, BREAKER);
+        if (l == 0 || !melee(e)) return;
+        if (to.getType().is(MACHINES)) e.setAmount(e.getAmount() * (1.25f + .25f * l));
+        loosen(p, to, 2 + l, 120);
+        Look.show(p, Look.on(Look.UNSCREWED, to).n(to.hasEffect(Rasy.LOOSE) ? to.getEffect(Rasy.LOOSE).getAmplifier() + 1 : 1).v(to.getBbHeight(), 0));
+    }
 
     @Override
     public void tick(ServerPlayer p, int tier) {
-        if (p.tickCount % 6 == 0) body(p, tier);
         int paws = Quests.level(p, PAWS);
         if (paws > 0 && !p.isShiftKeyDown()) for (ItemEntity i : p.serverLevel().getEntitiesOfClass(ItemEntity.class, p.getBoundingBox().inflate(4 + paws))) if (!i.hasPickUpDelay()) i.setDeltaMovement(i.getDeltaMovement().add(p.position().add(0, .5, 0).subtract(i.position()).normalize().scale(.08)));
         if (Quests.level(p, SHADE) > 0 && p.isShiftKeyDown() && p.tickCount % 10 == 0) p.addEffect(new MobEffectInstance(MobEffects.INVISIBILITY, 25, 0, false, false, true));

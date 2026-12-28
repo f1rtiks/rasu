@@ -35,13 +35,15 @@ public final class QuestHud extends Board {
         public int left = -1;
         /** Напрям до мети: 0..7 за годинниковою стрілкою від «прямо», -1 — стрілки немає. */
         public int arrow = -1;
-        /** Відстань до мети поруч зі стрілкою. */
+        /** Відстань до мети, поки є лінія; окремо її пише лише орб, у якого підказка ховається. */
         public String far = "";
         /** Рядок про лінію до мети й чим він є: кнопка, кнопка без досвіду, куплено, просто пояснення. */
         public String offer = "";
         public Kind kind = Kind.INFO;
         /** Скільки кнопку вже утримують, 0..1. */
         public double fill;
+        /** Клавішу дотримали, сервер шукає місце. */
+        public boolean busy;
         /** Наскільки висунута підказка 0..1. */
         public double open = 1;
         double part() { return steps.stream().filter(s -> !s.health()).mapToDouble(s -> c1(s.shown / s.need)).average().orElse(1); }
@@ -83,9 +85,7 @@ public final class QuestHud extends Board {
         R(tone(c, .45), x + 3, y, w - 6, 1);
         text(cut(d.name, w - (d.arrow < 0 ? 25 : 37)), side(x, w, 21), y + 9, GOLD, al);
         if (d.arrow >= 0) arrow(right ? x + 5 : x + w - 12, y + 3);
-        double room = d.arrow < 0 ? 0 : width(d.far) + 3;
-        bar((int) (right ? x + 6 + room : x + 21), y + 13, (int) (w - 27 - room));
-        if (d.arrow >= 0) text(d.far, side(x, w, w - 6), y + 17, GOLD, far);
+        bar(right ? x + 6 : x + 21, y + 13, w - 27);
         for (int i = 0; i < n; i++) {
             Step s = d.steps.get(i);
             int Y = y + 20 + i * 9;
@@ -136,6 +136,10 @@ public final class QuestHud extends Board {
         R(BLACK, x - 1, y, w + 2, 12); R(live ? 0xFF56505C : 0xFF3A363E, x, y + 1, w, 10); R(live ? 0xFF38343C : 0xFF26232A, x + 1, y + 2, w - 1, 9);
         int f = (int) Math.round(w * c1(d.fill));
         if (f > 0) { R(tone(c, .45), x, y + 1, f, 10); R(tone(c, -.15), x + 1, y + 2, Math.max(0, f - 1), 9); }
+        if (d.busy) for (int i = 0; i < 14; i++) {                 // відблиск біжить, доки сервер шукає
+            int u = (int) (mod1(t * .9) * (w + 28)) - 14 + i;
+            if (u > 0 && u < w) R(tone(c, .15 + .3 * (1 - Math.abs(i - 6.5) / 7)), x + u, y + 2, 1, 9);
+        }
         text(cut(d.offer, w - 4), x + w / 2.0, y + 8, live ? WHITE : 0xFF8B8490, MID);
     }
 
@@ -191,10 +195,7 @@ public final class QuestHud extends Board {
         for (int i = 2; i < d.part() * (p.length - 4); i++) R(tone(c, mod1(i * .05 - t * .7) > .8 ? .8 : .2), p[i][0] - 1, p[i][1], 2, 1);
         for (int i = 0; i < 2; i++) { double[] q = p[(int) ((i == 0 ? .3 : .7) * h)]; double lx = q[0] - k * 4 - 1; R(T.edge(), lx - 1, q[1] - 1, 5, 4); R(T.leaf()[i], lx, q[1], 3, 2); }
         text(d.name, x + k * 13, y + 7, GOLD, al);
-        if (d.arrow >= 0) {
-            arrow(right ? x - 13 - width(d.name) - 13 : x + 13 + width(d.name) + 6, y + 1);
-            text(d.far, right ? x - 13 - width(d.name) - 16 : x + 13 + width(d.name) + 16, y + 7, GOLD, al);
-        }
+        if (d.arrow >= 0) arrow(right ? x - 13 - width(d.name) - 13 : x + 13 + width(d.name) + 6, y + 1);
         for (int i = 0; i < n; i++) {
             Step s = d.steps.get(i);
             int v = y + 17 + i * 11, u = x + k * 11, color = s.done() ? OLD : WHITE;

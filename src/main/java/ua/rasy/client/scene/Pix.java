@@ -16,7 +16,7 @@ import org.joml.Vector3f;
 import ua.rasy.Rasy;
 
 /**
- * Пензель сцен: коробки з текстурами гри, сяйво й квадратні іскри. Одиниця — піксель Minecraft, 1/16 блока; y вгору, z уперед.
+ * Пензель сцен: коробки з власними текстурами (tools/pix.py), сяйво й квадратні іскри. Одиниця — піксель Minecraft, 1/16 блока; y вгору, z уперед.
  * x і z коробки — її середина, y — низ, як у макеті механік.
  */
 final class Pix {
@@ -34,15 +34,16 @@ final class Pix {
     }
     private static final Map<String, Mat> MATS = new HashMap<>();
 
-    /** Матеріал: назва блока або #колір. */
+    /** Матеріал: назва з tools/pix.py, #колір (тканина) або візерунок#колір: skin, fur, scale, membrane. */
     static Mat m(String c) { return MATS.computeIfAbsent(c, k -> make(k, false)); }
     /** Те саме, але світиться. */
     static Mat lit(String c) { return MATS.computeIfAbsent("!" + c, k -> make(c, true)); }
 
     private static Mat make(String c, boolean lit) {
-        if (!c.startsWith("#")) return new Mat(ResourceLocation.withDefaultNamespace("block/" + NAMES.getOrDefault(c, c)), 255, 255, 255, lit, 1);
-        int v = rgb(c);
-        return new Mat(ResourceLocation.withDefaultNamespace("block/white_concrete_powder"), up(v >> 16), up(v >> 8), up(v), lit, 1);
+        int h = c.indexOf('#');
+        if (h < 0) return new Mat(Rasy.id("block/pix/" + NAMES.getOrDefault(c, c)), 255, 255, 255, lit, 1);
+        int v = rgb(c.substring(h));
+        return new Mat(Rasy.id("block/pix/" + (h == 0 ? "cloth" : c.substring(0, h))), up(v >> 16), up(v >> 8), up(v), lit, 1);
     }
     static int rgb(String c) { return Integer.parseInt(c.substring(1), 16); }
     private static int up(int v) { return Math.min(255, (int) ((v & 255) / .887)); }
@@ -54,6 +55,8 @@ final class Pix {
     final double t;
     /** Далека сцена: без іскор. */
     boolean far;
+    /** Щойно вдарили: усе червоніє. */
+    boolean hurt;
 
     Pix(PoseStack ps, MultiBufferSource buf, int light, double t) { this.ps = ps; this.buf = buf; this.light = light; this.t = t; }
 
@@ -82,6 +85,13 @@ final class Pix {
 
     void box(Mat m, double x, double y, double z, double w, double h, double d) {
         if (m.alpha < .02 || w == 0 || h == 0 || d == 0) return;
+        if (melt != null) melt.box(this, m, x, y, z, w, h, d); else solid(m, x, y, z, w, h, d);
+    }
+
+    /** Поки річ зникає, кожна її коробка розпадається на шматки. */
+    Melt melt;
+
+    void solid(Mat m, double x, double y, double z, double w, double h, double d) {
         TextureAtlasSprite s = Minecraft.getInstance().getTextureAtlas(ATLAS).apply(m.tex);
         VertexConsumer v = buf.getBuffer(m.alpha < 1 ? RenderType.entityTranslucent(ATLAS) : RenderType.entityCutoutNoCull(ATLAS));
         float x0 = (float) (x - w / 2), x1 = (float) (x + w / 2), y0 = (float) y, y1 = (float) (y + h), z0 = (float) (z - d / 2), z1 = (float) (z + d / 2);
@@ -98,7 +108,7 @@ final class Pix {
         PoseStack.Pose pose = ps.last();
         for (int i = 0; i < 4; i++) {
             v.addVertex(pose, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(m.r, m.g, m.b, (int) (m.alpha * 255))
-                    .setUv(s.getU(i == 1 || i == 2 ? w : 0), s.getV(i < 2 ? h : 0)).setOverlay(OverlayTexture.NO_OVERLAY).setLight(m.lit ? LightTexture.FULL_BRIGHT : light);
+                    .setUv(s.getU(i == 1 || i == 2 ? w : 0), s.getV(i < 2 ? h : 0)).setOverlay(hurt ? OverlayTexture.pack(0, true) : OverlayTexture.NO_OVERLAY).setLight(m.lit ? LightTexture.FULL_BRIGHT : light);
             if (m.lit) v.setNormal(0, 1, 0); else v.setNormal(pose, nx, ny, nz);
         }
     }
@@ -107,6 +117,7 @@ final class Pix {
 
     /** М'яке сяйво обличчям до гравця; k — яскравість. */
     void glow(String c, double x, double y, double z, double size, double k) {
+        if (melt != null) k *= 1 - melt.q();
         if (k < .02) return;
         int v = rgb(c);
         quad(buf.getBuffer(RenderType.eyes(GLOW)), x, y, z, size / 2, (int) ((v >> 16 & 255) * cl(k)), (int) ((v >> 8 & 255) * cl(k)), (int) ((v & 255) * cl(k)), 0, 0, 1, 1);
@@ -114,10 +125,52 @@ final class Pix {
 
     /** Квадратна іскра. */
     void spark(String c, double x, double y, double z, double size) {
+        if (melt != null) size *= 1 - melt.q();
         if (far || size <= 0) return;
         Mat m = lit(c);
         TextureAtlasSprite s = Minecraft.getInstance().getTextureAtlas(ATLAS).apply(m.tex);
         quad(buf.getBuffer(RenderType.entityCutoutNoCull(ATLAS)), x, y, z, size / 2, m.r, m.g, m.b, s.getU(.3f), s.getV(.3f), s.getU(.4f), s.getV(.4f));
+    }
+
+    /** Іскра в просторі іншої матриці: жаринки над купкою. */
+    void ember(Matrix4f root, String c, double x, double y, double z, double size) {
+        ps.pushPose(); ps.last().pose().set(root); Melt was = melt; melt = null; spark(c, x, y, z, size); melt = was; ps.popPose();
+    }
+
+    // ── намальовані моделі ─────────────────────────────────────────────────
+
+    /** Коробка з власною розгорткою (tools/rig.py): по чотири числа на бік, null — боку немає. skin — шар, bright — світиться сам. */
+    void unwrap(RenderType skin, boolean bright, float[][] uv, double x, double y, double z, double w, double h, double d) {
+        if (melt == null) { sides(skin, bright, uv, x, y, z, w, h, d, null, null, 0); return; }
+        if (bright) { if (melt.q() < .3) sides(skin, true, uv, x, y, z, w, h, d, null, null, 0); return; }
+        melt.split(this, x, y, z, w, h, d, (cx, cy, cz, pw, ph, pd, a, b, grey) -> sides(skin, false, uv, cx, cy, cz, pw, ph, pd, a, b, grey));
+    }
+
+    private void sides(RenderType skin, boolean bright, float[][] uv, double x, double y, double z, double w, double h, double d, float[] a, float[] b, double grey) {
+        VertexConsumer v = buf.getBuffer(skin);
+        float x0 = (float) (x - w / 2), x1 = (float) (x + w / 2), y0 = (float) y, y1 = (float) (y + h), z0 = (float) (z - d / 2), z1 = (float) (z + d / 2);
+        int g = Melt.mix(255, 120, grey);
+        side(v, bright, g, uv[0], a, b, 0, false, 1, true, 0, 0, 1, x0, y1, z1, x1, y1, z1, x1, y0, z1, x0, y0, z1);
+        side(v, bright, g, uv[1], a, b, 2, true, 1, true, 1, 0, 0, x1, y1, z1, x1, y1, z0, x1, y0, z0, x1, y0, z1);
+        side(v, bright, g, uv[2], a, b, 0, true, 1, true, 0, 0, -1, x1, y1, z0, x0, y1, z0, x0, y0, z0, x1, y0, z0);
+        side(v, bright, g, uv[3], a, b, 2, false, 1, true, -1, 0, 0, x0, y1, z0, x0, y1, z1, x0, y0, z1, x0, y0, z0);
+        side(v, bright, g, uv[4], a, b, 0, false, 2, false, 0, 1, 0, x0, y1, z0, x1, y1, z0, x1, y1, z1, x0, y1, z1);
+        side(v, bright, g, uv[5], a, b, 0, false, 2, true, 0, -1, 0, x0, y0, z1, x1, y0, z1, x1, y0, z0, x0, y0, z0);
+    }
+
+    /** Один бік. a, b — частка коробки, коли малюємо шматок; ax, ay — які осі йдуть уздовж u і v, flip — чи навпаки. П'яте число розгортки: повернута на чверть. */
+    private void side(VertexConsumer v, boolean bright, int g, float[] uv, float[] a, float[] b, int ax, boolean fx, int ay, boolean fy, float nx, float ny, float nz, float... p) {
+        if (uv == null) return;
+        float u0 = 0, u1 = 1, v0 = 0, v1 = 1;
+        if (a != null) { u0 = fx ? 1 - b[ax] : a[ax]; u1 = fx ? 1 - a[ax] : b[ax]; v0 = fy ? 1 - b[ay] : a[ay]; v1 = fy ? 1 - a[ay] : b[ay]; }
+        boolean quarter = uv.length > 4;
+        PoseStack.Pose pose = ps.last();
+        for (int i = 0; i < 4; i++) {
+            float s = i == 1 || i == 2 ? u1 : u0, t = i < 2 ? v0 : v1;
+            if (quarter) { float k = s; s = t; t = k; }
+            v.addVertex(pose, p[i * 3], p[i * 3 + 1], p[i * 3 + 2]).setColor(g, g, g, 255).setUv(Mth.lerp(s, uv[0], uv[2]), Mth.lerp(t, uv[1], uv[3]))
+                    .setOverlay(hurt ? OverlayTexture.pack(0, true) : OverlayTexture.NO_OVERLAY).setLight(bright ? LightTexture.FULL_BRIGHT : light).setNormal(pose, nx, ny, nz);
+        }
     }
 
     private void quad(VertexConsumer v, double x, double y, double z, double half, int r, int g, int b, float u0, float v0, float u1, float v1) {
@@ -134,11 +187,7 @@ final class Pix {
 
     /** Полум'я як у макеті: дві коробки, що дихають. */
     void fire(double x, double y, double z, double s) {
-        in(x, y, z).ry(t * 2);
-        box(lit("#ff7a1a"), 0, 0, 0, 9 * s, 10 * s * (1 + sn(9, .25, x)), 9 * s);
-        box(lit("#ffd84a"), 0, 0, 0, 5 * s, 13 * s * (1 + sn(13, .3, z)), 5 * s);
-        out();
-        glow("#ff7a1a", x, y + 7 * s, z, 46 * s, .8);
+        if (melt == null) Mavka.flame(this, x, y, z, s * .85, (int) (x * 3 + z * 7) & 15);
     }
 
     /** Коробка від точки до точки: стрічка, промінь, мотузка. */

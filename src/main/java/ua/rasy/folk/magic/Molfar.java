@@ -2,7 +2,6 @@ package ua.rasy.folk.magic;
 
 import io.redspace.ironsspellbooks.api.magic.MagicData;
 import java.util.*;
-import java.util.concurrent.CompletableFuture;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.*;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -108,110 +107,5 @@ public final class Molfar extends Folk {
         e.setCanceled(true);
         p.clearFire();
         if (rod > 1) MagicData.getPlayerMagicData(p).addMana(50 * (rod - 1));
-    }
-
-    /** IV. Чотири вівтарі в чотирьох біомах; порядок ховається в загадках. */
-    private static final class Altars extends Stage {
-        private static final List<List<String>> HOMES = List.of(List.of("terralith:volcanic_crater", "terralith:volcanic_peaks", "minecraft:badlands", "minecraft:desert"),
-                List.of("terralith:frozen_cliffs", "minecraft:frozen_peaks", "minecraft:snowy_slopes", "minecraft:snowy_plains"),
-                List.of("terralith:windswept_spires", "minecraft:windswept_hills", "minecraft:windswept_forest", "minecraft:savanna"),
-                List.of("terralith:amethyst_canyon", "minecraft:jagged_peaks", "minecraft:meadow", "minecraft:dark_forest"));
-        private static final Map<UUID, CompletableFuture<Optional<BlockPos>>> SEEK = new HashMap<>();
-        /** Нота кожної стихії: правильний порядок складається в мотив. */
-        private static final float[] NOTE = {.75f, 1, 1.25f, 1.5f};
-        private static final ParticleOptions[] SIGN = {ParticleTypes.FLAME, ParticleTypes.SNOWFLAKE, ParticleTypes.CLOUD, ParticleTypes.WITCH};
-
-        @Override
-        protected void begin(Run r) {
-            SEEK.remove(r.p.getUUID());
-            List<Integer> o = new ArrayList<>(List.of(0, 1, 2, 3));
-            Collections.shuffle(o, new Random(r.p.getRandom().nextLong()));
-            r.s().putIntArray("order", o);
-        }
-
-        private static int[] order(Run r) { return r.s().getIntArray("order"); }
-
-        @Override
-        protected void second(Run r) {
-            if (r.l().dimension() != Level.OVERWORLD) return;
-            look(r);
-            for (int i = 0; i < 4; i++) if (!r.s().contains("a" + i)) {
-                var f = SEEK.get(r.p.getUUID());
-                if (f == null) SEEK.put(r.p.getUUID(), Site.biome(r.l(), r.p.blockPosition(), RasyConfig.SEARCH.get(), HOMES.get(i)));
-                else if (f.isDone()) {
-                    SEEK.remove(r.p.getUUID());
-                    double a = i * Math.PI / 2;
-                    r.s().putLong("a" + i, (f.isCompletedExceptionally() ? Optional.<BlockPos>empty() : f.join()).orElse(r.p.blockPosition().offset((int) (Math.cos(a) * 600), 0, (int) (Math.sin(a) * 600))).asLong());
-                    if (i == 3) map(r);
-                }
-                return;
-            }
-            if (r.p.tickCount / 20 % 120 == 0) map(r);
-            for (int i = 0; i < 4; i++) {
-                BlockPos at = at(r, i);
-                if (far(r, at) > 40 || !r.l().isLoaded(at)) continue;
-                if (!r.s().getBoolean("b" + i)) {
-                    BlockPos put = Site.near(r.l(), r.p.blockPosition(), 6, 12, r.p.getRandom());
-                    r.s().putLong("a" + i, put.asLong());
-                    r.s().putBoolean("b" + i, true);
-                    r.place(put, mark());
-                    r.l().playSound(null, put, SoundEvents.DEEPSLATE_BRICKS_PLACE, net.minecraft.sounds.SoundSource.BLOCKS, 2, .5f);
-                    look(r);
-                } else r.beacon(SIGN[i], at, 24);
-            }
-        }
-
-        /** Вівтарі поруч і знаки на небі над найближчим із них: порядок бачить лише той, хто виконує квест. */
-        private static void look(Run r) {
-            List<Look> all = new ArrayList<>();
-            BlockPos best = null;
-            for (int i = 0; i < 4; i++) if (r.s().getBoolean("b" + i) && far(r, at(r, i)) < 90) {
-                all.add(Look.at(Look.ALTAR, at(r, i)).n(i).v(lit(r, i) ? 1 : 0, 0));
-                if (best == null || far(r, at(r, i)) < far(r, best)) best = at(r, i);
-            }
-            Look.show(r.p, all);
-            if (best != null) Look.tell(r.p, List.of(Look.at(Look.SIGNS, best).n(pack(r))));
-        }
-
-        private static boolean lit(Run r, int i) { for (int n = 0; n < r.s().getInt("n"); n++) if (order(r)[n] == i) return true; return false; }
-        private static int pack(Run r) { int[] o = order(r); return o[0] | o[1] << 2 | o[2] << 4 | o[3] << 6 | r.s().getInt("n") << 8; }
-
-        private static BlockPos at(Run r, int i) { return BlockPos.of(r.s().getLong("a" + i)); }
-        private static double far(Run r, BlockPos at) { return Math.hypot(at.getX() - r.p.getX(), at.getZ() - r.p.getZ()); }
-
-        private static void map(Run r) {
-            for (int i = 0; i < 4; i++) { BlockPos at = at(r, i); r.p.sendSystemMessage(r.text("altar." + i, at.getX(), at.getZ(), (int) far(r, at)).withStyle(net.minecraft.ChatFormatting.AQUA)); }
-        }
-
-        @Override
-        protected boolean click(Run r, BlockPos at, ItemStack held) {
-            for (int i = 0; i < 4; i++) if (r.s().getBoolean("b" + i) && at(r, i).equals(at)) {
-                int n = r.s().getInt("n");
-                if (order(r)[n] != i) {
-                    Look.show(r.p, Look.at(Look.WAVE, at).n(pack(r) & 255));
-                    r.s().putInt("n", 0);
-                    r.note("wrong_order");
-                    r.sound(SoundEvents.NOTE_BLOCK_DIDGERIDOO.value(), .53f);
-                    r.sound(SoundEvents.SHIELD_BREAK, .6f);
-                    look(r);
-                    return true;
-                }
-                r.s().putInt("n", n + 1);
-                thunder(r);
-                r.puff(SIGN[i], at.getCenter(), 60, .5, .1);
-                r.sound(SoundEvents.NOTE_BLOCK_BELL.value(), NOTE[i]);
-                r.sound(SoundEvents.GRINDSTONE_USE, .5f);
-                Look.show(r.p, Look.at(Look.FLY, at).n(i));
-                look(r);
-                if (n == 3) r.next();
-                return true;
-            }
-            return false;
-        }
-
-        @Override protected int have(Run r) { return r.s().getInt("n"); }
-        @Override protected int need(Run r) { return 4; }
-        @Override protected net.minecraft.network.chat.Component hint(Run r) { return r.s().contains("a3") ? r.text("riddle." + order(r)[Math.min(3, have(r))]) : Rasy.t("hint.seeking"); }
-        @Override protected void end(Run r) { SEEK.remove(r.p.getUUID()); }
     }
 }

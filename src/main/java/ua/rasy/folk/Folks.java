@@ -42,9 +42,9 @@ public final class Folks {
     @SubscribeEvent
     static void tick(PlayerTickEvent.Post e) {
         if (!e.getEntity().isAlive()) return;
-        with(e.getEntity(), (p, k, t) -> k.tick(p, t));
+        with(e.getEntity(), (p, k, t) -> { k.tick(p, t); Folk.due(p); if (p.tickCount % 20 == 0) Folk.glow(p); });
         if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && !inTrial(p)) Planet.heavy(p);
-        if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && inTrial(p) && Trail.of(p) == null && !p.isCreative() && !p.isSpectator()) {
+        if (e.getEntity() instanceof ServerPlayer p && p.tickCount % 20 == 0 && inTrial(p) && Trail.of(p) == null && !ua.rasy.upyr.Crypt.holds(p) && !p.isCreative() && !p.isSpectator()) {
             ServerLevel l = p.server.overworld();                 // квест зник, а гравець лишився в його світі
             BlockPos at = Site.top(l, l.getSharedSpawnPos().getX(), l.getSharedSpawnPos().getZ());
             p.teleportTo(l, at.getX() + .5, at.getY(), at.getZ() + .5, p.getYRot(), 0);
@@ -56,6 +56,9 @@ public final class Folks {
     /** Прикликані вовки не переживають перезапуску світу. */
     @SubscribeEvent
     static void stale(net.neoforged.neoforge.event.entity.EntityJoinLevelEvent e) { if (e.loadedFromDisk() && e.getEntity().getPersistentData().contains("rasy_until")) e.setCanceled(true); }
+
+    @SubscribeEvent
+    static void leave(PlayerEvent.PlayerLoggedOutEvent e) { if (e.getEntity() instanceof ServerPlayer p) Folk.forget(p); }
 
     @SubscribeEvent
     static void join(PlayerEvent.PlayerLoggedInEvent e) {
@@ -83,7 +86,9 @@ public final class Folks {
         quest(e.getEntity(), (r, s) -> { if ((s instanceof Ride || s instanceof Sail) && (e.getSource().is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) || e.getSource().is(net.minecraft.tags.DamageTypeTags.IS_FALL))) e.setCanceled(true); });
         if (e.isCanceled()) return;
         with(e.getEntity(), (p, k, t) -> k.harm(p, t, e));
-        if (!e.isCanceled() && by != e.getEntity()) with(by, (p, k, t) -> k.strike(p, t, e.getEntity(), e));
+        if (!e.isCanceled() && by != e.getEntity()) with(by, (p, k, t) -> { Folk.release(p, e.getEntity(), e); k.strike(p, t, e.getEntity(), e); });
+        var loose = e.getEntity().getEffect(Rasy.LOOSE);
+        if (loose != null) e.setAmount(e.getAmount() * (1.05f + .05f * loose.getAmplifier()));      // розхитана броня пускає трохи більше, навіть якщо броні нема
     }
 
     @SubscribeEvent
@@ -129,6 +134,7 @@ public final class Folks {
     @SubscribeEvent
     static void aim(LivingChangeTargetEvent e) {
         if (e.getNewAboutToBeSetTarget() != null && e.getEntity().getPersistentData().getBoolean(Run.BOUND)) { e.setCanceled(true); return; }
+        if (e.getNewAboutToBeSetTarget() != null && Folk.blinded(e.getEntity())) { e.setCanceled(true); return; }
         if (e.getNewAboutToBeSetTarget() instanceof ServerPlayer p && e.getEntity().getLastHurtByMob() != p && !Quests.mine(e.getEntity(), p))
             with(p, (q, k, t) -> { if (k.spared(q, t, e.getEntity())) e.setCanceled(true); });
     }
@@ -167,6 +173,11 @@ public final class Folks {
             return;
         }
         with(e.getPlayer(), (p, k, t) -> k.broke(p, t, e.getPos(), e.getState()));
+    }
+
+    @SubscribeEvent
+    static void punch(PlayerInteractEvent.LeftClickBlock e) {
+        if (e.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START) with(e.getEntity(), (p, k, t) -> { if (k.punch(p, t, e.getPos(), p.level().getBlockState(e.getPos()))) e.setCanceled(true); });
     }
 
     @SubscribeEvent

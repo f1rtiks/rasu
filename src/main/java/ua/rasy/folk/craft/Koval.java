@@ -17,7 +17,8 @@ import net.minecraft.world.item.enchantment.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.state.BlockState;
-import net.neoforged.neoforge.common.Tags;
+import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
 import ua.rasy.*;
 import ua.rasy.folk.*;
 
@@ -25,8 +26,8 @@ import ua.rasy.folk.*;
 public final class Koval extends Folk {
     private static final Foe MONSTER = Foe.of("Незеритову потвору", "Спустошувача", "cataclysm:netherite_monstrosity", "minecraft:ravager");
     public static final Koval KIN = new Koval();
-    public final Skill HAND = skill("HAND", 1, 3), SWING = skill("SWING", 2, 3), SLEDGE = spell("SLEDGE", 3, "spectral_hammer"), EYES = skill("EYES", 3, 1), HARDEN = skill("HARDEN", 4, 3), MASTER = skill("MASTER", 5, 1),
-            VEIN = skill("VEIN", 5, 3), PLATE = skill("PLATE", 5, 1);
+    public final Skill HAND = skill("HAND", 1, 3), SWING = skill("SWING", 2, 3), SLEDGE = action("SLEDGE", 3, 3), EYES = skill("EYES", 3, 1), HARDEN = skill("HARDEN", 4, 3), MASTER = skill("MASTER", 5, 1),
+            VEIN = action("VEIN", 5, 3), PLATE = skill("PLATE", 5, 1);
     private static final String OWN = "rasy_forged";
 
     private static BlockState mark() { return Rasy.MARK.get().defaultBlockState(); }
@@ -36,7 +37,6 @@ public final class Koval extends Folk {
         flaw("slow", "generic.movement_speed", PART, ALWAYS, -.1);
         flaw("short", "player.block_interaction_range", ADD, ALWAYS, -.5);
         flaw("short2", "player.entity_interaction_range", ADD, ALWAYS, -.5);
-        gift(SWING, "player.block_break_speed", PART, .25, .35, .45);
         for (int n = 1; n <= 4; n++) { int k = n; flaw("harden" + n, "generic.armor_toughness", ADD, p -> Quests.level(p, KIN.HARDEN) > 0 && worn(p) >= k, 1); }
         gift(HARDEN, "generic.armor_toughness", ADD, p -> worn(p) > 0, 0, 1, 2);
         gift(PLATE, "generic.armor", ADD, 6);
@@ -93,26 +93,64 @@ public final class Koval extends Folk {
         if (Quests.level(p, MASTER) > 0) for (int i = 0; i < p.getInventory().getContainerSize(); i++) { ItemStack s = p.getInventory().getItem(i); if (s.isDamaged() && own(s)) s.setDamageValue(0); }
     }
 
-    private static boolean digging;
+    /** Кожен третій удар оглушує й збиває щит. Замах зброєю зачіпає кількох, але рахується один раз. */
     @Override
-    public void broke(ServerPlayer p, int tier, BlockPos at, BlockState s) {
-        int l = Quests.level(p, VEIN);
-        if (l == 0 || digging || p.isShiftKeyDown() || !s.is(Tags.Blocks.ORES) || !p.hasCorrectToolForDrops(s, p.level(), at)) return;
-        digging = true;
-        try {
-            Deque<BlockPos> next = new ArrayDeque<>(List.of(at));
-            Set<BlockPos> seen = new HashSet<>(Set.of(at));
-            for (int n = 0; n < 4 + 12 * l && !next.isEmpty(); ) {
-                BlockPos c = next.poll();
-                for (BlockPos b : BlockPos.betweenClosed(c.offset(-1, -1, -1), c.offset(1, 1, 1))) {
-                    if (n >= 4 + 12 * l || !p.level().getBlockState(b).is(s.getBlock()) || !seen.add(b.immutable())) continue;
-                    n++;
-                    next.add(b.immutable());
-                    p.gameMode.destroyBlock(b.immutable());
-                }
-            }
-        } finally { digging = false; }
+    public void strike(ServerPlayer p, int tier, LivingEntity to, LivingIncomingDamageEvent e) {
+        int l = Quests.level(p, SWING);
+        if (l == 0 || !melee(e)) return;
+        var d = Quests.data(p);
+        long now = p.level().getGameTime();
+        if (now - d.getLong("swing_at") < 8 && now >= d.getLong("swing_at")) return;
+        d.putLong("swing_at", now);
+        int n = d.getInt("swing") + 1;
+        d.putInt("swing", n % 3);
+        if (n < 3) return;
+        if (to.isBlocking()) { if (to instanceof Player o) o.getCooldowns().addCooldown(o.getUseItem().getItem(), 100); to.stopUsingItem(); }
+        e.setAmount(e.getAmount() * (1.15f + .1f * l));
+        stun(p, to, 10 + 10 * l);
+        p.serverLevel().playSound(null, to.blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, .6f, 1.5f);
     }
+
+    /** Куди дивиться гравець: ворог біля прицілу або блок. */
+    private static Vec3 aim(ServerPlayer p, double far) {
+        Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
+        LivingEntity best = null;
+        double near = .97;
+        for (LivingEntity e : foes(p, eye, far)) { double k = e.getBoundingBox().getCenter().subtract(eye).normalize().dot(look); if (k > near && p.hasLineOfSight(e)) { near = k; best = e; } }
+        if (best != null) return best.position();
+        return p.pick(far, 1, false) instanceof BlockHitResult h && h.getType() == HitResult.Type.BLOCK ? h.getLocation() : null;
+    }
+
+    @Override
+    protected int act(ServerPlayer p, Skill s, int level) {
+        ServerLevel l = p.serverLevel();
+        if (s == SLEDGE) {
+            Vec3 at = aim(p, 16);
+            if (at == null) { Quests.note(p, "koval.no_spot"); return 0; }
+            p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+            Look.show(p, Look.at(Look.HAMMER, at).n(FALLS).yaw(p.getYRot()));
+            after(p, FALLS, () -> { for (LivingEntity e : foes(p, at, 3)) { hit(p, e, 5 + 3 * level); stun(p, e, 20 + 10 * level); loosen(p, e, 3, 120); loosen(p, e, 3, 120); } });
+            return 16 - 2 * level;
+        }
+        List<LivingEntity> all = foes(p, p.position(), 7 + level);
+        if (all.isEmpty()) { Quests.note(p, "koval.no_foes"); return 0; }
+        p.swing(net.minecraft.world.InteractionHand.MAIN_HAND, true);
+        Look.show(p, Look.at(Look.FORGED, p.position().add(p.getForward().multiply(1, 0, 1).normalize().scale(2.4))));
+        l.playSound(null, p.blockPosition(), SoundEvents.MACE_SMASH_GROUND, SoundSource.PLAYERS, 1.2f, .7f);
+        for (LivingEntity e : all) {                                  // хвиля: до дальших доходить пізніше
+            int wait = 4 + (int) (e.distanceTo(p) * 1.2);
+            Look.show(p, Look.at(Look.ORE, e.position()).n(wait | p.getRandom().nextInt(4) << 8).v(e.getBbHeight(), 0));
+            after(p, wait, () -> {
+                if (!e.isAlive() || !hit(p, e, 6 + 4 * level)) return;
+                e.setDeltaMovement(e.getDeltaMovement().multiply(.3, 0, .3).add(0, .6 * (1 - e.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.KNOCKBACK_RESISTANCE)), 0));
+                e.hurtMarked = true;
+                e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 2), p);
+            });
+        }
+        return 46 - 6 * level;
+    }
+    /** За скільки тактів падає примарна кувалда. */
+    private static final int FALLS = 12;
 
     // ── квести ─────────────────────────────────────────────────────────────
 
@@ -239,6 +277,6 @@ public final class Koval extends Folk {
             if (r.p.distanceToSqr(c.getBottomCenter()) < 7) { r.sound(SoundEvents.VILLAGER_CELEBRATE, 1); r.next(); }
         }
         @Override protected BlockPos goal(Run r) { return r.s().contains("c") ? BlockPos.of(r.s().getLong("c")) : null; }
-        @Override protected void end(Run r) { r.each(64, Entity::discard); }
+        @Override protected void end(Run r) { r.each(64, r::vanish); }
     }
 }

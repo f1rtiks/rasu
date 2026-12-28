@@ -13,7 +13,6 @@ import net.minecraft.world.*;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.player.Player;
-import net.minecraft.world.inventory.ChestMenu;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
@@ -26,7 +25,7 @@ import ua.rasy.folk.*;
 public final class Domovyk extends Folk {
     private static final Foe ARCH = Foe.of("Верховного заклинача", "Спустошувача", "irons_spellbooks:archevoker", "minecraft:ravager"), KING = Foe.of("Короля-небіжчика", "Чаклуна", "irons_spellbooks:dead_king", "minecraft:evoker");
     public static final Domovyk KIN = new Domovyk();
-    public final Skill PATH = action("PATH", 1, 3), WALLS = skill("WALLS", 2, 3), HOST = skill("HOST", 2, 3), HIDE = spell("HIDE", 3, "invisibility"), PANTRY = action("PANTRY", 3, 1), GUEST = skill("GUEST", 4, 3),
+    public final Skill PATH = action("PATH", 1, 3), WALLS = skill("WALLS", 2, 3), HOST = skill("HOST", 2, 3), HIDE = spell("HIDE", 3, "invisibility"), PANTRY = action("PANTRY", 3, 3), GUEST = skill("GUEST", 4, 3),
             TELEKINESIS = spell("TELEKINESIS", 5, "telekinesis"), SECOND = skill("SECOND", 5, 1), WARD = skill("WARD", 5, 3);
     /** Страви п'яти гостей: юшка, хліб і тісто, риба, м'ясо, солодке. */
     private static final List<TagKey<Item>> MEALS = java.util.stream.Stream.of("soup", "bakery", "fish_dish", "meat_dish", "sweet").map(n -> TagKey.create(Registries.ITEM, Rasy.id(n))).toList();
@@ -219,7 +218,7 @@ public final class Domovyk extends Folk {
         @Override protected Component hint(Run r) { return r.text((r.s().getBoolean("held") ? "place" : "riddle") + (r.s().contains("order") ? now(r) : 0)); }
         @Override protected int have(Run r) { return r.s().getInt("n"); }
         @Override protected int need(Run r) { return N; }
-        @Override protected void end(Run r) { r.each(64, Entity::discard); }
+        @Override protected void end(Run r) { r.each(64, r::vanish); }
     }
 
     /** III. П'ятеро гостей лише натякають, чого хочуть. Три хибні страви, і гість іде. */
@@ -249,7 +248,7 @@ public final class Domovyk extends Folk {
             if (!c.contains("rasy_guest") || c.getInt("rasy_mood") > 0) return true;
             int want = c.getInt("rasy_guest");
             if (!held.is(MEALS.get(want))) {
-                r.p.sendSystemMessage(r.text("says", e.getDisplayName(), r.text("want" + want)).withStyle(net.minecraft.ChatFormatting.AQUA));
+                Say.talk(r.p, e.getDisplayName(), r.text("want" + want));
                 if (!meal(held)) return true;
                 c.putInt("rasy_mood", c.getInt("rasy_mood") - 1);
                 r.sound(SoundEvents.VILLAGER_NO, 1);
@@ -269,7 +268,7 @@ public final class Domovyk extends Folk {
         @Override protected int have(Run r) { return r.s().getInt("n"); }
         @Override protected int need(Run r) { return 5; }
         @Override protected BlockPos goal(Run r) { return BlockPos.of(r.s().getLong("c")); }
-        @Override protected void end(Run r) { r.each(64, Entity::discard); }
+        @Override protected void end(Run r) { r.each(64, r::vanish); }
     }
 
     // ── навички ────────────────────────────────────────────────────────────
@@ -278,12 +277,10 @@ public final class Domovyk extends Folk {
     protected int act(ServerPlayer p, Skill s, int level) {
         ServerLevel l = p.serverLevel();
         if (s == PANTRY) {
-            SimpleContainer box = new SimpleContainer(27);
-            ContainerHelper.loadAllItems(Quests.data(p).getCompound("pantry"), box.getItems(), p.registryAccess());
-            box.addListener(c -> { CompoundTag t = new CompoundTag(); ContainerHelper.saveAllItems(t, box.getItems(), p.registryAccess()); Quests.data(p).put("pantry", t); });
-            p.openMenu(new SimpleMenuProvider((i, inv, o) -> ChestMenu.threeRows(i, inv, box), Rasy.t("domovyk.pantry")));
-            l.playSound(null, p.blockPosition(), SoundEvents.BARREL_OPEN, SoundSource.PLAYERS, .6f, 1);
-            return 1;
+            if (foes(p, p.position(), 12).stream().noneMatch(p::hasLineOfSight)) { Quests.note(p, "domovyk.no_foes"); return 0; }
+            l.playSound(null, p.blockPosition(), SoundEvents.BARREL_OPEN, SoundSource.PLAYERS, 1, .8f);
+            for (int i = 0; i < new int[]{5, 6, 8}[level - 1]; i++) { int n = i; after(p, 1 + 3 * i, () -> toss(p, n, level > 1 ? 4 : 3)); }
+            return 24 - 2 * level;
         }
         Run r = Trail.of(p);
         if (r != null && (r.stage() instanceof Carry || p.level().dimension().location().getNamespace().equals(Rasy.ID))) { Quests.note(p, "fail.k.teleport"); return 0; }
@@ -293,19 +290,48 @@ public final class Domovyk extends Folk {
         BlockPos at = Site.floor(to, h.getX(), h.getY(), h.getZ(), 4);
         if (at == null) at = Site.near(to, h, 1, 4, p.getRandom());
         List<ServerPlayer> all = new ArrayList<>(List.of(p));
-        if (Quests.level(p, SECOND) > 0) all.addAll(l.getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(5), o -> o != p && !o.isSpectator() && o.isShiftKeyDown()));
+        boolean second = Quests.level(p, SECOND) > 0;                // Другому дому присідати не треба, і кличе він здалека
+        all.addAll(l.getEntitiesOfClass(ServerPlayer.class, p.getBoundingBox().inflate(second ? 12 : 5), o -> o != p && o.isAlive() && !o.isSpectator() && (second || o.isShiftKeyDown())));
+        Look.show(p, Look.at(Look.DOORWAY, p.position()).yaw(p.getYRot()));
+        for (LivingEntity e : foes(p, p.position(), 6)) { blind(p, e, 60); e.knockback(1.2, p.getX() - e.getX(), p.getZ() - e.getZ()); }      // двері гримнули перед носом
         for (ServerPlayer o : all) {
             l.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, o.getX(), o.getY(.5), o.getZ(), 20, .3, .6, .3, .02);
             o.teleportTo(to, at.getX() + .5, at.getY(), at.getZ() + .5, o.getYRot(), 0);
             o.resetFallDistance();
+            if (second) o.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 100, 1));
         }
-        to.playSound(null, at, SoundEvents.WOODEN_DOOR_CLOSE, SoundSource.PLAYERS, 1, .8f);
-        return 2100 - 300 * level;
+        Look.show(p, Look.at(Look.DOORWAY, at).yaw(p.getYRot()));
+        return 300 - 60 * level;
+    }
+
+    /** Одна річ із комори летить у найближчих ворогів по черзі. */
+    private static void toss(ServerPlayer p, int n, float damage) {
+        List<LivingEntity> all = foes(p, p.position(), 14);
+        all.removeIf(e -> !p.hasLineOfSight(e));
+        if (all.isEmpty()) return;
+        all.sort(Comparator.comparingDouble(p::distanceToSqr));
+        LivingEntity e = all.get(n % Math.min(3, all.size()));
+        Vec3 from = p.position().add(p.getRandom().nextDouble() * 2 - 1, 2.1, p.getRandom().nextDouble() * 2 - 1);
+        Look.show(p, Look.from(Look.KITCHEN, from, e.getBoundingBox().getCenter()).n(FLIES | n % 6 << 8));
+        after(p, FLIES, () -> { if (e.isAlive() && hit(p, e, damage)) e.knockback(.4, p.getX() - e.getX(), p.getZ() - e.getZ()); });
+    }
+    private static final int FLIES = 9;
+
+    /** Комора колись була скринею: що в ній лишилося, вертається господареві. */
+    private static void empty(ServerPlayer p) {
+        CompoundTag d = Quests.data(p);
+        if (!d.contains("pantry")) return;
+        NonNullList<ItemStack> all = NonNullList.withSize(27, ItemStack.EMPTY);
+        ContainerHelper.loadAllItems(d.getCompound("pantry"), all, p.registryAccess());
+        d.remove("pantry");
+        for (ItemStack s : all) if (!s.isEmpty() && !p.getInventory().add(s)) p.drop(s, false);
     }
 
     @Override
     public void live(ServerPlayer p, int tier) {
-        if (!p.isAlive() || !home(p, 48)) return;
+        if (!p.isAlive()) return;
+        empty(p);
+        if (!home(p, 48)) return;
         int w = Quests.level(p, WALLS), g = Quests.level(p, GUEST);
         if (w > 0 && p.tickCount / 20 % (5 - w) == 0) p.heal(1);
         if (g > 0 && p.tickCount / 20 % 5 == 0) for (Player o : p.serverLevel().getEntitiesOfClass(Player.class, new net.minecraft.world.phys.AABB(hearth(p)).inflate(48), o -> o != p && !o.isSpectator())) {
@@ -319,7 +345,12 @@ public final class Domovyk extends Folk {
     @Override public void ate(ServerPlayer p, int tier, ItemStack s) {
         int l = Quests.level(p, HOST);
         var f = s.getItem().components().get(net.minecraft.core.component.DataComponents.FOOD);
-        if (l > 0 && f != null) p.getFoodData().eat(Math.max(1, Math.round(f.nutrition() * (.15f + .1f * l))), .5f);
+        if (l == 0 || f == null) return;
+        p.getFoodData().eat(Math.max(1, Math.round(f.nutrition() * (.15f + .1f * l))), .5f);
+        for (Player o : p.serverLevel().getEntitiesOfClass(Player.class, p.getBoundingBox().inflate(8), o -> o != p && o.isAlive() && !o.isSpectator() && o.getHealth() < o.getMaxHealth())) {
+            o.heal(1 + l);
+            Look.show(p, Look.at(Look.FEED, o.position()));
+        }
     }
 
     @Override public boolean spawns(ServerPlayer p, int tier, Vec3 at) {

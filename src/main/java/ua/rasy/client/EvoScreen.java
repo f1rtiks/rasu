@@ -27,6 +27,12 @@ public class EvoScreen extends CanvasScreen {
     private String selected, shown;
     private double fade = 1, xp = -1, p = 1;
     private int dir;
+    /** Рівень, який гравець обрав порівняти; 0 — наступний. */
+    private int look;
+    private float scroll, rest, chipY;
+    private SkillCard card;
+    private String cardOf;
+    private int cardAge;
 
     private EvoScreen(int race, AbstractContainerScreen<?> from) {
         super(Rasy.t("screen.title"));
@@ -84,7 +90,7 @@ public class EvoScreen extends CanvasScreen {
 
     @Override
     void paint(GuiGraphics g, double mx, double my) {
-        if (!shown.equals(selected)) { fade -= dt / .15; if (fade <= 0) { fade = 0; shown = selected; } } else fade = Math.min(1, fade + dt / .18);
+        if (!shown.equals(selected)) { fade -= dt / .15; if (fade <= 0) { fade = 0; shown = selected; look = 0; scroll = 0; } } else fade = Math.min(1, fade + dt / .18);
         double q = ramp(p, .42);
         Px c = sheet.px;
         if (q < .5) c.reset().clear();
@@ -146,28 +152,7 @@ public class EvoScreen extends CanvasScreen {
         com.mojang.blaze3d.systems.RenderSystem.setShaderColor(1, 1, 1, 1);
         Node n = tree.race.node(shown);
         float x = PX + 24, w = PW - 48, y;
-        if (n != null) {
-            boolean open = n.tier() <= state.tier();
-            int l = open ? level(n) : 0;
-            head(g, "Гілка «" + n.branch() + "» · " + (n.spell() ? "чари" : "дар"), 0xFFFFE08A, n.name(), light, a);
-            y = Txt.para(g, n.text(), x, PY + 136, w, 27, 0xFFF2F2F2, false, a) + 20;
-            Txt.body(g, open ? "Рівень " + l + " із " + n.levels().length : "Рівні", x, y, 0xFFFFE08A, a);
-            y += 33;
-            for (int i = 0; i < n.levels().length; i++) {
-                String cost = i < l || i == 0 ? "" : Skill.COST[i + 1] + " рів.";
-                float cw = Txt.width(cost, Txt.BODY, 24);
-                List<String> rows = Txt.wrap(n.levels()[i], w - 36 - cw - (cw > 0 ? 12 : 0));
-                int h = rows.size() * 27 + 14, ink = i < l ? 0xFFFFFFFF : 0xFFB4ADB8;
-                if (i == l - 1) g.fill((int) x - 10, (int) y, (int) (x + w) + 10, (int) y + h, Txt.fade(tone(tree.race.color, -.6), a));
-                Txt.body(g, String.valueOf(i + 1), x, y + 9, i < l ? 0xFFFFD84A : ink, a);
-                for (int j = 0; j < rows.size(); j++) Txt.body(g, rows.get(j), x + 36, y + 9 + j * 27, ink, a);
-                Txt.body(g, cost, x + w - cw, y + 9, ink, a);
-                y += h;
-            }
-            String note = !open ? "Відкриється на ступені " + ROMAN[n.tier() - 1] + ". Виконай квест «" + tree.race.quests[n.tier() - 1].name() + "»." : l >= n.levels().length ? "Найвищий рівень." : "";
-            Txt.para(g, note, x, y + 20, w, 27, soft, false, a);
-            return;
-        }
+        if (n != null) { skill(g, n, a, light, soft); return; }
         int i = shown.charAt(1) - '0', st = state.state();
         Quest q = tree.race.quests[i];
         boolean done = i < passed(), next = i == passed();
@@ -193,6 +178,95 @@ public class EvoScreen extends CanvasScreen {
                 : lack > 0 ? "Бракує " + lack + " рівнів досвіду." : "";
         Txt.para(g, note, x, y + 20, w, 27, soft, false, a);
     }
+
+    /** Навичка: опис, рівні, характеристики «зараз → стане», умови. Що не влізло, прокручується. */
+    private void skill(GuiGraphics g, Node n, float a, int light, int soft) {
+        boolean open = n.tier() <= state.tier();
+        int max = n.levels().length, l = open ? Math.max(1, level(n)) : 0, to = look > 0 ? Math.min(look, max) : Math.min(max, l + 1);
+        if (!n.id().equals(cardOf) || --cardAge < 0) {
+            card = SkillCard.of(Kins.at(tree.race.index).skills.get(List.of(tree.race.nodes).indexOf(n)), n.id(), minecraft.player);
+            cardOf = n.id();
+            cardAge = 20;
+        }
+        head(g, "Гілка «" + n.branch() + "» · " + (n.spell() ? "чари" : "дар"), 0xFFFFE08A, n.name(), light, a);
+        float x = PX + 24, w = PW - 48, top = PY + 132, y = top + 4 - scroll;
+        clip(g, PX + 4, (int) top, PW - 8, PY + PH - 8 - (int) top);
+        y = Txt.para(g, card == null ? n.text() : card.text(), x, y, w, 27, 0xFFF2F2F2, false, a) + 14;
+        chipY = y;
+        if (max > 1) y = chips(g, max, l, to, x, y, w, a) + 14;
+        else { Txt.body(g, "Один рівень", x, y, 0xFFFFE08A, a); y += 34; }
+        if (card == null) {
+            y = Txt.para(g, n.levels()[to - 1], x, y, w, 27, l > 0 && to > l ? 0xFF8DFA8D : 0xFFFFFFFF, false, a) + 10;
+        } else {
+            for (SkillCard.Row r : card.rows()) y = row(g, r, l, to, x, y, w, a);
+            y += 10;
+            for (String c : card.notes()) {
+                boolean good = c.charAt(0) == '+';
+                Txt.body(g, good ? "+" : "–", x, y, good ? 0xFF8DFA8D : 0xFFFF9A8A, a);
+                for (String q : Txt.wrap(c.substring(2), w - 28)) { rich(g, q, x + 28, y, 0xFFD8D2DC, a); y += 27; }
+                y += 3;
+            }
+        }
+        if (!open) y = Txt.para(g, "Відкриється на ступені " + ROMAN[n.tier() - 1] + " після квесту «" + tree.race.quests[n.tier() - 1].name() + "».", x, y + 10, w, 27, soft, false, a);
+        g.disableScissor();
+        float seen = PY + PH - 16 - top;
+        rest = Math.max(0, y + scroll - top - seen);
+        scroll = Math.min(scroll, rest);
+        if (rest > 0) {                               // тонка смужка праворуч: видно, що нижче є ще
+            int bar = (int) (seen * seen / (seen + rest)), at = (int) (top + (seen - bar) * scroll / rest), sx = PX + PW - 14;
+            g.fill(sx, (int) top, sx + 4, (int) (top + seen), Txt.fade(tone(tree.race.color, -.75), a));
+            g.fill(sx, at, sx + 4, at + bar, Txt.fade(tone(tree.race.color, .35), a));
+        }
+    }
+
+    /** Комірки рівнів: наявні світлі, поточний у рамці, обраний для порівняння підсвічено. */
+    private float chips(GuiGraphics g, int max, int l, int to, float x, float y, float w, float a) {
+        int c = tree.race.color, cw = chip(max);
+        for (int i = 1; i <= max; i++) {
+            int x0 = (int) x + (i - 1) * (cw + 8), y0 = (int) y;
+            boolean on = i == to;
+            g.fill(x0, y0, x0 + cw, y0 + 60, Txt.fade(on ? tone(c, .35) : i <= l ? tone(c, -.35) : 0xFF4A434F, a));
+            g.fill(x0 + 4, y0 + 4, x0 + cw - 4, y0 + 56, Txt.fade(on ? tone(c, -.5) : i <= l ? tone(c, -.7) : 0xFF1B181F, a));
+            String n = String.valueOf(i), s = i == l ? "зараз" : i < l ? "є" : i == 1 ? "перший" : Skill.COST[i] + " рів.";
+            Txt.draw(g, n, x0 + (cw - Txt.width(n, Txt.BODY, 24)) / 2, y0 + 8, 24, i <= l ? 0xFFFFD84A : 0xFFE0DAE4, Txt.BODY, 0, 0, a);
+            Txt.draw(g, s, x0 + (cw - Txt.width(s, Txt.BODY, 16)) / 2, y0 + 36, 16, i == l ? 0xFFFFE08A : 0xFFC9C2CE, Txt.BODY, 0, 0, a);
+        }
+        return y + 60;
+    }
+
+    private static int chip(int max) { return Math.min(110, (PW - 48 - (max - 1) * 8) / max); }
+
+    /** Рядок характеристики; довге значення сповзає під назву. */
+    private float row(GuiGraphics g, SkillCard.Row r, int l, int to, float x, float y, float w, float a) {
+        String now = r.at(l > 0 && to > l ? l : to), then = r.at(to), unit = r.unit().isEmpty() ? "" : (r.unit().charAt(0) == '%' ? "" : " ") + r.unit();
+        boolean grows = !now.equals(then);
+        float vw = richWidth(now + (grows ? "" : unit)) + (grows ? 36 + richWidth(then + unit) : 0);
+        boolean two = 34 + Txt.width(r.name(), Txt.BODY, 24) + 14 + vw > w;
+        Icons.draw(g, r.icon(), x, y, 3, a);
+        Txt.body(g, r.name(), x + 34, y + 1, 0xFFC9C2CE, a);
+        if (two) y += 27;
+        float at = x + w - vw;
+        rich(g, now + (grows ? "" : unit), at, y + 1, grows ? 0xFFD8D2DC : 0xFFFFFFFF, a);
+        if (grows) {
+            at += richWidth(now) + 6;
+            Icons.draw(g, "arrow", at, y, 3, a);
+            rich(g, then + unit, at + 30, y + 1, r.cost() ? 0xFFFFD84A : 0xFF8DFA8D, a);
+        }
+        g.fill((int) x, (int) y + 29, (int) (x + w), (int) y + 31, Txt.fade(tone(tree.race.color, -.75), a));
+        return y + 36;
+    }
+
+    /** Рядок, у якому ♥ намальовано серцем. */
+    private static void rich(GuiGraphics g, String s, float x, float y, int ink, float a) {
+        String[] part = s.split("♥", -1);
+        for (int i = 0; i < part.length; i++) {
+            if (i > 0) { Icons.draw(g, "heart", x, y - 1, 3, a); x += 25; }
+            Txt.body(g, part[i], x, y, ink, a);
+            x += Txt.width(part[i], Txt.BODY, 24);
+        }
+    }
+
+    private static float richWidth(String s) { return Txt.width(s.replace("♥", ""), Txt.BODY, 24) + 25 * s.chars().filter(c -> c == '♥').count(); }
 
     private float gift(GuiGraphics g, String s, float x, float y, float a) {
         Txt.body(g, "+", x, y + 7, tone(tree.race.color, .45), a);
@@ -233,7 +307,7 @@ public class EvoScreen extends CanvasScreen {
             if (l >= n.levels().length) return new Act("Найвищий рівень", null, null);
             int cost = Skill.COST[l + 1];
             if (lv < cost) return new Act("Треба " + cost + " рівнів", null, null);
-            return new Act("Прокачати: " + cost + " рів.", null, () -> { tree.sparks.burst(n.x(), n.y(), 22, 42); send(RasyNet.LEVEL, List.of(tree.race.nodes).indexOf(n)); });
+            return new Act("Прокачати: " + cost + " рів.", null, () -> { look = 0; tree.sparks.burst(n.x(), n.y(), 22, 42); send(RasyNet.LEVEL, List.of(tree.race.nodes).indexOf(n)); });
         }
         int i = selected.charAt(1) - '0';
         if (i < passed()) return new Act("Пройдено", null, null);
@@ -258,11 +332,24 @@ public class EvoScreen extends CanvasScreen {
             if (a.run != null) { click(SoundEvents.UI_BUTTON_CLICK::value, 1, .4f); a.run.run(); }
             return true;
         }
+        Node open = tree.race.node(shown);
+        if (open != null && in(x, y, PX, PY + 132, PW, PH - 140)) {
+            int max = open.levels().length, cw = chip(max), i = (int) ((x - PX - 24) / (cw + 8));
+            if (max > 1 && x >= PX + 24 && i < max && (x - PX - 24) % (cw + 8) < cw && y >= chipY && y < chipY + 60) { look = i + 1; click(SoundEvents.UI_BUTTON_CLICK::value, 1.6f, .15f); }
+            return true;
+        }
         for (int i = 0; i < 5; i++) if (Math.hypot(x / 4 - tree.race.orbX[i], y / 4 - tree.race.orbY[i]) < 13) { choose("q" + i); return true; }
         for (Node n : tree.race.nodes) {
             double hw = Math.max(40, Txt.width(n.name(), Txt.BODY, 24) / 2 + 6);
             if (Math.abs(x - n.x() * 4) < hw && y > n.y() * 4 - 40 && y < n.y() * 4 + 80) { choose(n.id()); return true; }
         }
+        return true;
+    }
+
+    @Override
+    public boolean mouseScrolled(double mx, double my, double dx, double dy) {
+        if (!in(cx(mx), cy(my), PX, PY, PW, PH)) return super.mouseScrolled(mx, my, dx, dy);
+        scroll = (float) Math.max(0, Math.min(rest, scroll - dy * 54));
         return true;
     }
 

@@ -41,7 +41,9 @@ public final class Run {
     public void say(String k, Object... a) { Quests.toast(p, RasyNet.STEP, "rasy." + kin.id + ".quest." + trail.q, text(k, a)); }
     public void note(String k, Object... a) { Quests.note(p, k, a); }
     public void sound(SoundEvent s, float pitch) { p.playNotifySound(s, SoundSource.PLAYERS, 1, pitch); }
-    public void bar(Component c) { p.displayClientMessage(c, true); }
+    public void bar(Component c) { Say.line(p, c); }
+    /** Рядок зі шкалою 0..1. */
+    public void gauge(Component c, double v) { Say.gauge(p, c, v); }
 
     // ── хід ────────────────────────────────────────────────────────────────
 
@@ -58,7 +60,7 @@ public final class Run {
     public void next() {
         Stage was = stage();
         was.end(this);
-        unplace();
+        unplace(true);
         int i = m.getInt("at") + 1;
         if (i >= trail.stages().size()) { Quests.complete(p); return; }
         boolean line = trail.stages().get(i).step != was.step;
@@ -69,7 +71,7 @@ public final class Run {
     /** Сходинка з початку. */
     public void redo(String why) {
         stage().end(this);
-        unplace();
+        unplace(false);
         dismiss();
         enter(m.getInt("at"));
         note("redo." + why);
@@ -102,9 +104,20 @@ public final class Run {
         return false;
     }
 
-    /** Повертає світові старі блоки. */
-    void unplace() {
+    /** Повертає світові старі блоки; ті, що поруч, розпадаються на очах. */
+    void unplace(boolean won) {
         ListTag all = put();
+        List<Look> gone = new ArrayList<>();
+        String here = l().dimension().location().toString();
+        for (Tag t : all) {
+            CompoundTag c = (CompoundTag) t;
+            BlockPos at = BlockPos.of(c.getLong("p"));
+            if (!c.getString("d").equals(here) || !at.closerThan(p.blockPosition(), 48) || !l().isLoaded(at)) continue;
+            BlockState b = l().getBlockState(at);
+            if (!b.isAir() && !b.is(Rasy.MARK.get()) && b.getFluidState().isEmpty() && !b.equals(NbtUtils.readBlockState(l().holderLookup(Registries.BLOCK), c.getCompound("b")))) gone.add(Look.at(Look.LIFTED, at).n(Block.getId(b)).v(won ? 1 : 0, kin.index));
+        }
+        Collections.shuffle(gone);
+        Look.show(p, gone.subList(0, Math.min(CRUMBLE, gone.size())));
         for (int i = all.size() - 1; i >= 0; i--) {
             CompoundTag c = all.getCompound(i);
             ServerLevel l = level(p, c.getString("d"));
@@ -115,6 +128,9 @@ public final class Run {
         }
         m.remove("put");
     }
+
+    /** Скільки блоків щонайбільше розпадається з малюнком. */
+    private static final int CRUMBLE = 70;
 
     public static ServerLevel level(ServerPlayer p, String dim) { return p.server.getLevel(ResourceKey.create(Registries.DIMENSION, ResourceLocation.parse(dim))); }
 
@@ -212,9 +228,11 @@ public final class Run {
     /** Прибирає завантажених істот спроби. */
     void dismiss() {
         for (ServerLevel l : p.server.getAllLevels()) for (Entity e : l.getAllEntities()) if (e != null && Quests.mine(e, p) && e.getPersistentData().contains(Quests.TRY)) DOOMED.add(e);
-        DOOMED.forEach(Entity::discard);
+        DOOMED.forEach(this::vanish);
         DOOMED.clear();
     }
+    /** Прибирає істоту так, щоб вона розпалася на очах. */
+    public void vanish(Entity e) { Quests.vanish(p, e); }
     private static final List<Entity> DOOMED = new ArrayList<>();
 
     public Entity entity(String key) { return s().hasUUID(key) ? l().getEntity(s().getUUID(key)) : null; }

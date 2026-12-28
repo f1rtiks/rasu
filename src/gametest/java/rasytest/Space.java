@@ -78,7 +78,7 @@ final class Space {
   static void after(ServerPlayer p,Folk k){
     var l=p.serverLevel();
     if(k==Zorianyn.KIN) ok(p.getMaxHealth()==20+8+14,"витривалість і ядро: "+p.getMaxHealth());
-    if(k==Selenit.KIN){ p.setHealth(10); p.invulnerableTime=0; Quests.data(p).put("on",new CompoundTag()); p.setAbsorptionAmount(0); Quests.data(p).putInt("shield",1); k.live(p,5); ok(p.getAbsorptionAmount()==12,"місячний щит: "+p.getAbsorptionAmount()); }
+    if(k==Selenit.KIN){ p.setHealth(10); p.invulnerableTime=0; Quests.data(p).put("on",new CompoundTag()); p.setAbsorptionAmount(0); Quests.data(p).putInt("shield",1); k.live(p,5); ok(p.getAbsorptionAmount()==12,"місячний щит: "+p.getAbsorptionAmount()); Quests.data(p).remove("cd"); var z=Craft.dummy(p,3); z.setTarget(p); p.causeFallDamage(.5f,1,p.damageSources().fall()); ok(z.getTarget()==p,"крок не здіймає пилу"); p.causeFallDamage(1.4f,1,p.damageSources().fall()); ok(z.getTarget()==null&&z.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS),"місячний пил засліпив"); ok(Folk.cooling(p,Selenit.KIN.DUST)==160,"пил раз на 8 секунд"); z.discard(); }
     if(k==Porozhniak.KIN){ var c=Quests.data(p); c.put("on",new CompoundTag()); at(p,p.position(),true); k.live(p,5); var home=p.position(); at(p,new Vec3(p.getX(),-80,p.getZ()),false); p.invulnerableTime=0; p.hurt(p.damageSources().fellOutOfWorld(),4); ok(p.getY()>=home.y,"якір повернув: "+p.position()); var e=mob(l,EntityType.ENDERMAN,p,2,0); ((Mob)e).setTarget(p); ok(((Mob)e).getTarget()==null,"ендермени свої"); e.discard(); }
     if(k==Magmar.KIN){ Quests.data(p).put("on",new CompoundTag()); p.setHealth(10); p.invulnerableTime=0; p.hurt(p.damageSources().lava(),6); ok(p.getHealth()==10,"лава не шкодить: "+p.getHealth()); }
   }

@@ -106,7 +106,7 @@ public final class Trail {
     void clear(ServerPlayer p, CompoundTag d) {
         Run r = run(p, d);
         r.stage().end(r);
-        r.unplace();
+        r.unplace(Quests.ended());
         r.home();
     }
 

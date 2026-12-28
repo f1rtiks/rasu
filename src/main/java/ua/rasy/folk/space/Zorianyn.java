@@ -142,7 +142,7 @@ public final class Zorianyn extends Folk {
         @Override protected int have(Run r) { return r.s().getInt("n"); }
         @Override protected int need(Run r) { return 5; }
         @Override protected BlockPos goal(Run r) { CompoundTag s = r.s(); if (s.getInt("held") >= 0) return Planet.hall(r, Planet.MOON); BlockPos best = null; for (int i = 0; i < 5; i++) if ((s.getInt("got") >> i & 1) == 0 && (best == null || best.distSqr(r.p.blockPosition()) > at(r, i).distSqr(r.p.blockPosition()))) best = at(r, i); return best; }
-        @Override protected void end(Run r) { r.each(90, Entity::discard); }
+        @Override protected void end(Run r) { r.each(90, r::vanish); }
         @Override protected Component hint(Run r) { return r.text(r.s().getInt("held") >= 0 ? "carry" : "find"); }
     }
 
@@ -200,7 +200,7 @@ public final class Zorianyn extends Folk {
             }
             deal(r);
         }
-        @Override protected void end(Run r) { r.each(60, Entity::discard); }
+        @Override protected void end(Run r) { r.each(60, r::vanish); }
         @Override protected int have(Run r) { return r.s().getInt("n"); }
         @Override protected int need(Run r) { return 3; }
         @Override protected BlockPos goal(Run r) { return BlockPos.of(r.s().getLong("at")); }

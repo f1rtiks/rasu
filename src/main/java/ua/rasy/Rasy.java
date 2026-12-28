@@ -11,6 +11,8 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.world.damagesource.DamageType;
+import net.minecraft.world.effect.*;
+import net.minecraft.world.entity.ai.attributes.*;
 import net.minecraft.world.item.*;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockBehaviour;
@@ -92,6 +94,11 @@ public final class Rasy {
 
     private static final DeferredRegister<MapCodec<? extends net.minecraft.world.level.chunk.ChunkGenerator>> GENERATORS = DeferredRegister.create(Registries.CHUNK_GENERATOR, ID);
 
+    private static final DeferredRegister<MobEffect> EFFECTS = DeferredRegister.create(Registries.MOB_EFFECT, ID);
+    /** Розхитана броня: −2 броні за щабель; решту шкоди додає {@link ua.rasy.folk.Folks}. */
+    public static final DeferredHolder<MobEffect, MobEffect> LOOSE = EFFECTS.register("loose_armor", () -> new MobEffect(MobEffectCategory.HARMFUL, 0xc98a4a) {}
+            .addAttributeModifier(Attributes.ARMOR, id("loose_armor"), -2, AttributeModifier.Operation.ADD_VALUE));
+
     static {
         GENERATORS.register("trials", () -> ua.rasy.folk.Trials.CODEC);
         LOOT.register("no_racial_spells", () -> NoRacialSpellsModifier.CODEC);
@@ -108,6 +115,7 @@ public final class Rasy {
         LOOT.register(bus);
         SOUND.register(bus);
         GENERATORS.register(bus);
+        EFFECTS.register(bus);
         Knack.register(bus);
         RacialSpells.registerCast();
         container.registerConfig(ModConfig.Type.COMMON, RasyConfig.SPEC);

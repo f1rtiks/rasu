@@ -22,6 +22,8 @@ import static ua.rasy.Rasy.t;
 /** I. Украдена насінина: спіймати лисицю Корінням, посадити насінину й уберегти паросток. */
 final class SeedTrial implements Trial {
     private static final int FOX = 0, SEED = 1, SPROUT = 2;
+    /** Скільки секунд росте рідкісне дерево. */
+    private static final int RISE = 5;
     /** Секунд між хвилями, найбільше нечисті водночас, шкода паростку за секунду від кожного. */
     private static final int WAVE = 10, CROWD = 10, TRAMPLE = 2;
     /** Хто приходить: перші двоє одразу, скелети з другої третини, хаски в залізі з останньої. */
@@ -107,6 +109,7 @@ final class SeedTrial implements Trial {
     private static void guard(ServerPlayer p, CompoundTag m) {
         ServerLevel l = p.serverLevel();
         BlockPos at = BlockPos.of(m.getLong("pos"));
+        if (m.getInt("rise") > 0) { rise(p, m, l, at); return; }
         boolean away = l.dimension() != Level.OVERWORLD || p.distanceToSqr(at.getCenter()) > 48 * 48;
         m.putInt("lost", away ? m.getInt("lost") + 1 : 0);
         if (m.getInt("lost") > 20) { fail(p, "left"); return; }
@@ -130,13 +133,27 @@ final class SeedTrial implements Trial {
         if (time * 4 / all > (time - 1) * 4 / all) l.playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 1.5f, .8f + .2f * (time * 4 / all));
         if (hp <= 0) { fail(p, "sprout"); return; }
         if (time >= all) {
-            l.setBlockAndUpdate(at, Blocks.OAK_SAPLING.defaultBlockState());
-            Look.show(p, Look.at(Look.BLOOM, at));
+            l.removeBlock(at, false);
+            boolean tree = p.getRandom().nextInt(100) < RasyConfig.BLOSSOM.get() && Grove.room(l, at, Grove.part(Grove.BLOSSOM)) > .85;
+            Look.show(p, Look.at(Look.SCATTER, at).n(tree ? 1 : 0));
             for (float f : new float[]{1, 1.26f, 1.5f}) l.playSound(null, at, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.5f, f);
-            complete(p);
+            raiders.forEach(e -> Quests.vanish(p, e));
+            if (tree) { m.putInt("rise", RISE); step(p, "seed.tree"); } else complete(p);
             return;
         }
         if (time % WAVE == 5) wave(p, at, time * 3 / all, raiders.size());
+    }
+
+    /** Рідкісний подарунок: паросток не прощається, а сам виростає рожевим деревом, яке лишається у світі. */
+    private static void rise(ServerPlayer p, CompoundTag m, ServerLevel l, BlockPos at) {
+        int left = m.getInt("rise") - 1;
+        Look.show(p, Look.at(Look.GROW, at).n(Grove.BLOSSOM).v(0, RISE).age((RISE - left - 1) * 20));
+        l.playSound(null, at, SoundEvents.CHERRY_WOOD_PLACE, SoundSource.BLOCKS, 2, .6f + .1f * (RISE - left));
+        if (left > 0) { m.putInt("rise", left); return; }
+        Grove.build(l, at, Grove.part(Grove.BLOSSOM));
+        Look.show(p, Look.at(Look.BLOOM, at.above(7)));
+        l.playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 2, .8f);
+        complete(p);
     }
 
     /** Хвиля нечисті; part — третина облоги 0..2: спершу по двоє, далі по троє, а наприкінці приходять і міцні. */

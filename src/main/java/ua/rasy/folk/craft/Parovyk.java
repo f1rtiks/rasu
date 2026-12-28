@@ -177,6 +177,7 @@ public final class Parovyk extends Folk {
     @Override
     public void harm(ServerPlayer p, int tier, LivingIncomingDamageEvent e) {
         if (!e.getSource().is(DamageTypeTags.IS_FIRE)) return;
+        if (Quests.level(p, PROOF) > 0) charge(p, Folk.STEAM);
         if (on(p, BOILER) || Quests.level(p, PROOF) > 0 && (e.getSource().is(DamageTypes.HOT_FLOOR) || e.getSource().is(DamageTypes.CAMPFIRE) || p.level().getBlockState(p.getOnPos()).is(Blocks.MAGMA_BLOCK))) e.setCanceled(true);
     }
 }

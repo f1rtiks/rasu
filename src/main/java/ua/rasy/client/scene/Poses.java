@@ -16,9 +16,17 @@ import static ua.rasy.Look.*;
 
 /** Пози гравця у квестах: рука затуляє очі від сонця, спина гнеться під домовиною, Упир нахиляється до шиї. */
 public final class Poses {
+    /** Моделі, яким ми зсунули голову чи нахилили тулуб набік: гра цього сама не повертає. */
+    private static final java.util.Set<PlayerModel<?>> BENT = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    static void bent(PlayerModel<?> m) { BENT.add(m); }
+
+    private static float[] arms(PlayerModel<?> m) { return new float[]{m.leftArm.xRot, m.leftArm.yRot, m.leftArm.zRot, m.rightArm.xRot, m.rightArm.yRot, m.rightArm.zRot}; }
+
     /** Після звичайної анімації гри. */
     public static void apply(PlayerModel<?> m, LivingEntity e) {
+        if (BENT.remove(m)) { m.head.z = 0; m.body.zRot = 0; m.hat.copyFrom(m.head); m.jacket.copyFrom(m.body); }
         if (Props.ALL.isEmpty() && Props.CUES.isEmpty()) return;
+        float[] had = arms(m);
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         Prop gaze = Props.on(GAZE, e), carry = Props.on(CARRY, e);
         if (gaze != null) {
@@ -28,15 +36,17 @@ public final class Poses {
             m.leftArm.zRot += -.35f * k;
         }
         if (carry != null) {
-            float k = (float) carry.shown(pt) * .8f;
-            if (!m.crouching) {                            // згорблений: наче присів наполовину
-                m.body.xRot = .5f * k; m.body.y = 3.2f * k;
-                m.head.y = 4.2f * k;
-                m.leftArm.y = 2 + 3.2f * k; m.rightArm.y = 2 + 3.2f * k;
-                m.leftLeg.z = 4 * k; m.rightLeg.z = 4 * k; m.leftLeg.y = 12 + .2f * k; m.rightLeg.y = 12 + .2f * k;
+            float k = (float) carry.shown(pt);
+            float step = (float) Math.sin(e.walkAnimation.position(pt) * 1.33f) * Math.min(1, e.walkAnimation.speed(pt)), lean = (.24f + .03f * step) * k;
+            if (!m.crouching) {                            // легко нахилений уперед: спина рівна, таз відходить назад, ноги під вагою
+                m.body.xRot = lean; m.body.y = .4f * k;
+                m.head.y = .4f * k;
+                m.leftLeg.z = m.rightLeg.z = 12 * (float) Math.sin(lean);
+                m.leftLeg.xRot = m.leftLeg.xRot * (1 - .25f * k) - .04f * k; m.rightLeg.xRot = m.rightLeg.xRot * (1 - .25f * k) - .04f * k;
             }
-            m.leftArm.xRot += (-1 - m.leftArm.xRot) * k; m.leftArm.zRot += .35f * k;
-            m.rightArm.xRot += (-1 - m.rightArm.xRot) * k; m.rightArm.zRot -= .35f * k;
+            // обидві руки тримають лямки біля плечей
+            m.leftArm.xRot += (-.86f - lean + .03f * step - m.leftArm.xRot) * k; m.leftArm.zRot += (.05f - m.leftArm.zRot) * k; m.leftArm.yRot += (.42f - m.leftArm.yRot) * k;
+            m.rightArm.xRot += (-.86f - lean - .03f * step - m.rightArm.xRot) * k; m.rightArm.zRot += (-.05f - m.rightArm.zRot) * k; m.rightArm.yRot += (-.42f - m.rightArm.yRot) * k;
         }
         for (Prop p : Props.ALL.values()) if (p.now.entity() == e.getId()) for (Act a : Act.ALL) a.pose(p, m, pt);
         for (Prop p : Props.CUES) if (p.now.entity() == e.getId()) for (Act a : Act.ALL) a.pose(p, m, pt);
@@ -46,6 +56,7 @@ public final class Poses {
             m.leftArm.xRot += (-1.3f - m.leftArm.xRot) * k; m.rightArm.xRot += (-1.3f - m.rightArm.xRot) * k;
             m.leftArm.yRot += .3f * k; m.rightArm.yRot -= .3f * k;
         }
+        if (!java.util.Arrays.equals(had, arms(m))) Clear.player(m);
         m.leftPants.copyFrom(m.leftLeg); m.rightPants.copyFrom(m.rightLeg);
         m.leftSleeve.copyFrom(m.leftArm); m.rightSleeve.copyFrom(m.rightArm);
         m.jacket.copyFrom(m.body); m.hat.copyFrom(m.head);
@@ -61,6 +72,21 @@ public final class Poses {
 
     @EventBusSubscriber(modid = Rasy.ID, value = Dist.CLIENT)
     static final class Hand {
+        /** Порожні руки звіра — лапи з кігтями. */
+        @SubscribeEvent
+        static void paws(RenderHandEvent e) {
+            AbstractClientPlayer me = Minecraft.getInstance().player;
+            if (me == null || Props.ALL.isEmpty() || !e.getItemStack().isEmpty() || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+            double[] act = Vovkulaka.beast(me, e.getPartialTick());
+            if (act == null) return;
+            e.setCanceled(true);
+            var ps = e.getPoseStack();
+            ps.pushPose();
+            ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
+            Vovkulaka.paws(me, act, new Pix(ps, e.getMultiBufferSource(), e.getPackedLight(), Props.time(e.getPartialTick())), e.getSwingProgress(), e.getEquipProgress(), e.getPartialTick());
+            ps.popPose();
+        }
+
         /** Від першої особи рука теж тягнеться затулити сонце. */
         @SubscribeEvent
         static void raise(RenderHandEvent e) {

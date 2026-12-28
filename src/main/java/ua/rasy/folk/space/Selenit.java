@@ -31,7 +31,6 @@ public final class Selenit extends Folk {
         super(17, "selenit");
         flaw("day", "generic.max_health", ADD, p -> Planet.earth(p) && p.level().isDay(), -4);
         gift(LIGHT, "generic.jump_strength", PART, .25, .35, .45);
-        gift(DUST, "player.block_break_speed", PART, .25, .35, .45);
         gift(FORM, "generic.attack_knockback", ADD, p -> on(p, KIN.FORM), 1.5, 2, 2.5);
 
         trail(1).from(Level.OVERWORLD).add(0, new Ledges().soft());
@@ -155,7 +154,7 @@ public final class Selenit extends Folk {
             }
             return false;
         }
-        @Override protected void end(Run r) { r.each(80, Entity::discard); }
+        @Override protected void end(Run r) { r.each(80, r::vanish); }
     }
 
     // ── III ────────────────────────────────────────────────────────────────
@@ -268,7 +267,22 @@ public final class Selenit extends Folk {
 
     // ── навички ────────────────────────────────────────────────────────────
 
-    @Override public void fell(ServerPlayer p, int tier, LivingFallEvent e) { if (Quests.level(p, STEP) > 0) e.setDistance(Math.max(0, e.getDistance() - 8)); }
+    @Override
+    public void fell(ServerPlayer p, int tier, LivingFallEvent e) {
+        if (e.getDistance() >= 1) dust(p);
+        if (Quests.level(p, STEP) > 0) e.setDistance(Math.max(0, e.getDistance() - 8));
+    }
+
+    /** Реголіт: приземлення підіймає пил, у якому вороги гублять гравця. */
+    private void dust(ServerPlayer p) {
+        int l = Quests.level(p, DUST);
+        if (l == 0 || cooling(p, DUST) > 0) return;
+        List<LivingEntity> all = foes(p, p.position(), 3 + l);
+        if (all.isEmpty()) return;
+        for (LivingEntity o : all) blind(p, o, 40 + 20 * l);
+        Look.show(p, Look.at(Look.DUSTED, p.position()).v(3 + l, 0));
+        cool(p, DUST, 11 - l);
+    }
 
     @Override
     public void live(ServerPlayer p, int tier) {

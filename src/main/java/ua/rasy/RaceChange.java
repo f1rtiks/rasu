@@ -61,7 +61,7 @@ public final class RaceChange {
     @SubscribeEvent
     static void noOrb(PlayerInteractEvent.RightClickItem e) {
         if (!orb(e.getItemStack())) return;
-        if (e.getEntity() instanceof ServerPlayer p) p.displayClientMessage(Rasy.t("orb_off"), true);
+        if (e.getEntity() instanceof ServerPlayer p) Say.line(p, Rasy.t("orb_off"));
         e.setCanceled(true);
     }
 

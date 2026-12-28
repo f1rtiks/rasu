@@ -95,10 +95,12 @@ final class Kit {
         BlockPos p = BlockPos.containing(at.x + dx / 16, at.y + .1, at.z + dz / 16);
         for (int d = 0; d <= 4; d++) for (int s = 1; s >= -1; s -= 2) {
             BlockPos q = p.above(d * s);
-            if (solid(l, q.below()) && !solid(l, q)) return (q.getY() - at.y) * 16;
+            if (solid(l, q.below()) && !solid(l, q)) return (q.getY() - at.y) * 16 + snow(l.getBlockState(q));
         }
         return Double.NaN;
     }
+    /** Скільки пікселів снігу лежить на землі. */
+    private static double snow(BlockState s) { return s.is(net.minecraft.world.level.block.Blocks.SNOW) ? s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) * 2 : 0; }
     private static boolean solid(ClientLevel l, BlockPos p) { return !l.getBlockState(p).getCollisionShape(l, p).isEmpty() && l.getBlockState(p).isCollisionShapeFullBlock(l, p); }
     static BlockState under(Vec3 at, double dx, double dz, double y) { return Minecraft.getInstance().level.getBlockState(BlockPos.containing(at.x + dx / 16, at.y + y / 16 - .5, at.z + dz / 16)); }
 
@@ -109,14 +111,28 @@ final class Kit {
         x.in(0, y, 0);
         x.ps.mulPose(mc.gameRenderer.getMainCamera().rotation());
         x.ps.scale((float) (.4 * k), (float) (-.4 * k), (float) (.4 * k));
-        for (int i = 0; i < lines.size(); i++) {                 // тло окремо й трохи далі, інакше воно з'їдає літери
-            float w = mc.font.width(lines.get(i)), y0 = (i - lines.size()) * 10;
-            mc.font.drawInBatch(" ".repeat((int) Math.ceil(w / 4)), -w / 2, y0, color, false, x.ps.last().pose(), x.buf, Font.DisplayMode.NORMAL, 0x90180c14, 0xf000f0);
+        float wide = 0;
+        for (var l : lines) wide = Math.max(wide, mc.font.width(l));
+        // дощечка: чорний обідок, рамка кольору напису, темне тло; кожен шар трохи ближче до ока
+        double w = wide + 10, h = lines.size() * 10 + 5, top = -lines.size() * 10 - 3.5;
+        plank(x, 0xFF000000, -w / 2 - 1, top, w + 2, h, 0); plank(x, 0xFF000000, -w / 2, top - 1, w, h + 2, 0);
+        plank(x, 0xFF000000 | shade(color, .55), -w / 2, top, w, h, .1); plank(x, 0xFF000000 | shade(color, .13), -w / 2 + 1, top + 1, w - 2, h - 2, .2);
+        plank(x, 0xFF000000 | color, -w / 2 + 2, top, w - 4, 1, .2);
+        for (int i = 0; i < 3; i++) { plank(x, 0xFF000000, -3 + i, top + h + i, 6 - 2 * i, 1, .05); if (i < 2) plank(x, 0xFF000000 | shade(color, .55), -2 + i, top + h + i, 4 - 2 * i, 1, .1); }
+        for (int i = 0; i < lines.size(); i++) {
             x.ps.pushPose(); x.ps.translate(0, 0, 1);
-            mc.font.drawInBatch(lines.get(i), -w / 2, y0, color, false, x.ps.last().pose(), x.buf, Font.DisplayMode.NORMAL, 0, 0xf000f0);
+            mc.font.drawInBatch(lines.get(i), -mc.font.width(lines.get(i)) / 2f, (i - lines.size()) * 10, color, false, x.ps.last().pose(), x.buf, Font.DisplayMode.NORMAL, 0, 0xf000f0);
             x.ps.popPose();
         }
         x.out();
+    }
+
+    private static int shade(int c, double k) { return (int) ((c >> 16 & 255) * k) << 16 | (int) ((c >> 8 & 255) * k) << 8 | (int) ((c & 255) * k); }
+    private static void plank(Pix x, int c, double l, double t, double w, double h, double z) {
+        var v = x.buf.getBuffer(net.minecraft.client.renderer.RenderType.textBackground());
+        var m = x.ps.last().pose();
+        float a = (float) l, b = (float) t, r = (float) (l + w), d = (float) (t + h), q = (float) z;
+        v.addVertex(m, a, b, q).setColor(c).setLight(0xf000f0); v.addVertex(m, a, d, q).setColor(c).setLight(0xf000f0); v.addVertex(m, r, d, q).setColor(c).setLight(0xf000f0); v.addVertex(m, r, b, q).setColor(c).setLight(0xf000f0);
     }
 
     /** Повертає сцену обличчям до гравця лише навколо вертикалі. */

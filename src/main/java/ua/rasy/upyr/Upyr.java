@@ -47,7 +47,8 @@ public final class Upyr extends Kin {
     @Override public int steps(ServerPlayer p, CompoundTag d, int q) { return UpyrQuests.steps(d, q); }
     @Override public void describe(ServerPlayer p, CompoundTag d, int q, Quests.Tale t) { UpyrQuests.describe(p, d, q, t); }
     @Override public java.util.List<String> attempt() { return UpyrQuests.ATTEMPT; }
-    @Override public boolean mortal(CompoundTag d, int q) { return d.hasUUID("boss") || d.contains("end") || d.contains("tx") || d.getBoolean("running"); }
+    @Override public boolean mortal(CompoundTag d, int q) { return d.getInt("crypt") < Crypt.INSIDE && (d.hasUUID("boss") || d.contains("end") || d.contains("tx") || d.getBoolean("running")); }
+    @Override public void clear(ServerPlayer p, CompoundTag d) { Crypt.leave(p, d); }
     @Override public void died(ServerPlayer p, CompoundTag d, int q, net.minecraft.world.entity.LivingEntity dead, net.minecraft.world.entity.Entity killer) { UpyrQuests.died(p, d, dead, killer); }
     @Override public java.util.List<String> bosses() { return UpyrQuests.menu(); }
     @Override public java.util.List<String> words() {
@@ -101,6 +102,7 @@ public final class Upyr extends Kin {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         batTakeoff(p);
         batHunger(p);
+        if (Quests.active(p, KIN, UpyrQuests.ROAD)) Crypt.tick(p, Quests.data(p));
         if (p.tickCount % 5 == 0) tellStatus(p);
     }
 
@@ -118,7 +120,7 @@ public final class Upyr extends Kin {
         p.igniteForSeconds(2);
         p.hurt(sunlight(l), RasyConfig.SUN_DAMAGE.get().floatValue());
         l.sendParticles(ParticleTypes.FLAME, p.getX(), p.getY(1), p.getZ(), 12, .3, .3, .3, .02);
-        p.displayClientMessage(Rasy.t("sun").withStyle(ChatFormatting.RED), true);
+        Say.line(p, Rasy.t("sun").withStyle(ChatFormatting.RED));
     }
 
     // Сонце не можна скасувати чи послабити предметом: слухаємо останніми й повертаємо повну шкоду.
@@ -213,7 +215,7 @@ public final class Upyr extends Kin {
         if (batSwitch == null) batSwitch = NeoOriginsAPI.parseAction(com.google.gson.JsonParser.parseString(
                 "{\"type\":\"neoorigins:toggle\",\"power\":\"rasy:upyr/bat_on\"}").getAsJsonObject(), "rasy:bat");
         batSwitch.accept(p);
-        Look.show(p, Look.on(Look.BATS, p));
+        Look.show(p, Look.on(Look.BATS, p).n(isBat(p) ? 0 : 1));
         p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BAT_TAKEOFF, SoundSource.PLAYERS, .7f, 1.2f);
     }
 
@@ -224,7 +226,7 @@ public final class Upyr extends Kin {
         if (p.tickCount % new int[]{60, 80, 120}[Quests.level(p, BAT) - 1] == 0) food.setFoodLevel(Math.max(0, food.getFoodLevel() - 1));
         if (food.getFoodLevel() > 0) return;
         flip(p);
-        p.displayClientMessage(Rasy.t("bat.hungry").withStyle(ChatFormatting.RED), true);
+        Say.line(p, Rasy.t("bat.hungry").withStyle(ChatFormatting.RED));
     }
 
     private static final java.util.Set<java.util.UUID> BATS = new java.util.HashSet<>();
@@ -240,6 +242,7 @@ public final class Upyr extends Kin {
     /** Щойно перетворився — одразу злітає, без подвійного стрибка. */
     private static void batTakeoff(ServerPlayer p) {
         if (!isBat(p)) { BATS.remove(p.getUUID()); return; }
+        if (p.tickCount % 20 == 0 || !BATS.contains(p.getUUID())) Look.show(p, Look.on(Look.BATTED, p));
         if (p.mayFly() && BATS.add(p.getUUID())) {
             p.getAbilities().flying = true;
             p.onUpdateAbilities();
@@ -251,7 +254,7 @@ public final class Upyr extends Kin {
     static void batCannotAttack(AttackEntityEvent e) {
         if (e.getEntity() instanceof ServerPlayer p && isBat(p)) {
             e.setCanceled(true);
-            p.displayClientMessage(Rasy.t("bat.no_attack").withStyle(ChatFormatting.GRAY), true);
+            Say.line(p, Rasy.t("bat.no_attack").withStyle(ChatFormatting.GRAY));
         }
     }
 }

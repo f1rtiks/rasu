@@ -144,7 +144,7 @@ public final class Hromovyk extends Folk {
             }
             count(r);
         }
-        @Override protected void end(Run r) { r.each(80, Entity::discard); }
+        @Override protected void end(Run r) { r.each(80, r::vanish); }
         @Override protected int have(Run r) { return r.s().getInt("n"); }
         @Override protected int need(Run r) { return 3; }
         @Override protected net.minecraft.network.chat.Component hint(Run r) { return r.text(r.s().getInt("c") == 9 ? "now" : "count", r.s().getInt("c")); }

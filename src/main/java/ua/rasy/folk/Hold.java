@@ -58,7 +58,7 @@ public class Hold extends Stage {
         if (health > 0) return Rasy.t("hint.guard", Math.max(0, r.s().getInt("hp") * 100 / health)).append(super.hint(r));
         return r.s().getInt("clock") <= 1 && clear ? Rasy.t("hint.clear") : super.hint(r);
     }
-    @Override protected void end(Run r) { r.each(80, m -> { if (m.isAlive()) m.discard(); }); }
+    @Override protected void end(Run r) { r.each(80, m -> { if (m.isAlive()) r.vanish(m); }); }
 
     /** Хвиля з n ворогів типу type, що йдуть на гравця. */
     public static void foes(Run r, int n, String type) { for (int i = 0; i < n; i++) r.foe(type, 10, 16, 0, 0, null); }

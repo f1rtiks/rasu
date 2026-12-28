@@ -173,7 +173,7 @@ public final class Magmar extends Folk {
         }
         @Override protected int have(Run r) { return r.s().getInt("far"); }
         @Override protected int need(Run r) { return LONG; }
-        @Override protected void end(Run r) { r.each(150, Entity::discard); }
+        @Override protected void end(Run r) { r.each(150, r::vanish); }
     }
 
     // ── III ────────────────────────────────────────────────────────────────
@@ -223,7 +223,7 @@ public final class Magmar extends Folk {
         }
         @Override protected int have(Run r) { return LAST - r.s().getInt("clock"); }
         @Override protected int need(Run r) { return LAST; }
-        @Override protected void end(Run r) { r.each(80, Entity::discard); }
+        @Override protected void end(Run r) { r.each(80, r::vanish); }
         @Override protected Component hint(Run r) { double h = r.s().getDouble("heat"); return good(r) ? r.text("h0", (int) h, band(r)[0], band(r)[1]) : r.text(h < band(r)[0] ? "low" : "high", (int) h, band(r)[0], band(r)[1], r.s().getInt("spare")); }
     }
 
@@ -284,7 +284,7 @@ public final class Magmar extends Folk {
         @Override protected int have(Run r) { return r.s().getInt("n"); }
         @Override protected int need(Run r) { return 3; }
         @Override protected Component hint(Run r) { return r.text("riddle" + ask(r)); }
-        @Override protected void end(Run r) { r.each(80, Entity::discard); }
+        @Override protected void end(Run r) { r.each(80, r::vanish); }
     }
 
     // ── навички ────────────────────────────────────────────────────────────

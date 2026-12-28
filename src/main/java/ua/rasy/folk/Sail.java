@@ -152,7 +152,7 @@ public abstract class Sail extends Stage {
     protected void end(Run r) {
         r.p.stopRiding();
         if (r.entity("seat") != null) r.entity("seat").discard();
-        r.each(120, Entity::discard);
+        r.each(120, r::vanish);
         if (!r.p.onGround() && !landed(r)) r.effect(MobEffects.SLOW_FALLING, 40, 0);
     }
 }

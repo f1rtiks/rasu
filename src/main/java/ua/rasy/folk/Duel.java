@@ -52,7 +52,7 @@ public class Duel extends Stage {
     }
 
     @Override protected void died(Run r, LivingEntity dead, Entity killer) { if (r.s().hasUUID("foe") && r.s().getUUID("foe").equals(dead.getUUID())) r.next(); }
-    @Override protected void end(Run r) { r.each(64, m -> { if (m.isAlive()) m.discard(); }); }
+    @Override protected void end(Run r) { r.each(64, m -> { if (m.isAlive()) r.vanish(m); }); }
     @Override protected boolean percent() { return true; }
     @Override protected int have(Run r) { return Quests.hurt(foe(r)); }
 }

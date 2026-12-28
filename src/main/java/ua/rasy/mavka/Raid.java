@@ -40,14 +40,17 @@ final class Raid {
         return open == null ? c : open;
     }
 
-    /** Нападник за 12–16 блоків від цілі. */
-    static Mob enemy(ServerPlayer p, EntityType<? extends Mob> type, BlockPos target) {
+    static Mob enemy(ServerPlayer p, EntityType<? extends Mob> type, BlockPos target) { return enemy(p, type, target, 0); }
+
+    /** Нападник за 12–16 блоків від цілі; role — у чому його малювати, див. {@link Quests#GUISE}. */
+    static Mob enemy(ServerPlayer p, EntityType<? extends Mob> type, BlockPos target, int role) {
         ServerLevel l = p.serverLevel();
         Mob m = type.create(l);
         if (m == null) return null;
         BlockPos at = spot(l, target, 12, 16, p.getRandom());
         m.moveTo(at.getX() + .5, at.getY(), at.getZ() + .5, p.getRandom().nextFloat() * 360, 0);
         m.finalizeSpawn(l, l.getCurrentDifficultyAt(at), MobSpawnType.EVENT, null);
+        if (role > 0) m.getPersistentData().putInt(Quests.GUISE, role);
         Quests.own(m, p).getPersistentData().putBoolean(RAIDER, true);
         m.setPersistenceRequired();
         for (EquipmentSlot s : EquipmentSlot.values()) m.setDropChance(s, 0);
@@ -55,9 +58,11 @@ final class Raid {
         return m;
     }
 
+    static Mob possessed(ServerPlayer p, EntityType<? extends Mob> type, BlockPos target) { return possessed(p, type, target, 0); }
+
     /** Нападник, який іде лише до цілі: власних бажань у нього не лишається, ходою керує квест. */
-    static Mob possessed(ServerPlayer p, EntityType<? extends Mob> type, BlockPos target) {
-        Mob m = enemy(p, type, target);
+    static Mob possessed(ServerPlayer p, EntityType<? extends Mob> type, BlockPos target, int role) {
+        Mob m = enemy(p, type, target, role);
         if (m == null) return null;
         m.getPersistentData().putBoolean(POSSESSED, true);
         m.goalSelector.removeAllGoals(g -> !(g instanceof net.minecraft.world.entity.ai.goal.FloatGoal));

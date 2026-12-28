@@ -1,5 +1,6 @@
 package ua.rasy.folk;
 
+import ua.rasy.*;
 import java.util.function.Consumer;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.*;
@@ -7,7 +8,6 @@ import net.minecraft.sounds.SoundEvents;
 
 /** Ритм: позначка біжить над хотбаром, присісти треба, коли вона посередині. */
 public class Rhythm extends Stage {
-    private static final int WIDTH = 21;
     private final int seconds, period, misses;
     private Consumer<Run> each = r -> {};
 
@@ -46,10 +46,7 @@ public class Rhythm extends Stage {
             r.s().remove("hit");
         }
         if (r.stage() != this || !r.s().contains("clock")) return;
-        int mark = at * WIDTH / period;
-        MutableComponent c = Component.literal("");
-        for (int i = 0; i < WIDTH; i++) c.append(Component.literal(i == mark ? "◆" : "|").withStyle(i == mark ? ChatFormatting.YELLOW : Math.abs(i - WIDTH / 2) <= 1 ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
-        r.bar(c);
+        Say.beat(r.p, Rasy.t("rhythm.crouch"), at / (double) period);
     }
 
     private void miss(Run r) {
