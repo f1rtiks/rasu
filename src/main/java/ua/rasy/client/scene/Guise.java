@@ -55,9 +55,6 @@ final class Guise extends Act {
         ALL.put("vex", (p, m, x, pt) -> imp(m, x, pt));
         ALL.put("creeper", (p, m, x, pt) -> bomb(m, x, pt));
         // ті самі моби, але свої для кожної раси
-        man("avtomat:husk", "copper", "raw_copper_block", "copper", "verd", "#4a3428", "verd", "#ff8a3a", "claws", "plates tank", 1.02, .2);
-        man("avtomat:skeleton", "iron", "copper", "iron", "iron", "anvil", "verd", "#ffd84a", "bow", "plates ribs", 1, .06);
-        ALL.put("avtomat:creeper", (p, m, x, pt) -> boiler(m, x, pt));
         man("hremlin:pillager", "skin#c8a088", "#7a6a3a", "#5a4e30", "#3e3a34", "dark", "iron", "#ffffff", "crossbow", "helm plates belt lamp", 1, .02);
         man("domovyk:zombie", "#4a4048", "#3a3238", "#4a4048", "#2e282e", "#201c20", "hay", "#ff8a3a", "claws", "rags horns", .96, .4);
         man("domovyk:pillager", "skin#b89880", "#3a3444", "#2a2632", "#2e2a30", "dark", "#a83a3a", "#ffffff", "crossbow", "hood mask pack", 1, .14);
@@ -79,6 +76,7 @@ final class Guise extends Act {
         man("porozhniak:enderman", "#0a0810", "#1a1024", "#0a0810", "#0a0810", "#0a0810", "obsidian", "#ff6af0", "claws", "shards cloak", 1.3, .2);
         // намальовані моделі (tools/rigs)
         rig("chort:vindicator", "crown_guard"); for (int i = 12; i < ROLE.length; i++) rig(ROLE[i], ROLE[i]);
+        rig("avtomat:husk", "rustman"); rig("avtomat:skeleton", "riveter"); rig("avtomat:creeper", "popkettle"); rig("avtomat:cave_spider", "rustmite");
         rig("moroznyk:pillager", "hunter"); rig("moroznyk:vindicator", "stoker"); rig("moroznyk:drowned", "wraith"); rig("moroznyk:husk", "zharyna");
         rig("chuhaister:zombie", "rotwood"); rig("chuhaister:spider", "moss_spider"); rig("chuhaister:vindicator", "opryshok"); rig("chuhaister:pillager", "opryshok_bow"); rig("chuhaister:husk", "crooked"); rig("otaman", "otaman"); rig("vovkulaka:pillager", "hunter"); rig("vovkulaka:vindicator", "hunter"); rig("vovkulaka:wolf", "packwolf"); rig("hound", "hound"); rig("netter", "netter"); rig("priest", "priest"); rig("catcher", "catcher"); rig("parovyk:vindicator", "bandit"); rig("parovyk:pillager", "bandit");
         rig("domovyk:creeper", "keg"); rig("domovyk:zombie", "zlyden"); rig("guard", "crypt_guard"); rig("cutter", "cutter"); rig("ember", "ember"); rig("chief", "chief"); rig("upyr:pillager", "hunter"); rig("upyr:vindicator", "hunter");

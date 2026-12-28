@@ -182,6 +182,7 @@ final class Moves {
             case "stoker" -> FrostMoves.stoker(p, o); case "wraith" -> FrostMoves.wraith(p, o); case "zharyna" -> FrostMoves.zharyna(p, o); case "snizhka" -> FrostMoves.snizhka(p, o); case "zharovar" -> FrostMoves.zharovar(p, o);
             case "buyer_cook" -> DealMoves.cook(p, o); case "buyer_mason" -> DealMoves.mason(p, o); case "buyer_scribe" -> DealMoves.scribe(p, o, false); case "buyer_rogue" -> DealMoves.scribe(p, o, true); case "man_hnat", "man_panas", "man_kyrylo" -> DealMoves.man(p, o, name.substring(4));
             case "kutsyi" -> DealMoves.kutsyi(p, o); case "hazard" -> DealMoves.hazard(p, o); case "potling" -> DealMoves.pot(p, o); case "crown_guard" -> DealMoves.guard(p, o); case "hellclerk" -> DealMoves.clerk(p, o);
+            case "cog_pup" -> CogMoves.pup(p, o); case "jackbox" -> CogMoves.jack(p, o); case "rustmite" -> CogMoves.mite(p, o); case "sentry" -> CogMoves.sentry(p, o); case "dzyhar" -> CogMoves.dzyhar(p, o); case "rustman" -> CogMoves.rustman(p, o); case "riveter" -> CogMoves.riveter(p, o); case "popkettle" -> CogMoves.pop(p, o);
             default -> { stride(p, o, 12, 6, 3, 0, 0); common(p, o, 1); fall(p, o, 5); } }
         cloth(p, o);
         if (tidy) Clear.of(name).fix(p, o);
