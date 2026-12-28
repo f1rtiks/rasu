@@ -54,8 +54,6 @@ final class Guise extends Act {
         ALL.put("vex", (p, m, x, pt) -> imp(m, x, pt));
         ALL.put("creeper", (p, m, x, pt) -> bomb(m, x, pt));
         // ті самі моби, але свої для кожної раси
-        man("moroznyk:pillager", "skin#c8b0a8", "#4a5a6a", "wool", "#3a4654", "dark", "wool", "#8ad8ff", "crossbow", "hood cloak pack", 1.02, .1);
-        ALL.put("moroznyk:blaze", (p, m, x, pt) -> blaze(m, x, pt, "copper", "#ff8a4a", "#ff4a2a"));
         man("chort:piglin_brute", "skin#8a3a34", "#241c22", "skin#8a3a34", "#3a2420", "black", "gold", "#ffd84a", "axe", "tusks horns belt shoulders", 1.16, .18);
         man("avtomat:husk", "copper", "raw_copper_block", "copper", "verd", "#4a3428", "verd", "#ff8a3a", "claws", "plates tank", 1.02, .2);
         man("avtomat:skeleton", "iron", "copper", "iron", "iron", "anvil", "verd", "#ffd84a", "bow", "plates ribs", 1, .06);
@@ -80,6 +78,7 @@ final class Guise extends Act {
         ALL.put("selenit:silverfish", (p, m, x, pt) -> crawler(m, x, pt, "moon", "calcite", "#c8dcff", 1.4));
         man("porozhniak:enderman", "#0a0810", "#1a1024", "#0a0810", "#0a0810", "#0a0810", "obsidian", "#ff6af0", "claws", "shards cloak", 1.3, .2);
         // намальовані моделі (tools/rigs)
+        rig("moroznyk:pillager", "hunter"); rig("moroznyk:vindicator", "stoker"); rig("moroznyk:drowned", "wraith"); rig("moroznyk:husk", "zharyna");
         rig("chuhaister:zombie", "rotwood"); rig("chuhaister:spider", "moss_spider"); rig("chuhaister:vindicator", "opryshok"); rig("chuhaister:pillager", "opryshok_bow"); rig("chuhaister:husk", "crooked"); rig("otaman", "otaman"); rig("vovkulaka:pillager", "hunter"); rig("vovkulaka:vindicator", "hunter"); rig("vovkulaka:wolf", "packwolf"); rig("hound", "hound"); rig("netter", "netter"); rig("priest", "priest"); rig("catcher", "catcher"); rig("parovyk:vindicator", "bandit"); rig("parovyk:pillager", "bandit");
         rig("domovyk:creeper", "keg"); rig("domovyk:zombie", "zlyden"); rig("guard", "crypt_guard"); rig("cutter", "cutter"); rig("ember", "ember"); rig("chief", "chief"); rig("upyr:pillager", "hunter"); rig("upyr:vindicator", "hunter");
         ALL.put("hryfon:phantom", (p, m, x, pt) -> flyer(m, x, pt, "membrane#6a3a3a", "#3a1e22", "#ffb03a", 1.25));
@@ -90,10 +89,11 @@ final class Guise extends Act {
     private record Drawn(String name) implements Body2 { @Override public void draw(Prop p, LivingEntity m, Pix x, float pt) {
         Prop a = Props.act(m);
         double s = a == null ? 0 : a.s(pt);
-        boolean dog = name.equals("hound");
-        if (dog) x.in(0, 0, 0).size(.82);
+        double k = name.equals("hound") ? .82 : name.equals("zharyna") ? 1.4 : 1;
+        if (k != 1) x.in(0, 0, 0).size(k);
         Rig.of(name).draw(m, x, pt, a == null ? 0 : a.now.n(), s);
-        if (dog) x.out();
+        if (k != 1) x.out();
+        if (x.melt == null) Moroznyk.around(name, m, x, a == null ? 0 : a.now.n(), s);
         if (a != null && x.melt == null && name.equals("chief")) Mavka.stoke(x, a.now.n(), s);
     } }
 

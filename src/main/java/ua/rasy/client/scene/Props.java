@@ -61,7 +61,7 @@ public final class Props {
         /** Небо, погляди, сліди й те, що на тілі гравця, на шматки не розпадаються. */
         private boolean melts() {
             if (now.entity() >= 0 && was == null) return false;
-            return switch (now.kind()) { case SKY, SONG, EYES, GAZE, BITTEN, SNOW, GLARE, SCENT, CONE, STARS, SKIES, ALOFT, PULLED, PILLAR, ISLE, WALLS, SPOT, THREAD, THERMAL, SPUN, LEVEL, RAY, VEINS, WERE, SNARED -> false; default -> true; };
+            return switch (now.kind()) { case SKY, SONG, EYES, GAZE, BITTEN, SNOW, SNIZHKA, GLARE, SCENT, CONE, STARS, SKIES, ALOFT, PULLED, PILLAR, ISLE, WALLS, SPOT, THREAD, THERMAL, SPUN, LEVEL, RAY, VEINS, WERE, SNARED -> false; default -> true; };
         }
         boolean mine() { return Minecraft.getInstance().player != null && now.entity() == Minecraft.getInstance().player.getId(); }
     }
@@ -79,7 +79,7 @@ public final class Props {
             if (l.cue()) { Prop p = new Prop(l); p.owner = owner; CUES.add(p); Upyr.cue(p); Mavka.cue(p); Molfar.cue(p); for (Act a : Act.ALL) a.cue(p); if (l.kind() == SHAKE) Edge.shake(l.a()); continue; }
             Prop p = ALL.get(l.key());
             if (p == null) ALL.put(l.key(), p = new Prop(l));
-            if ((l.kind() == DANCE || l.kind() == PRESS || l.kind() == HEARTH || l.kind() == ANVIL || l.kind() == FEATHER || l.kind() == LOAD || l.kind() == PULSAR || l.kind() == SISTER) && Math.abs(p.age - l.age()) > 2) p.age = l.age();      // такт рахує сервер
+            if ((l.kind() == DANCE || l.kind() == PRESS || l.kind() == HEARTH || l.kind() == ANVIL || l.kind() == FEATHER || l.kind() == LOAD || l.kind() == PULSAR || l.kind() == SISTER || l.kind() == SNIZHKA) && Math.abs(p.age - l.age()) > 2) p.age = l.age();      // такт рахує сервер
             p.now = l;
             p.owner = owner;
             p.melt = null;
@@ -127,7 +127,7 @@ public final class Props {
             p.yaw = Mth.rotLerp(.15f, p.yaw, p.now.yaw());
             p.age++; p.life++;
             if (p.entity() instanceof LivingEntity m && m != mc.player) p.was = m;
-            if (p.gone < 0 && (clock - p.heard > SILENCE || p.was != null && p.entity() == null && (p.now.kind() == GUISE || p.now.kind() == GHOST || p.now.kind() == ALPHA || p.now.kind() == RIVAL || p.was.getHealth() > 0))) p.leave(Melt.QUIET, -1);
+            if (p.gone < 0 && (clock - p.heard > SILENCE || p.was != null && p.entity() == null && (p.now.kind() == GUISE || p.now.kind() == GHOST || p.now.kind() == ALPHA || p.now.kind() == RIVAL || p.now.kind() == ZHAROVAR || p.was.getHealth() > 0))) p.leave(Melt.QUIET, -1);
             if (p.gone >= 0 && ++p.gone > (p.melt == null ? FADE : MELT)) { i.remove(); continue; }
             if (p.melt != null) { p.melt.tick(p, mc.level); continue; }
             Upyr.tick(p); Mavka.tick(p); Molfar.tick(p);
