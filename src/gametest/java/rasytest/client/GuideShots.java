@@ -24,7 +24,9 @@ public class GuideShots {
   static void shot(String n){ add(3,()->{ Shots.shot("guide/"+n); System.out.println("[GUIDE] "+n+" "+state()); }); }
   static Object f(Object o,Class<?> c,String n) throws Exception { var q=c.getDeclaredField(n); q.setAccessible(true); return q.get(o); }
   static double num(Object o,String n) throws Exception { return (double)f(o,o.getClass(),n); }
-  static String state() throws Exception { var c=Class.forName("ua.rasy.client.GuideLine"); Object l=f(null,c,"now"); return "at "+mc.player.position()+(l==null?" no line":String.format(Locale.ROOT," s %.2f head %.2f gap %.2f",num(l,"s"),num(l,"head"),num(l,"head")-num(l,"s")))+(f(null,c,"old")==null?"":" melting"); }
+  /** Скільки шляху вже знайдено, чи він закінчений і чи триває пошук. */
+  static String pathInfo(Object w,Class<?> c) throws Exception { var end=w.getClass().getDeclaredMethod("end"); end.setAccessible(true); return " end "+end.invoke(w)+" closed "+f(w,w.getClass(),"closed")+" search "+(f(null,c,"search")!=null); }
+  static String state() throws Exception { var c=Class.forName("ua.rasy.client.GuideLine"); Object l=f(null,c,"now"); return "at "+mc.player.position()+(l==null?" no line":String.format(Locale.ROOT," s %.2f head %.2f gap %.2f",num(l,"s"),num(l,"head"),num(l,"head")-num(l,"s"))+pathInfo(f(l,l.getClass(),"path"),c))+(f(null,c,"old")==null?"":" melting"); }
   static void goal(int x,int z){ gx=x; gz=z; real=false; }
   static void look(int v){ add(4,()->HudShots.cfg("LINE_VARIANT").set(v)); }
   static void tp(double x,double y,double z,float yaw,float pitch,int w){ add(w,()->Shots.srv(p->{ p.teleportTo(p.serverLevel(),X+x,Y+y,Z+z,yaw,pitch); })); }
@@ -39,8 +41,77 @@ public class GuideShots {
     p.setNoGravity(false); p.teleportTo(l,.5,120,.5,0,18); }
   static {
     add(20,()->{ if(!(mc.screen instanceof ua.rasy.client.RaceScreen)) at--; }); add(60,()->mc.screen.keyPressed(257,0,0));
-    add(80,()->{ mc.setScreen(null); io.redspace.ironsspellbooks.player.ClientMagicData.casting=""; Shots.srv(p->{ p.serverLevel().setDayTime(23600); p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"gamerule doDaylightCycle false"); p.setGameMode(GameType.CREATIVE); p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"effect give @p minecraft:night_vision infinite 0 true"); build(p); }); });
-    add(80,()->goal(0,70)); if("2".equals(System.getProperty("rasy.guide.only"))) second(); else if("3".equals(System.getProperty("rasy.guide.only"))) third(); else first(); add(9,()->{ System.out.println("[GUIDE] DONE"); mc.stop(); });
+    add(80,()->{ mc.setScreen(null); io.redspace.ironsspellbooks.player.ClientMagicData.casting=""; Shots.srv(p->{ p.serverLevel().setDayTime(23600); p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"gamerule doDaylightCycle false"); p.setGameMode(GameType.CREATIVE); p.server.getCommands().performPrefixedCommand(p.createCommandSourceStack().withPermission(4).withSuppressedOutput(),"effect give @p minecraft:night_vision infinite 0 true"); if(!walkMode()) build(p); }); });
+    add(80,()->goal(0,70)); if("2".equals(System.getProperty("rasy.guide.only"))) second(); else if(flyMode()) ninth(); else if(walkMode()) fifth(); else if("6".equals(System.getProperty("rasy.guide.only"))) sixth(); else if("8".equals(System.getProperty("rasy.guide.only"))) eighth(); else if("7".equals(System.getProperty("rasy.guide.only"))) seventh(); else if("4".equals(System.getProperty("rasy.guide.only"))) fourth(); else if("3".equals(System.getProperty("rasy.guide.only"))) third(); else first(); add(9,()->{ System.out.println("[GUIDE] DONE"); mc.stop(); });
+  }
+  static boolean flyMode(){ return System.getProperty("rasy.guide.only","").startsWith("9"); } static boolean walkMode(){ return flyMode()||System.getProperty("rasy.guide.only","").startsWith("5"); } static boolean flight,landed; static BlockPos peak; static volatile boolean ready; static double gapMin=1e9,offMax,low=1e9; static int noLine,under,rockets; static boolean walk; static int ticks,lost,sharp,back,cut; static double walked,best=1e9,lx,lz,seenTo,slow; static double aside; static int wide,seen,soft; static final Random RND=new Random(5);
+  /** Автопілот справжнім світом: біжить за лінією, інколи збиваючись убік, і рахує перебудови та злами. -Pguide=5, інший біом: -Pguide=5minecraft:forest. */
+  static void fifth(){ String b=System.getProperty("rasy.guide.only").substring(1); String biome=b.isEmpty()?"minecraft:forest":b;
+    add(100,()->Shots.srv(p->{ var l=p.serverLevel(); mc.execute(()->goal(Integer.MIN_VALUE,0)); var at=l.findClosestBiome3d(h->h.is(net.minecraft.resources.ResourceLocation.parse(biome)),new BlockPos(0,70,0),6400,32,64); System.out.println("[GUIDE] biome "+biome+" "+at); var q=at==null?p.blockPosition():at.getFirst(); l.getChunk(q); int y=l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,q.getX(),q.getZ()); p.setGameMode(GameType.CREATIVE); p.teleportTo(l,q.getX()+.5,y+1,q.getZ()+.5,0,20); }));
+    add(260,()->HudShots.key(32,biome.contains("ocean"))); add(160,()->goal((int)mc.player.getX()+700,(int)mc.player.getZ()-1200)); add(biome.contains("ocean")?900:1800,()->{ if(biome.contains("ocean")) Shots.srv(p->p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.WATER_MOVEMENT_EFFICIENCY).setBaseValue(1)); walk=true; if(System.getProperty("rasy.guide.only").endsWith("ocean")){ UiShots.quest(1,"TR",125); sway=.3; film=0; } lx=mc.player.getX(); lz=mc.player.getZ(); }); 
+    add(5,()->{ walk=false; film=-1; HudShots.key(87,false); HudShots.key(32,false); System.out.printf(Locale.ROOT,"[GUIDE] walk %s: %.0f блоків, без лінії %d тактів, перебудов %d, зламів 40-60: %d, >60: %d, назад >120: %d, найбільше вбік від мети %.0f градусів, понад 35 градусів %d з %d відліків, до мети лишилось %.0f, найдовший такт %.1f мс%n",biome,walked,lost,swaps,soft,sharp,back,aside,wide,seen,Math.hypot(gx-mc.player.getX(),gz-mc.player.getZ()),slow); }); shot("walk_end"); }
+  static double sway=.7; static int film=-1;
+  /** Кадри для відео: підкова зі стін на шляху, гравець петляє. -Pguide=6. */
+  static void sixth(){
+    add(120,()->Shots.srv(p->{ var l=p.serverLevel(); p.setNoGravity(true); p.teleportTo(l,.5,150,.5,0,18); for(int x=-45;x<=45;x++) for(int z=-6;z<=150;z++) for(int y=-3;y<=12;y++){ boolean wall=y>=0&&y<9&&(z>=44&&z<=62&&Math.abs(x)==13||z==62&&Math.abs(x)<=13); put(l,x,y,z,wall?Blocks.STONE_BRICKS:y<-1?Blocks.DIRT:y==-1?Blocks.GRASS_BLOCK:Blocks.AIR); } p.teleportTo(l,.5,140,.5,0,18); p.setNoGravity(false); p.teleportTo(l,.5,Y,.5,0,18); }));
+    add(100,()->{ goal(0,140); }); add(380,()->{ UiShots.quest(1,"TR",125); sway=1.15; film=0; walk=true; lx=mc.player.getX(); lz=mc.player.getZ(); });
+    add(9,()->{ walk=false; film=-1; HudShots.key(87,false); System.out.println("[GUIDE] film: перебудов "+swaps+", зламів "+sharp+", назад "+back+" "+mc.player.position()); });
+  }
+  /** Купівля клавішею H вісім разів: довге й коротке утримання, утримання з розривом в один такт; рахує, скільки спрацювало. -Pguide=8. */
+  static void eighth(){
+    add(20,()->{ real=true; look0(); Shots.srv(p->{ var l=p.serverLevel(); l.setDayTime(18000); p.setGameMode(GameType.SURVIVAL); p.setExperienceLevels(100); p.setInvulnerable(true); p.teleportTo(l,X+.5,Y,Z+.5,0,18); System.out.println("[GUIDE] start "+Quests.start(p)); var z=EntityType.ZOMBIE.create(l); z.moveTo(X+.5,Y,Z+27.5); z.setNoAi(true); z.setPersistenceRequired(); l.addFreshEntity(z); }); });
+    add(150,()->UiShots.quest(1,"TR",125)); int[] hold={20,20,13,13,20,20,30,8};
+    for(int i=0;i<8;i++){ int n=i; add(2,()->{ if(n==0) film=0; Shots.srv(p->{ Quests.data(p).remove("guide"); Quests.second(p); }); }); key(72,false,7+3*n%11);
+      if(n==4||n==5){ key(72,true,7); key(72,false,1); key(72,true,hold[n]-8); } else key(72,true,hold[n]); key(72,false,24);
+      add(2,()->Shots.srv(p->System.out.println("[GUIDE] купівля "+n+" утримання "+hold[n]+" тактів"+(n==4||n==5?" з розривом":"")+": "+(Quests.data(p).getCompound("guide").isEmpty()?"НІ":"так")+" рівнів "+p.experienceLevel))); }
+    add(5,()->film=-1);
+    // сервер довго шукає місце: кнопка повна, по ній біжить відблиск
+    add(8,()->Shots.srv(p->{ Quests.data(p).remove("guide"); Quests.second(p); })); add(5,()->{ var c=Class.forName("ua.rasy.client.GuideLine"); var w=c.getDeclaredField("waiting"); w.setAccessible(true); w.set(null,60); var q=c.getDeclaredField("asked"); q.setAccessible(true); var o=Class.forName("ua.rasy.client.QuestOverlay").getDeclaredMethod("quest"); o.setAccessible(true); q.set(null,((RasyNet.Quest)o.invoke(null)).offer()); }); shot("wait_0"); add(6,()->{}); shot("wait_1"); add(70,()->{}); shot("wait_end");
+  }
+  /** Політ на елітрах уздовж лінії й приземлення: -Pguide=9, інший біом -Pguide=9minecraft:windswept_hills. */
+  static void ninth(){ String b=System.getProperty("rasy.guide.only").substring(1); String biome=b.isEmpty()?"minecraft:windswept_hills":b;
+    add(100,()->Shots.srv(p->{ var l=p.serverLevel(); mc.execute(()->goal(Integer.MIN_VALUE,0)); var at=l.findClosestBiome3d(h->h.is(net.minecraft.resources.ResourceLocation.parse(biome)),new BlockPos(0,70,0),6400,32,64); var o=at.getFirst(); peak=o; var q=o.offset(-170,0,-290); for(int i=-3;i<=26;i++) for(int j=-5;j<=5;j++) l.getChunk((int)(q.getX()+170*i/20.0)/16+j,(int)(q.getZ()+290*i/20.0)/16); int y=l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,q.getX(),q.getZ()); System.out.println("[GUIDE] fly "+biome+" "+q+" "+y); p.setGameMode(GameType.SURVIVAL); p.setInvulnerable(true); p.setItemSlot(EquipmentSlot.CHEST,new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.ELYTRA)); p.teleportTo(l,q.getX()+.5,y+1,q.getZ()+.5,0,10); ready=true; }));
+    add(200,()->{ if(!ready){ at--; } }); add(60,()->goal(peak.getX(),peak.getZ())); add(20,()->Shots.srv(p->{ p.serverLevel().setDayTime(13200); p.teleportTo(p.serverLevel(),p.getX(),p.getY()+35,p.getZ(),20,0); }));
+    add(700,()->{ Shots.srv(p->{ p.startFallFlying(); p.server.tickRateManager().setTickRate(10); }); mc.player.startFallFlying(); UiShots.quest(1,"TR",125); film=0; flight=true; });
+    add(5,()->{ flight=false; film=-1; Shots.srv(p->p.server.tickRateManager().setTickRate(20)); HudShots.key(87,false); System.out.printf(Locale.ROOT,"[GUIDE] політ: без лінії %d тактів, перебудов %d, найменше попереду %.1f, найбільше від лінії %.1f, лінія в землі %d, найнижче над землею %.1f, до мети %.0f, %s%n",noLine,swaps,gapMin,offMax,under,low,Math.hypot(gx-mc.player.getX(),gz-mc.player.getZ()),state()); }); }
+  /** Чи рівна лінія: скільки разів змінює підйом на спуск і на скільки відходить убік від прямої. */
+  static Object shape; static void shape(Object w) throws Exception { if(w==shape) return; Object o=shape; shape=w; if(o==null) return; var e=o.getClass().getDeclaredMethod("end"); e.setAccessible(true); double n=(double)e.invoke(o),ax=m(o,"x",0),az=m(o,"z",0),bx=m(o,"x",n)-ax,bz=m(o,"z",n)-az,len=Math.max(1,Math.hypot(bx,bz)),side=0,top=-1e9,bot=1e9; int waves=0,sign=0;
+    for(double u=0;u+4<n;u+=4){ side=Math.max(side,Math.abs((m(o,"x",u)-ax)*bz-(m(o,"z",u)-az)*bx)/len); double dy=(m(o,"y",u+4)-m(o,"y",u))/4; top=Math.max(top,m(o,"y",u)); bot=Math.min(bot,m(o,"y",u)); int g=dy>.05?1:dy<-.05?-1:0; if(g!=0){ if(sign!=0&&g!=sign) waves++; sign=g; } }
+    System.out.printf(Locale.ROOT,"[GUIDE] shape air %s length %.0f aside %.2f waves %d y %.0f..%.0f%n",f(o,o.getClass(),"air"),n,side,waves,bot,top); }
+  static void fly() throws Exception { var p=mc.player; ticks++; Object n=f(null,Class.forName("ua.rasy.client.GuideLine"),"now"); double left=Math.hypot(gx-p.getX(),gz-p.getZ());
+    if(ticks%2==0){ mc.getToasts().clear(); Shots.shot("guide/film_"+String.format("%03d",film++)); }
+    if(n==null){ noLine++; if(ticks%20==0) System.out.println("[GUIDE] no line at "+p.position()+" left "+left); }
+    if(n!=null&&p.isFallFlying()){ Object w=f(n,n.getClass(),"path"); double s=num(n,"s"),h=num(n,"head"),t=Math.min(h,s+Math.max(8,p.getDeltaMovement().length()*16)); double x=m(w,"x",t),y=m(n,"y",t),z=m(w,"z",t); double d=Math.hypot(Math.hypot(p.getX()-m(w,"x",s),p.getZ()-m(w,"z",s)),p.getY()-m(w,"y",s)); if(ticks>30){ gapMin=Math.min(gapMin,left<70?1e9:h-s); offMax=Math.max(offMax,Math.hypot(p.getX()-m(w,"x",s),p.getZ()-m(w,"z",s))); }
+      shape(w); if((boolean)f(w,w.getClass(),"air")) for(double u=s;u<h;u+=4){ var q=BlockPos.containing(m(w,"x",u),m(w,"y",u),m(w,"z",u)); if(mc.level.isLoaded(q.atY(63))){ double g=m(n,"y",u)-mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING,q.getX(),q.getZ()); low=Math.min(low,g); if(g<0) under++; } }
+      double yaw=Math.toDegrees(Math.atan2(z-p.getZ(),x-p.getX()))-90, pitch=-Math.toDegrees(Math.atan2(y+Math.min(4,left/20)-p.getY(),Math.hypot(x-p.getX(),z-p.getZ())));
+      p.setYRot(p.getYRot()+(float)Math.max(-5,Math.min(5,((yaw-p.getYRot()+540)%360+360)%360-180))); p.setXRot(p.getXRot()+(float)Math.max(-4,Math.min(4,pitch-p.getXRot())));
+      if((left>120||left>25&&y>p.getY()-2)&&p.getDeltaMovement().length()<1.0&&ticks%20==0){ rockets++; Shots.srv(q->q.serverLevel().addFreshEntity(new net.minecraft.world.entity.projectile.FireworkRocketEntity(q.serverLevel(),new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.FIREWORK_ROCKET),q))); } }
+    else if(n!=null){ shape(f(n,n.getClass(),"path")); if(!landed){ landed=true; System.out.println("[GUIDE] приземлився, до мети "+(int)left+" "+state()); } if(ticks%60==0) System.out.println("[GUIDE] земля "+(int)left+" "+state()+" air "+f(f(n,n.getClass(),"path"),f(n,n.getClass(),"path").getClass(),"air")); Object w=f(n,n.getClass(),"path"); double s=num(n,"s"),h=num(n,"head"),t=Math.min(h,s+3); p.setYRot((float)Math.toDegrees(Math.atan2(m(w,"z",t)-p.getZ(),m(w,"x",t)-p.getX()))-90); p.setXRot(20); HudShots.key(87,true); HudShots.key(32,p.horizontalCollision||p.isInWater()); } }
+  /** Озеро на прямій до мети, берег поруч: лінія має вести водою навпростець. -Pguide=7. */
+  static void seventh(){
+    add(120,()->Shots.srv(p->{ var l=p.serverLevel(); p.setNoGravity(true); p.teleportTo(l,.5,150,.5,0,18); for(int x=-55;x<=45;x++) for(int z=-6;z<=150;z++){ boolean lake=Math.hypot((x+18)/40.0,(z-58)/44.0)<1; for(int y=-4;y<=12;y++) put(l,x,y,z,y<-3?Blocks.SANDSTONE:y<=-1?(lake?Blocks.WATER:y==-1?Blocks.GRASS_BLOCK:Blocks.DIRT):Blocks.AIR); } p.teleportTo(l,.5,140,.5,0,18); p.setNoGravity(false); p.teleportTo(l,.5,Y,.5,0,18); }));
+    add(100,()->{ goal(0,140); }); add(500,()->{ UiShots.quest(1,"TR",125); sway=.4; film=0; walk=true; lx=mc.player.getX(); lz=mc.player.getZ(); });
+    add(9,()->{ walk=false; film=-1; HudShots.key(87,false); System.out.println("[GUIDE] water: перебудов "+swaps+", зламів "+sharp+", назад "+back+" "+mc.player.position()); });
+  }
+  static double ang(Object w,double u) throws Exception { return Math.atan2(m(w,"z",u+2)-m(w,"z",u),m(w,"x",u+2)-m(w,"x",u)); }
+  static double m(Object w,String n,double u) throws Exception { var q=w.getClass().getDeclaredMethod(n,double.class); q.setAccessible(true); return (double)q.invoke(w,u); }
+  static Object path; static double checked;
+  static void pilot() throws Exception { var p=mc.player; ticks++; walked+=Math.min(3,Math.hypot(p.getX()-lx,p.getZ()-lz)); lx=p.getX(); lz=p.getZ(); Object n=f(null,Class.forName("ua.rasy.client.GuideLine"),"now"); double yaw=Math.atan2(gz-p.getZ(),gx-p.getX());
+    if(n==null) lost++; else { Object w=f(n,n.getClass(),"path"); double s=num(n,"s"),h=num(n,"head"); double x=m(w,"x",Math.min(h,s+(p.isInWater()?6:3))),z=m(w,"z",Math.min(h,s+(p.isInWater()?6:3))); yaw=Math.atan2(z-p.getZ(),x-p.getX());
+      if(w!=path){ path=w; checked=1; } while(checked+5<h){ double d=Math.toDegrees(ang(w,checked+3)-ang(w,checked)); d=Math.abs(((d+540)%360+360)%360-180); double o=Math.abs(((Math.toDegrees(ang(w,checked)-Math.atan2(gz-m(w,"z",checked),gx-m(w,"x",checked)))+540)%360+360)%360-180); aside=Math.max(aside,o); if(o>35) wide++; seen++; if(d>40){ if(d<=60) soft++; else if(d>120) back++; else sharp++; checked+=4; Shots.shot("guide/break_"+ticks); System.out.printf(Locale.ROOT,"[GUIDE] злам %.0f у %.0f %.0f%n",d,m(w,"x",checked),m(w,"z",checked)); } checked+=.5; } }
+    double off=Math.sin(ticks/(film<0?37.0:22.0))*sway; p.setYRot((float)Math.toDegrees(yaw+off)-90); p.setXRot(20); HudShots.key(87,true); p.setSprinting(!p.isInWater()); HudShots.key(32,p.horizontalCollision||p.isInWater()); if(film>=0){ mc.getToasts().clear(); if(ticks%2==0) Shots.shot("guide/film_"+String.format("%03d",film++)); } else if(ticks%220==0) Shots.shot("guide/walk_"+ticks/220); }
+  static Object line; static int swaps;
+  /** Скільки разів лінію замінено відтоді, як питали востаннє. */
+  static void swaps(String n){ add(2,()->{ System.out.println("[GUIDE] "+n+" перебудов: "+swaps+" "+state()); Shots.shot("guide/"+n); swaps=0; }); }
+  static void walk(int k,int w){ key(k,true,w); key(k,false,2); }
+  /** Коли лінія перебудовується: -Pguide=4. Відхід на 3..14 блоків, далі 15, стіна між гравцем і лінією, стрибки, біг осторонь. */
+  static void fourth(){
+    tp(.5,0,.5,0,18,60); swaps("away_0"); for(double x:new double[]{-2.5,-6.5,-10.5,-13.5}){ tp(x,0,2.5,-20,18,50); swaps("away"+(int)-x); }
+    add(60,()->Shots.srv(p->{ var l=p.serverLevel(); for(int x=-40;x<-14;x++) for(int z=-6;z<=74;z++) for(int y=-3;y<=9;y++) put(l,x,y,z,y<0?Blocks.GRASS_BLOCK:Blocks.AIR); }));
+    tp(.5,0,.5,0,18,60); swaps("reset"); tp(-18.5,0,1.5,-40,18,60); swaps("away19");
+    tp(.5,0,.5,0,18,80); swaps("back"); add(2,()->Shots.srv(p->{ for(int z=-6;z<8;z++) for(int y=0;y<5;y++) put(p.serverLevel(),-4,y,z,Blocks.STONE); for(int x=-14;x<-4;x++) for(int y=0;y<5;y++) put(p.serverLevel(),x,y,7,Blocks.STONE); })); tp(-7.5,0,1.5,-40,18,20); swaps("wall_1s"); add(50,()->{}); swaps("wall_3s");
+    add(2,()->Shots.srv(p->{ for(int z=-6;z<8;z++) for(int y=0;y<5;y++) put(p.serverLevel(),-4,y,z,Blocks.AIR); for(int x=-14;x<-4;x++) for(int y=0;y<5;y++) put(p.serverLevel(),x,y,7,Blocks.AIR); }));
+    tp(.5,0,.5,0,18,80); swaps("reset2"); add(2,()->Shots.srv(p->p.teleportTo(p.serverLevel(),X-5.5,Y,Z+.5,0,18))); key(341,true,1); key(32,true,1); key(87,true,1); for(int i=0;i<9;i++) add(10,()->System.out.println("[GUIDE] run "+state())); swaps("run_side"); key(87,false,2); key(32,false,2); key(341,false,2);
   }
   /** Великі перепади: урвище вниз, стіна вгору, мета під землею: -Pguide=3. */
   static void third(){
@@ -83,9 +154,11 @@ public class GuideShots {
   @SubscribeEvent static void tick(ClientTickEvent.Post e) throws Exception {
     if(!Boolean.getBoolean("rasy.guide")) return;
     if(!made){ if(mc.screen instanceof TitleScreen && ++t>20){ made=true; t=0; var s=new LevelSettings("guide"+System.currentTimeMillis(),GameType.SURVIVAL,false,Difficulty.EASY,true,new GameRules(),WorldDataConfiguration.DEFAULT); s.gameRules().getRule(GameRules.RULE_DOMOBSPAWNING).set(false,null);
-        mc.createWorldOpenFlows().createFreshLevel(s.levelName(),s,new WorldOptions(42,false,false),r->r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(WorldPresets.FLAT).value().createWorldDimensions(),mc.screen); } return; }
+        mc.createWorldOpenFlows().createFreshLevel(s.levelName(),s,new WorldOptions(42,false,false),r->r.registryOrThrow(Registries.WORLD_PRESET).getHolderOrThrow(walkMode()?WorldPresets.NORMAL:WorldPresets.FLAT).value().createWorldDimensions(),mc.screen); } return; }
     if(mc.player==null) return;
-    if(!real&&at>4) ua.rasy.client.QuestOverlay.show(show!=null?show:gx==Integer.MIN_VALUE?RasyNet.Quest.NONE:new RasyNet.Quest(Component.literal("Лінія"),List.of(new RasyNet.Step(Component.literal("Дійди до мети"),0,1,false)),Component.empty(),-1,true,gx,gz,gy,Component.empty(),RasyNet.Offer.NONE));
+    if(!real&&at>4) ua.rasy.client.QuestOverlay.show(show!=null?show:gx==Integer.MIN_VALUE?RasyNet.Quest.NONE:new RasyNet.Quest(Component.literal("Лінія"),List.of(new RasyNet.Step(Component.literal("Дійди до мети"),0,1,false)),Component.empty(),-1,true,gx,gz,gy,Component.literal(film>=0?"Дійди до мети за лінією.":""),RasyNet.Offer.NONE));
+    if(at>4){ Object o=f(null,Class.forName("ua.rasy.client.GuideLine"),"now"); if(o!=null&&o!=line){ if(line!=null) swaps++; line=o; } }
+    if(flight) fly(); else if(walk) pilot(); else if(film>=0&&"8".equals(System.getProperty("rasy.guide.only"))) Shots.shot("guide/buy_"+String.format("%03d",film++));
     if(++t<wait||at>=LIST.size()) return; t=0; var d=LIST.get(at++); wait=d.after(); d.a().run();
   }
 }

@@ -937,6 +937,8 @@
   "rasy.hint.heart.won": "Серце пущі вкривається новим листям.",
   "rasy.guide.up": "Підйом %s м",
   "rasy.guide.down": "Спуск %s м",
+  "rasy.guide.wait": "Шукаю шлях…",
+  "rasy.guide.goal": "До мети:",
   "rasy.guide.far": "%s м",
   "rasy.guide.buy": "Показати шлях",
   "rasy.guide.other": "Показати інше місце",
