@@ -54,11 +54,9 @@ public final class GuideLine {
         }
 
         /** Де починається лінія: у польоті далі від обличчя. */
-        double from() { return path.air ? 3 : FROM; }
+        double from() { return path instanceof SkyPath w ? 3 / Math.hypot(1, w.slope(s + 1)) : FROM; }
 
-        /** Наскільки початок лінії в польоті опущено чи піднято, щоб він був під гравцем; за join блоків різниця рівно сходить на нуль: зазвичай аж на кінці, а перед деревом чи схилом раніше, щоб пройти над ними. */
-        double shift, join;
-        double y(double u) { return path.y(u) + (path.air ? shift * c1(1 - (u - s) / Math.max(1, Math.min(join, head - s))) : 0); }
+        double y(double u) { return path.y(u); }
 
         /** У польоті далека частина товща, щоб її було видно. */
         double wide(double u) { return path.air ? 1 + Math.max(0, u - s) / 110 : 1; }
@@ -124,7 +122,7 @@ public final class GuideLine {
         if (search != null) return;
         if (now == null) { if (rest == 0) seek(p); return; }
         LinePath w = now.path;
-        if (w.air) { if (rest == 0) land(p); return; }
+        if (w instanceof SkyPath a) { a.tick(gx, gz, gy); if (rest == 0) land(p); return; }
         double me = Math.hypot(p.getX() - w.x(now.s), p.getZ() - w.z(now.s)), high = p.onGround() ? w.off(now.s, p.getY()) : 0;
         double shift = Math.hypot(gx - w.goalX, gz - w.goalZ), left = Math.hypot(gx - p.getX(), gz - p.getZ());
         boolean moved = shift > Math.max(4, left * .25);
@@ -140,9 +138,6 @@ public final class GuideLine {
 
     /** Скільки тактів поспіль під ногами немає землі. */
     private static int aloft;
-    /** Довжина лінії в польоті й відхід убік та за висотою, після якого вона росте заново. */
-    private static final double LONG = 160, DRIFT = 24, SINK = 32, UNDER = 4;
-
     /** Елітри, літальні навички, корабель чи дракон; звичайний стрибок або падіння зі сходинки не рахується. */
     private static boolean flying(LocalPlayer p) {
         var ride = p.getRootVehicle();
@@ -152,27 +147,17 @@ public final class GuideLine {
         return aloft >= 25;
     }
 
-    /** Лінія в польоті: тягнеться від гравця повітрям, а намальоване лишається на місці. */
+    /** Лінія в польоті: пряма від гравця до мети; наново росте, лише коли мета зовсім інша. */
     private static void sky(LocalPlayer p) {
         search = null;
-        if (now == null || !now.path.air || strayed(p)) {
-            LinePath w = LinePath.sky(p.level(), p.getX(), Math.max(p.getY() - UNDER, low(p)), p.getZ(), gx, gz);
+        if (now == null || !(now.path instanceof SkyPath) || Math.hypot(gx - now.path.goalX, gz - now.path.goalZ) > 24 || now.s < 100) {
             melt();
+            SkyPath w = new SkyPath(p.level(), p.position(), gx, gz, gy);
             now = new Line(w);
-            now.speed = speed;
-            w.fly(LONG + HIDDEN, gx, gz, gy);
-            now.head = Math.min(w.end(), LONG * .4);
+            now.s = now.head = w.here();
             unseen = 0;
         }
-        now.path.fly(now.head + HIDDEN + speed * .3, gx, gz, gy);
-    }
-
-    /** Найнижче місце для лінії під гравцем. */
-    private static double low(LocalPlayer p) { return LinePath.floorAt(p.level(), p.getX(), p.getY(), p.getZ()) + 1.2; }
-
-    private static boolean strayed(LocalPlayer p) {
-        LinePath w = now.path;
-        return Math.hypot(p.getX() - w.x(now.s), p.getZ() - w.z(now.s)) > DRIFT || Math.abs(p.getY() - UNDER - w.y(now.s)) > SINK;
+        if (now.path instanceof SkyPath w) w.tick(gx, gz, gy);
     }
 
     /** Приземлився: повітряна лінія тане, щойно знайдено дорогу по землі. */
@@ -301,19 +286,21 @@ public final class GuideLine {
         if (old != null && (old.k -= dt / MELT) <= 0) old = null;
         Line n = now;
         if (n == null) return;
-        double best = 1e9, s = n.s, far = n.path.air ? LONG : FAR, near = n.path.air ? far - 6 : NEAR;
+        if (n.path instanceof SkyPath w) {
+            double was0 = n.head - n.s;
+            w.aim(at, dt);
+            n.s = w.here();
+            n.head = n.s + Math.min(w.reach(), was0 + dt * 120);
+            return;
+        }
+        double best = 1e9, s = n.s, far = FAR, near = NEAR;
         // гравець може йти осторонь і зрізати кут, тож дивимось далеко вперед, але дальше місце має бути помітно ближчим
-        for (double u = Math.max(0, n.s - 3); u <= Math.min(n.path.end(), n.s + (n.path.air ? 40 : far + near)); u += n.path.air ? .4 : .1) {
+        for (double u = Math.max(0, n.s - 3); u <= Math.min(n.path.end(), n.s + far + near); u += .1) {
             double d = Math.hypot(n.path.x(u) - at.x, n.path.z(u) - at.z) + .3 * Math.max(0, Math.abs(u - n.s) - 1);
             if (d < best) { best = d; s = u; }
         }
         n.s += (s - n.s) * Math.min(1, dt * 15);
-        if (n.path.air) n.shift += (Math.max(at.y - UNDER, n.path.roof(at.x, at.y, at.z) + 1.2) - n.path.y(n.s) - n.shift) * Math.min(1, dt * 4);
         double gap = n.head - n.s;
-        if (n.path.air) {
-            double to = n.shift < 0 ? n.path.rise(n.s, -n.shift, Math.max(4, gap)) : gap;
-            n.join = n.join == 0 ? to : n.join + (to - n.join) * Math.min(1, dt * (to < n.join ? 8 : 1.5));
-        }
         if (gap <= near) n.go = true;
         if (gap >= far - .35) n.go = false;
         // гравець зрізав кут і опинився біля кінця лінії: кінець тікає швидше
@@ -450,7 +437,7 @@ public final class GuideLine {
             double k = l.size(u) * l.wide(u);
             double[][] cut = null;
             if (k > .02) {
-                double a = l.path.turn(u), w = wide * k, h = tall * k, x = l.path.x(u) - c.x, z = l.path.z(u) - c.z, y = l.y(u) - c.y + LIFT + (tall - h) * .3, nx = -Math.sin(a) * w, nz = Math.cos(a) * w;
+                double a = l.path.turn(u), w = wide * k, h = tall * k * (l.path instanceof SkyPath g ? Math.min(4, Math.hypot(1, g.slope(u))) : 1), x = l.path.x(u) - c.x, z = l.path.z(u) - c.z, y = l.y(u) - c.y + LIFT + (tall - h) * .3, nx = -Math.sin(a) * w, nz = Math.cos(a) * w;
                 cut = new double[][]{{x - nx, y, z - nz}, {x - nx, y + h, z - nz}, {x + nx, y + h, z + nz}, {x + nx, y, z + nz}};
             }
             if (prev != null && cut != null) {

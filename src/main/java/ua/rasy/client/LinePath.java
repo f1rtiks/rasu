@@ -16,13 +16,13 @@ import ua.rasy.RasyNet;
  * відліки за STEP блока, місце двічі згладжене, висота — найвищий блок поруч, теж двічі згладжений, тож лінія не ріже землю.
  * Показані відліки більше не міняються, а ще не показаний хвіст перераховується наново, коли видно далі: так обхід починається завчасу, без зламів.
  */
-final class LinePath {
+class LinePath {
     static final double STEP = .2;
     /** Радіус згладжування у відліках і скільки відліків наприкінці ще може змінити продовження. */
     private static final double STEEP = 3.5;
     private static final int R = 6, TAIL = R * 2, LAST = TAIL + R * 2;
 
-    private final Level level;
+    final Level level;
     int goalX, goalZ;
     /** Ламана за клітинками, зглажене місце, висота землі під ним і висота лінії. */
     private final DoubleArrayList rx = new DoubleArrayList(), ry = new DoubleArrayList(), rz = new DoubleArrayList(),
@@ -41,77 +41,11 @@ final class LinePath {
         rx.add(px); ry.add(ground(level, from)); rz.add(pz);
     }
 
-    // ── у повітрі ──────────────────────────────────────────────────────────
-
-    /** Лінія для польоту: не шукає дороги по землі, а йде до мети прямо й на одній висоті; лише над горами рівно піднімається, а біля мети спускається. */
+    /** Лінія польоту, див. SkyPath. */
     boolean air;
-    /** Напрям кінця, радіани, його нахил і чи відомо землю попереду. */
-    private double way, tilt;
-    /** Просвіт над землею, найкрутіший підйом чи спуск і на скільки блоків дивитися вперед. */
-    private static final double CLEAR = 8, STEEPEST = .8, AHEAD = 200;
-
-    /** Верх землі під цим місцем. */
-    static double floorAt(Level level, double px, double py, double pz) { return new LinePath(level, BlockPos.containing(px, py, pz), px, pz, 0, 0).roof(px, py, pz); }
-
-    static LinePath sky(Level level, double px, double py, double pz, int goalX, int goalZ) {
-        LinePath w = new LinePath(level, BlockPos.containing(px, py, pz), px, pz, goalX, goalZ);
-        w.air = true; w.way = Math.atan2(goalZ + .5 - pz, goalX + .5 - px);
-        w.x.add(px); w.y.add(py); w.z.add(pz);
-        return w;
-    }
-
-    /** Домальовує політ до місця to; deep — висота мети. */
-    void fly(double to, int gx, int gz, int deep) {
-        goalX = gx; goalZ = gz;
-        double need = 0;
-        for (int i = 0; end() < to && !closed; i++) {
-            int n = y.size() - 1;
-            double px = x.getDouble(n), py = y.getDouble(n), pz = z.getDouble(n), left = Math.hypot(gx + .5 - px, gz + .5 - pz);
-            if (left < 1.5) { closed = there = true; return; }
-            // біля мети повертаємо крутіше, щоб не кружляти довкола неї
-            double off = Math.IEEEremainder(Math.atan2(gz + .5 - pz, gx + .5 - px) - way, Math.PI * 2), max = STEP * Math.max(.05, 3 / left);
-            way += Math.max(-max, Math.min(max, off));
-            if (i % 10 == 0) need = climb(px, py, pz, left, deep);
-            // спуск починається здалеку, щоб його можна було пролетіти
-            double low = goal(deep, py) + 2 - py, flat = left < Math.max(50, -low * 2.5) ? Math.max(-1.2, low / left) : 0;
-            tilt += (Math.min(STEEPEST, Math.max(need, flat)) - tilt) * .1;
-            double nx = px + Math.cos(way) * STEP, nz = pz + Math.sin(way) * STEP, top = roof(nx, py, nz);
-            if (top < -1e8 && !known(nx, nz)) return;          // далі світ ще не завантажено
-            x.add(nx); y.add(Math.max(py + tilt * STEP, top + 1.5)); z.add(nz);
-        }
-    }
-
-    /** Найменший нахил, з яким лінія пройде над усім, що попереду. */
-    private double climb(double px, double py, double pz, double left, int deep) {
-        double need = -STEEPEST;
-        for (double d = 2; d <= Math.min(AHEAD, left - 4); d += d < 40 ? 3 : 6) {
-            double top = crest(px + Math.cos(way) * d, py, pz + Math.sin(way) * d, way), gap = Math.min(CLEAR, 2 + left * .1);
-            if (top < -1e8) return Math.max(need, 0);              // далі не видно: не знижуємось, раптом там гора
-            need = Math.max(need, (top + gap - py) / d);
-        }
-        return need;
-    }
-
-    private double goal(int deep, double py) { double t = roof(goalX + .5, py, goalZ + .5); return t < -1e8 ? py - 2 : level.dimensionType().hasCeiling() && deep != RasyNet.Quest.FLAT ? deep : t; }
-
-    /** Найвище місце під лінією та обабіч неї: крона збоку теж її закриває. */
-    private double crest(double px, double py, double pz, double way) {
-        double sx = -Math.sin(way) * 1.5, sz = Math.cos(way) * 1.5;
-        return Math.max(roof(px, py, pz), Math.max(roof(px + sx, py, pz + sz), roof(px - sx, py, pz - sz)));
-    }
-
-    /** На якій відстані від s лінія, опущена на deep, має вже повернутися на свій шлях, щоб не зачепити крон і схилів; не більше за max. */
-    double rise(double s, double deep, double max) {
-        double best = max;
-        for (double d = 3; d < best; d += 2) {
-            double u = s + d, top = crest(x(u), y(u), z(u), Math.atan2(z(u + 1) - z(u - 1), x(u + 1) - x(u - 1))), room = Math.max(0, y(u) - top - 1.5);
-            if (top > -1e8 && room < deep) best = Math.min(best, d / (1 - room / deep));
-        }
-        return Math.max(4, best);
-    }
 
     /** Чи завантажено це місце; hasChunkAt на клієнті завжди каже «так». */
-    private boolean known(double px, double pz) { return level.isLoaded(BlockPos.containing(px, level.getSeaLevel(), pz)); }
+    boolean known(double px, double pz) { return level.isLoaded(BlockPos.containing(px, level.getSeaLevel(), pz)); }
 
     /** Верх землі або дерев; під стелею Незеру — підлога під лінією. -1e9, поки не завантажено. */
     double roof(double px, double py, double pz) {
@@ -232,7 +166,6 @@ final class LinePath {
 
     /** Чи змінилася земля на відтинку: хтось поставив або зламав блок. */
     boolean stale(double from, double to) {
-        if (air) return false;
         for (int i = Math.max(0, (int) (from / STEP)); i < Math.min(h.size(), to / STEP); i += 2) {
             if (!level.isLoaded(BlockPos.containing(x.getDouble(i), ry.getDouble(i), z.getDouble(i)))) continue;
             if (Math.abs(probe(i) - h.getDouble(i)) > .3) return true;
