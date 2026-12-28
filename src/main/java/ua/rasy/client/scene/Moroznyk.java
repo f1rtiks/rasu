@@ -210,7 +210,7 @@ final class Moroznyk extends Act {
             for (int i = 0; i < 90 * fall; i++) { double q = x.loop(i, .22), w = n == 1 ? 130 : 300; x.spark("#ffffff", (rnd(i, 1) - .5) * w + x.sn(1.2, 5, i), (n == 1 ? 90 : 130) * (1 - q), (rnd(i, 2) - .5) * w, 2.6); }
         }
         if (k > .02) {
-            x.in(0, y + floor(p, 0, 0, 0), z).ry(turn).size(k); Rig.of("snizhka").still(x, Moves.of("snizhka", o)); x.out();
+            x.in(0, y + Math.max(0, Kit.ground(p.now.at(), 0, 0)), z).ry(turn).size(k); Rig.of("snizhka").still(x, Moves.of("snizhka", o)); x.out();
             x.glow("#9fe4ff", 0, y + 16 * k, z, 70 * k, .3);
             for (int i = 0; i < 12; i++) { double q = x.loop(i, .4), a = rnd(i, 1) * 6.283 + x.t; x.spark("#e8f8ff", Math.cos(a) * 16, y + q * 34, z + Math.sin(a) * 16, 2 * Math.sin(q * 3.14)); }
         }
@@ -392,7 +392,11 @@ final class Moroznyk extends Act {
     }
 
     /** Верх землі разом зі снігом під точкою; y — де вона, на думку сервера. */
-    private static double floor(Prop p, double dx, double y, double dz) { double g = Kit.ground(p.now.at().add(0, y / 16, 0), dx, dz); return Double.isNaN(g) ? y : y + g; }
+    private static double floor(Prop p, double dx, double y, double dz) {
+        double g = Kit.ground(p.now.at().add(0, y / 16, 0), dx, dz), top = Double.isNaN(g) ? 0 : g;
+        for (int i = 0; i < 8; i++) { double q = Kit.ground(p.now.at().add(0, y / 16, 0), dx + Math.cos(i * .785) * 40, dz + Math.sin(i * .785) * 40); if (q > top && q - (Double.isNaN(g) ? 0 : g) < 4) top = q; }      // поряд може лежати сніг
+        return y + top;
+    }
 
     private static void chilled(Prop p, Pix x, double s) {
         double q = cl(s / 1.3); int n = p.now.n();
