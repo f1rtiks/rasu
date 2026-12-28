@@ -97,7 +97,7 @@ final class FrostMoves {
                 p.r("body", .05 * br, sin(t * .8) * .12, sin(t * 1.5) * .06 * (1 - sad)).r("head", .32 * sad + br * .03, glance(o, 1.6, 4) * .55 * (1 - .6 * sad), glance(o, 2.1, 9) * .15).s("head", 1 + .03 * sad, 1 - .1 * sad, 1);
                 for (int i = 0; i < 5; i++) p.s("shard" + i, 1, Math.max(.25, cl(cold * 1.5 - .1 * i + .1)), 1);
                 double q = o.habit(0, 3, 5.5, 2.6), k = bell(q);                                      // показує вперед
-                if (k > 0 && sad < .3) p.to("arm_r", k, -1.75, .2, 0).r("head", -.1 * k, sin(q * 7) * .25 * k, 0);
+                if (k > 0 && sad < .3) p.to("arm_r", k, -1.4, .1, -.1).r("head", -.1 * k, sin(q * 7) * .25 * k, 0);
                 q = o.habit(2, 3, 5.5, 2.2); k = bell(q);                                             // озирається на того, хто несе
                 if (k > 0) p.r("head", -.35 * k, .9 * k, 0);
                 p.r("sway_back", .5, 0, 0);
@@ -105,13 +105,13 @@ final class FrostMoves {
             }
         }
         double hop = Math.abs(sin(u * 7.5)) * 5 * joy, sp = u * 5, sway = sin(sp);
-        p.t("root", 0, hop + Math.abs(sway) * 1.6 * spin, 0).r("root", 0, 12.566 * (o.n == 1 ? key(u, 5.5, 0, 8.5, 1) : key(u, 4, 0, 7.5, 1)) + sin(u * 7.5) * .25 * joy, sway * .12 * spin);
+        p.t("root", 0, hop + Math.abs(sway) * 1.6 * spin, 0).r("root", 0, 12.566 * (o.n == 0 ? 0 : o.n == 1 ? key(u, 5.5, 0, 8.5, 1) : key(u, 4, 0, 7.5, 1)) + sin(u * 7.5) * .25 * joy, sway * .12 * spin);
         for (int e = -1; e <= 1; e += 2) {
             String n = e < 0 ? "r" : "l";
-            p.r("arm_" + n, -.1 + br * .06 - 2.5 * joy - .3 * spin + sin(u * 15 + e) * .2 * joy, 0, e * (.1 + .05 * br + 1.0 * spin + .25 * joy)).to("arm_" + n, ask, -2.0 + sin(t * 7) * .18, -.15 * e, 0).to("arm_" + n, fly, -.4, 0, e * 1.7);
+            p.r("arm_" + n, -.1 + br * .06 - .3 * spin - .25 * joy, 0, e * (.1 + .05 * br + 1.0 * spin + (1.75 + .25 * sin(u * 15)) * joy)).to("arm_" + n, ask, -1.4 + sin(t * 7) * .16, 0, .12 * e).to("arm_" + n, fly, -.4, 0, e * 1.7);
             p.r("leg_" + n, sin(u * 7.5 + (e < 0 ? 0 : Math.PI)) * (.3 * joy + .5 * spin) + .3 * fly, 0, 0);
         }
-        p.to("arm_r", wave, -.3, 0, -2.5 + sin(u * 13) * .4).r("body", .04 * br - .1 * joy - .12 * ask + .1 * fly, 0, .08 * wave);
+        p.to("arm_r", wave, -.3, 0, -2.15 + sin(u * 13) * .35).r("body", .04 * br - .1 * joy - .12 * ask + .1 * fly, 0, .08 * wave);
         p.r("head", -.12 * look - .25 * ask - .12 * joy + br * .03, look * key(u % 2.6, .3, 0, .6, -.75, 1.2, -.75, 1.6, .75, 2.2, .75, 2.5, 0), .16 * wave + sway * .14 * spin);
         for (int i = 0; i < 5; i++) p.r("shard" + i, sin(t * 5 + i) * .03 + .12 * hop * .1, 0, 0);
         p.r("sway_back", .1 + .5 * spin + .35 * joy + .5 * fly, 0, sway * .1);

@@ -88,20 +88,21 @@ def snizhka():
 
 def wraith():
     r = Rig('wraith', 256); r.part('root'); r.part('hips', 'root', (0, 12, 0)); r.part('body', 'hips', (0, 1, 0)); r.part('head', 'body', (0, 12, 0)); PALE = '#c4d8e8'
-    def gown(s): s.base('#dcebf6', 'cloth', shade=1, spread=.4); s.art('front', 2, 0, ['bb..bb'[:4], '.bb.', 'b..b', '.bb.'], {'b': '#6aa8d0'}); s.band(9, 11, '#5a90b8'); s.specks(6, '#8ac8ec')
+    def gown(s): s.base('#a9c6de', 'cloth', shade=1, spread=.4); s.art('front', 2, 0, ['bb..bb'[:4], '.bb.', 'b..b', '.bb.'], {'b': '#6aa8d0'}); s.band(9, 11, '#5a90b8'); s.specks(6, '#8ac8ec')
     r.cube('body', 0, 0, 0, 8, 12, 4, gown); r.cube('body', 0, 9.6, 0, 11, 3, 6, snow(1))
+    def tress(rag): return lambda s: s.base('#7fa3c4', 'fur', shade=1.5, spread=.5).ragged(rag).specks(4, '#e6f4ff')
     def shawl(c, rag, h): return lambda s: s.base(c, 'cloth', shade=1.6, spread=.5).ragged(rag).specks(8, '#ffffff')
-    r.cube('hips', 0, -5, 0, 9, 7, 6, shawl('#cfe2f0', 1, 7))
-    for n, x, z, w, d in (('sway_front', 0, 3.2, 9, 1), ('sway_back', 0, -3.2, 10, 1), ('sway_r', -4.8, 0, 1, 7), ('sway_l', 4.8, 0, 1, 7)): r.part(n, 'hips', (x, -3, z)); r.cube(n, 0, -13, 0, w, 13, d, shawl('#b4d0e6', 6, 13))
-    r.part('tail', 'hips', (0, -8, 0)); r.cube('tail', 0, -8, 0, 5, 9, 4, shawl('#9cc0dc', 5, 9))
+    r.cube('hips', 0, -5, 0, 9, 7, 6, shawl('#8fb2d0', 1, 7))
+    for n, x, z, w, d in (('sway_front', 0, 3.2, 9, 1), ('sway_back', 0, -3.2, 10, 1), ('sway_r', -4.8, 0, 1, 7), ('sway_l', 4.8, 0, 1, 7)): r.part(n, 'hips', (x, -3, z)); r.cube(n, 0, -13, 0, w, 13, d, shawl('#6f97bd', 6, 13))
+    r.part('tail', 'hips', (0, -8, 0)); r.cube('tail', 0, -8, 0, 5, 9, 4, shawl('#5a80a8', 5, 9))
     def face(s): s.base(PALE, 'skin', shade=1.1); s.art('front', 0, 1, ['.dd..dd.', 'dkk..kkd', 'dkEddEkd', '.kk..kk.', '...dd...', '..kkkk..', '..kwwk..'], {'d': '#8aa8c0', 'k': '#122436', 'E': '#8af0ff', 'w': '#e8f8ff'}, 'E')
     r.cube('head', 0, 0, 0, 8, 8, 8, face); lids(r, '#9ab8cc', 3, 8, 3.6, ('_...__.._'[:8], '_...__.._'[:8]))
-    r.cube('head', 0, 5.6, -.4, 10, 4, 10, snow(2)); r.cube('head', 0, 1, -4.6, 9, 8, 3, snow(2))
-    for i, (x, z) in enumerate(((-3.6, -4.8), (0, -5.6), (3.6, -4.8))): a = 'hair%d' % i; r.part(a, 'head', (x, 6, z)); r.cube(a, 0, -10, 0, 4, 11, 2, snow(1)); r.part(a + 'b', a, (0, -9, 0)); r.cube(a + 'b', 0, -9, 0, 3, 10, 1, snow(4))
+    r.cube('head', 0, 5.6, -.4, 10, 4, 10, tress(2)); r.cube('head', 0, 1, -4.6, 9, 8, 3, tress(2))
+    for i, (x, z) in enumerate(((-3.6, -4.8), (0, -5.6), (3.6, -4.8))): a = 'hair%d' % i; r.part(a, 'head', (x, 6, z)); r.cube(a, 0, -10, 0, 4, 11, 2, tress(1)); r.part(a + 'b', a, (0, -9, 0)); r.cube(a + 'b', 0, -9, 0, 3, 10, 1, tress(4))
     for i in range(5): a = (i - 2) * .5; r.part('spine%d' % i, 'head', (math.sin(a) * 4.6, 8, math.cos(a) * 3), (-.1, 0, -a * .7)); r.cube('spine%d' % i, 0, 0, 0, 1, 6 - abs(i - 2), 1, ice('#a8e4ff', 0, True))      # крижаний кокошник
     for e, n in ((-1, 'r'), (1, 'l')):
         r.part('arm_' + n, 'body', (5.4 * e, 10.6, 0)); r.limb('arm_' + n, 'fore_' + n, 0, -13, 0, 3, 14, 3, lambda s: s.base(PALE, 'skin').band(0, 6, '#dcebf6', 'cloth', wave=('bottom', 2)), 7)
-        r.part('sleeve_' + n, 'fore_' + n, (0, 1, 0)); r.cube('sleeve_' + n, 0, -8, -1, 5, 9, 5, shawl('#cfe2f0', 5, 9)); r.part('hand_' + n, 'fore_' + n, (0, -6, 0))
+        r.part('sleeve_' + n, 'fore_' + n, (0, 1, 0)); r.cube('sleeve_' + n, 0, -8, -1, 5, 9, 5, shawl('#8fb2d0', 5, 9)); r.part('hand_' + n, 'fore_' + n, (0, -6, 0))
         for i in range(3): c = 'claw_' + n + str(i); r.part(c, 'hand_' + n, ((i - 1) * 1.3, 0, .4), (-.1, 0, (i - 1) * .16)); r.cube(c, 0, -5, 0, 1, 5, 1, ice('#a8e4ff', 0, True))
     r.save()
 

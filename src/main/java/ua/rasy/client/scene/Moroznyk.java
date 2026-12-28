@@ -187,6 +187,7 @@ final class Moroznyk extends Act {
         Moves.State o = STATES.computeIfAbsent(p, k -> new Moves.State(3));
         double s = p.s(pt); int n = p.now.n();
         if (x.melt == null) { o.clock(x.t); o.s = s; o.n = n; }
+        x.light = LightTexture.pack(Math.max(12, LightTexture.block(x.light)), LightTexture.sky(x.light));
         x.ry(-Math.toRadians(p.now.yaw()));
         double y = 0, z = 0, k = 1.05, turn = 0;
         if (n == 0) {                                                    // замет трусить, вона вистрибує, а тоді — на руки
@@ -209,7 +210,7 @@ final class Moroznyk extends Act {
             for (int i = 0; i < 90 * fall; i++) { double q = x.loop(i, .22), w = n == 1 ? 130 : 300; x.spark("#ffffff", (rnd(i, 1) - .5) * w + x.sn(1.2, 5, i), (n == 1 ? 90 : 130) * (1 - q), (rnd(i, 2) - .5) * w, 2.6); }
         }
         if (k > .02) {
-            x.in(0, y, z).ry(turn).size(k); Rig.of("snizhka").still(x, Moves.of("snizhka", o)); x.out();
+            x.in(0, y + floor(p, 0, 0, 0), z).ry(turn).size(k); Rig.of("snizhka").still(x, Moves.of("snizhka", o)); x.out();
             x.glow("#9fe4ff", 0, y + 16 * k, z, 70 * k, .3);
             for (int i = 0; i < 12; i++) { double q = x.loop(i, .4), a = rnd(i, 1) * 6.283 + x.t; x.spark("#e8f8ff", Math.cos(a) * 16, y + q * 34, z + Math.sin(a) * 16, 2 * Math.sin(q * 3.14)); }
         }
@@ -219,20 +220,21 @@ final class Moroznyk extends Act {
     private static void carried(Prop p, Pix x, double size, double at, double turn) {
         Moves.State o = STATES.computeIfAbsent(p, k -> new Moves.State(5));
         double q = p.a(1), hot = p.b(1);
+        x.light = LightTexture.pack(Math.max(12, LightTexture.block(x.light)), LightTexture.sky(x.light));
         o.clock(x.t); o.n = 3; o.feed(5, q, hot);
         x.in(0, 0, 0).ry(turn).size(size, size * (.82 + .18 * q), size);
         Rig.of("snizhka").still(x, Moves.of("snizhka", o));
         if (hot > .3) for (int i = 0; i < 5 + 12 * (1 - q); i++) { double u = x.loop(i, 1.4); x.spark("#8fd4ff", (rnd(i, 1) - .5) * 15, 12 * rnd(i, 3) - u * 22, (rnd(i, 2) - .3) * 12, 2.6); }
         else for (int i = 0; i < 8; i++) { double u = x.loop(i, .5), a = rnd(i, 1) * 6.283 + x.t; x.spark("#ffffff", Math.cos(a) * 14, u * 32, Math.sin(a) * 14, 2 * Math.sin(u * 3.14)); }
         x.out();
-        x.glow("#9fe4ff", 0, 14 * size, 4, 44 * size, .25 + .2 * q);
+        x.glow("#9fe4ff", 0, 14 * size, -6, 54 * size, .2 + .15 * q);
     }
 
     @Override
     void worn(Prop p, Body b, float pt) {
         if (p.now.kind() == HEART) {
             Pix x = b.torso();
-            x.in(0, 1.5, 6.8); carried(p, x, .56 * Math.max(.02, p.shown(pt)), 0, 0); x.out(); x.out();
+            x.in(0, .2, 6.6); carried(p, x, .5 * Math.max(.02, p.shown(pt)), 0, 0); x.out(); x.out();
         } else if (p.now.kind() == ICECROWN) {
             Pix x = b.head();
             Moves.Pose q = new Moves.Pose();
@@ -265,7 +267,7 @@ final class Moroznyk extends Act {
         Vec3 eye = cam.getPosition();
         x.in((eye.x - at.x) * 16, (eye.y - at.y) * 16, (eye.z - at.z) * 16);
         x.ps.mulPose(cam.rotation());
-        x.in(5.4, -15.4 + 4 * p.shown(pt) - 4 + x.sn(2.2, .15), -13).ry(Math.PI - .25); carried(p, x, .34, 0, 0); x.out(); x.out();
+        x.in(6, -17 + 5 * p.shown(pt) + x.sn(2.2, .15), -13).ry(Math.PI - 1.2); carried(p, x, .34, 0, 0); x.out(); x.out();
     }
 
     // ── III. хурделиця ─────────────────────────────────────────────────────
@@ -330,7 +332,7 @@ final class Moroznyk extends Act {
         o.n = p.now.n();
         if (x.melt == null) o.feed(9, p.now.a(), 0);
         x.hurt = m.hurtTime > 0 && m.isAlive();
-        x.light = LightTexture.pack(Math.max(9, LightTexture.block(x.light)), LightTexture.sky(x.light));
+        x.light = LightTexture.pack(Math.max(12, LightTexture.block(x.light)), LightTexture.sky(x.light));
         x.ry(Kit.body(m, pt));
         double rise = 1 - ez((p.life + pt) / 24);
         x.in(0, -44 * rise, 0).size(size * k); Rig.of("zharovar").draw(m, x, pt, ice > .5 ? 0 : move, u); x.out();
@@ -361,7 +363,7 @@ final class Moroznyk extends Act {
 
     /** Жар летить дугою, під ногами видно коло, куди впаде; де впав, ще трохи горить. */
     private static void spewed(Prop p, Pix x, double s) {
-        double fly = p.now.n() / 20.0, q = s / fly, X = p.now.a() * 16, Y = p.now.yaw() * 16, Z = p.now.b() * 16;
+        double fly = p.now.n() / 20.0, q = s / fly, X = p.now.a() * 16, Z = p.now.b() * 16, Y = floor(p, X, p.now.yaw() * 16, Z);
         if (q < 1) {
             double bx = X * q, by = Y * q + Math.sin(q * 3.14) * 46, bz = Z * q;
             x.in(X, Y + .6, Z); Kit.ring(x, lit("#ff5a2a").fade(.5 + .4 * q), 35, 26, 4, .1); Kit.ring(x, lit("#ffd45a").fade(.8), 35 * (1 - q), 16, 4, .3); x.glow("#ff6a2a", 0, 3, 0, 90, .35 * q); x.out();
@@ -383,9 +385,14 @@ final class Moroznyk extends Act {
     private static void landing(Prop p, Pix x, double s) {
         double n = p.now.n() / 20.0, q = cl(s / n);
         if (s > n + .1) return;
+        x.in(0, floor(p, 0, 0, 0), 0);
         for (int i = 0; i < 9; i++) { double r = 50 * q * (1 - i / 9.0), y = .15 + i * .05; x.in(0, y, 0).ry(i * .35); x.box(m("#120808").fade(.16), 0, 0, 0, r * 1.7, .1, r * 1.7); x.out(); }
         Kit.ring(x, lit("#ff4a2a").fade(.9), 54, 38, 5, .3); Kit.ring(x, lit("#ffd45a").fade(.9 * q), 54 * (1 - q) + 4, 24, 5, .5);
+        x.out();
     }
+
+    /** Верх землі разом зі снігом під точкою; y — де вона, на думку сервера. */
+    private static double floor(Prop p, double dx, double y, double dz) { double g = Kit.ground(p.now.at().add(0, y / 16, 0), dx, dz); return Double.isNaN(g) ? y : y + g; }
 
     private static void chilled(Prop p, Pix x, double s) {
         double q = cl(s / 1.3); int n = p.now.n();
@@ -407,7 +414,11 @@ final class Moroznyk extends Act {
         carpet(p, x, far * .92 * ez(q) * end);
         for (int i = 0; i < 190; i++) {
             double u = x.loop(i, .7), a = u * 5 + i % 4 * 1.571 + x.t * 3.4, r = r1 * (.12 + .88 * u); 
-            x.spark(i % 5 == 0 ? "#9fe4ff" : "#ffffff", Math.cos(a) * r, 3 + (rnd(i, 1) * 34 + 14) * (.4 + .6 * u), Math.sin(a) * r, 4.4 * end * (.4 + .6 * u));
+            x.spark(i % 5 == 0 ? "#9fe4ff" : "#ffffff", Math.cos(a) * r, 3 + (rnd(i, 1) * 34 + 14) * (.4 + .6 * u), Math.sin(a) * r, 5.6 * end * (.4 + .6 * u));
+        }
+        for (int i = 0; i < 54; i++) {                                 // снігові рукави
+            double u = i % 18 / 18.0, a = i / 18 * 2.094 + u * 2.6 - x.t * 5, r = r1 * (.16 + .8 * u), h = 5 + 9 * u + x.sn(6, 2, i);
+            x.in(Math.cos(a) * r, h + 9 * u, Math.sin(a) * r).ry(-a).rz(.35); x.box(m("snow").fade(.8 * end * (1 - .5 * u)), 0, 0, 0, 4 + 5 * u, 4 + 12 * u, 13 + 8 * u); x.out();
         }
         int n = (int) (far / 9);
         for (int i = 0; i < n; i++) {

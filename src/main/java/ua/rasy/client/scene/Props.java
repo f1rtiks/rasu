@@ -198,6 +198,7 @@ public final class Props {
         PoseStack ps = e.getPoseStack();
         Prop deer = on(DEER, m), wisp = on(WISP, m), old = on(ANCESTOR, m), bite = cueOn(BITE, m);
         if (bite != null) sway(m, ps, bite.s(e.getPartialTick()));
+        Chuhaister.pinned(m, ps, e.getPartialTick());
         Prop own = null;
         Act who = null;
         if (deer == null && wisp == null && old == null) for (Prop p : ALL.values()) if (p.now.entity() == m.getId()) for (Act a : Act.ALL) if ((own == null || own.now.kind() == GUISE) && a.replaces(p)) { own = p; who = a; }

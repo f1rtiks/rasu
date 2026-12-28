@@ -95,10 +95,12 @@ final class Kit {
         BlockPos p = BlockPos.containing(at.x + dx / 16, at.y + .1, at.z + dz / 16);
         for (int d = 0; d <= 4; d++) for (int s = 1; s >= -1; s -= 2) {
             BlockPos q = p.above(d * s);
-            if (solid(l, q.below()) && !solid(l, q)) return (q.getY() - at.y) * 16;
+            if (solid(l, q.below()) && !solid(l, q)) return (q.getY() - at.y) * 16 + snow(l.getBlockState(q));
         }
         return Double.NaN;
     }
+    /** Скільки пікселів снігу лежить на землі. */
+    private static double snow(BlockState s) { return s.is(net.minecraft.world.level.block.Blocks.SNOW) ? s.getValue(net.minecraft.world.level.block.SnowLayerBlock.LAYERS) * 2 : 0; }
     private static boolean solid(ClientLevel l, BlockPos p) { return !l.getBlockState(p).getCollisionShape(l, p).isEmpty() && l.getBlockState(p).isCollisionShapeFullBlock(l, p); }
     static BlockState under(Vec3 at, double dx, double dz, double y) { return Minecraft.getInstance().level.getBlockState(BlockPos.containing(at.x + dx / 16, at.y + y / 16 - .5, at.z + dz / 16)); }
 

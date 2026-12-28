@@ -170,6 +170,11 @@ public final class Folks {
     }
 
     @SubscribeEvent
+    static void punch(PlayerInteractEvent.LeftClickBlock e) {
+        if (e.getAction() == PlayerInteractEvent.LeftClickBlock.Action.START) with(e.getEntity(), (p, k, t) -> { if (k.punch(p, t, e.getPos(), p.level().getBlockState(e.getPos()))) e.setCanceled(true); });
+    }
+
+    @SubscribeEvent
     static void click(PlayerInteractEvent.RightClickBlock e) {
         if (!(e.getEntity() instanceof ServerPlayer p)) return;
         Run r = Trail.of(p);

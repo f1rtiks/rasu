@@ -34,7 +34,7 @@ final class FrostTrials {
         Fires(String spell) {
             super(5, How.SPELL, spell, HillTrials::mark, HillTrials::mark);
             away(20).spread(4, 10);
-            drawn(Fires::show);
+            glow(null).drawn(Fires::show);
             done(Moroznyk::freeze);
         }
 

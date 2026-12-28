@@ -26,7 +26,7 @@ final class Chuhaister extends Act {
 
     @Override
     int lasts(int k) {
-        return switch (k) { case STOMPED, DONG -> 30; case BEAT -> 12; case ROCK -> 50; case THUMPED -> 24; case TIMBER -> 44; case HUNG -> 50; case BARTKA -> 26; case SHOCK -> 32; case HURLED -> 44; case SPLIT -> 34; case TOPPLED -> 50; default -> 0; };
+        return switch (k) { case STOMPED, DONG -> 30; case BEAT -> 12; case ROCK -> 50; case THUMPED -> 24; case TIMBER -> 84; case HUNG -> 50; case BARTKA -> 26; case SHOCK -> 32; case HURLED -> 44; case SPLIT -> 34; case TOPPLED -> 50; default -> 0; };
     }
 
     @Override
@@ -92,7 +92,7 @@ final class Chuhaister extends Act {
             case DONG -> { double r = 160 * p.now.a() * ez(s / 1.4) + 10; Kit.ring(x, lit("#ffe07a").fade(1 - cl(s / 1.5)), r, 44, 5, 1); }
             case STOMPED -> { double q = cl(s / 1.3); heave(p, x, 1 + 4 * q, 9 * (1 - q)); x.glow("#d8ff7a", 0, 6, 0, 160 * q, 1 - q); Kit.burst(x, "#7a6a4a", 26, 50, q, 6, 4); }
             case THUMPED -> { double q = cl(s / 1.1); for (int i = 0; i < 2; i++) { double r = 1 + 10 * ez(q * 1.25 - i * .2); if (q * 1.25 > i * .2) heave(p, x, r, 11 * (1 - q)); } Kit.burst(x, "#8a7a5a", 44, 120, q, 8, 5); }
-            case SHOCK -> { double r = 1 + s * 10, left = cl((p.now.a() - r) / 5); if (left <= 0) return; heave(p, x, r, 5 + 9 * left); Kit.ring(x, lit("#ff9a4a").fade(.75 * left), r * 16, (int) (20 + r * 6), 6, 1.4); if (s < .7) Kit.burst(x, "#8a8278", 34, 70, s / .7, 8, 5); }
+            case SHOCK -> { double r = 1 + s * 10, left = cl((p.now.a() - r) / 5); if (left <= 0) return; heave(p, x, r, 5 + 9 * left); double gy = Kit.ground(p.now.at(), 0, 0); Kit.ring(x, lit("#ff9a4a").fade(.75 * left), r * 16, (int) (20 + r * 6), 6, 1.4 + (Double.isNaN(gy) ? 0 : gy)); if (s < .7) Kit.burst(x, "#8a8278", 34, 70, s / .7, 8, 5); }
             case BEAT -> { double q = cl(s / .55); if (p.now.n() > 0) { Kit.ring(x, lit("#ffe07a").fade(1 - q), 12 + 24 * q, 20, 5, .5); x.glow("#ffb43a", 0, 4, 0, 90, 1 - q); } else Kit.burst(x, "#6a4a3a", 14, 26, q, 4, 3); }
             case ROCK -> rock(x, s);
             case HURLED -> hurled(p, x, s);
@@ -395,14 +395,31 @@ final class Chuhaister extends Act {
 
     // ── навичка: лісоруб ───────────────────────────────────────────────────
 
+    /** Кого придавило деревом, той лежить поперек стовбура й борсається, доки дерево не розсиплеться. */
+    static void pinned(LivingEntity m, com.mojang.blaze3d.vertex.PoseStack ps, float pt) {
+        if (m == Minecraft.getInstance().player || !m.isAlive()) return;
+        for (Prop p : Props.CUES) {
+            if (p.now.kind() != TIMBER) continue;
+            double s = p.s(pt) - TIP, k = ez(s / .1) * (1 - ez((s - 2.1) / .5));
+            if (k <= 0) continue;
+            double a = Math.toRadians(p.now.yaw()), dx = -Math.sin(a), dz = Math.cos(a), X = m.getX() - p.now.at().x, Z = m.getZ() - p.now.at().z, along = X * dx + Z * dz, aside = X * dz - Z * dx;
+            if (along < 0 || along > p.now.a() + 1 || Math.abs(aside) - m.getBbWidth() / 2 > (along > p.now.a() - 4 ? 2.6 : 1.3) || Math.abs(m.getY() - p.now.at().y) > 4) continue;
+            int e = m.getId() % 2 == 0 ? 1 : -1; double half = m.getBbHeight() * .5 * k * e, kick = Math.sin(Props.time(pt) * 17 + m.getId()) * .07 * k;
+            ps.translate(dz * half, .12 * k, -dx * half);
+            ps.mulPose(new org.joml.Quaternionf().rotationAxis((float) (1.5 * k * e + kick), (float) dx, 0, (float) dz));
+            return;
+        }
+    }
+
     /** Дерево валиться цілим, підстрибує й осипається листям. */
     private static void timber(Prop p, Pix x, double s) {
         var log = Block.stateById(p.now.n());
         var leaf = Block.stateById((int) p.now.b());
         int h = Math.min(24, Math.max(1, (int) p.now.a()));
-        double q = cl(s / TIP), a = 1.5 * q * q * q - .06 * Math.sin(cl((s - TIP) / .25) * 3.14), gone = ez((s - TIP - .35) / .6);
-        if (p.life == 0 && s > TIP) { p.life = 1; Kit.sound(p.now.at(), SoundEvents.GENERIC_EXPLODE.value(), .8, .7); near(p.now.at(), 14, .5); }
-        x.in(0, 0, 0).ry(-Math.toRadians(p.now.yaw())).rx(a);
+        double q = cl(s / TIP), a = 1.5 * q * q * q - .06 * Math.sin(cl((s - TIP) / .25) * 3.14), creak = s < .3 ? Math.sin(s * 60) * .012 : 0, gone = ez((s - TIP - 2.1) / .7);
+        if (p.life == 0 && s > TIP) { p.life = 1; Kit.sound(p.now.at(), SoundEvents.GENERIC_EXPLODE.value(), .8, .7); near(p.now.at(), 16, .8); }
+        if (s < .7) Kit.burst(x, "#c8a06a", 26, 34, s / .7, 14, 3.4);
+        x.in(0, 9 * q * q, 0).ry(-Math.toRadians(p.now.yaw())).rx(a + creak);
         if (gone < 1) {
             for (int i = 0; i < h; i++) x.block(log, 0, i * 16, 0, 1 - gone, 0);
             for (int i = 0; i < 4; i++) { int r = i < 2 ? 2 : 1; for (int X = -r; X <= r; X++) for (int Z = -r; Z <= r; Z++) if ((X != 0 || Z != 0 || i == 3) && Math.abs(X) + Math.abs(Z) < 2 * r + (i % 2)) x.block(leaf, X * 16, (h - 3 + i) * 16, Z * 16, 1 - gone, 0); }
@@ -410,5 +427,13 @@ final class Chuhaister extends Act {
         x.out();
         double yaw = Math.toRadians(p.now.yaw());
         if (s > TIP) for (int i = 0; i < 60; i++) { double u = cl((s - TIP) / 1), d = rnd(i, 1) * h * 16; x.spark(i % 3 == 0 ? "#8a6a42" : "#6f9a3a", -Math.sin(yaw) * d + (rnd(i, 2) - .5) * (30 + 60 * u), 4 + rnd(i, 3) * 40 * Math.sin(u * 3.14), Math.cos(yaw) * d + (rnd(i, 4) - .5) * (30 + 60 * u), 4 * (1 - u)); }
+        double u = (s - TIP) / .7;                                       // земля вздовж стовбура підстрибує й курить
+        if (u > 0 && u < 1) for (int i = 1; i < h; i++) for (int e = -1; e <= 1; e += 2) {
+            double gx = -Math.sin(yaw) * i * 16 + e * 20 * Math.cos(yaw), gz = Math.cos(yaw) * i * 16 + e * 20 * Math.sin(yaw), X = Math.floor(p.now.at().x + gx / 16) + .5, Z = Math.floor(p.now.at().z + gz / 16) + .5, lift = (3 + 9 * rnd(i, e + 5)) * Math.sin(cl(u * 1.3 - .3 * rnd(i, e + 9)) * 3.14);
+            if (lift < .3) continue;
+            gx = (X - p.now.at().x) * 16; gz = (Z - p.now.at().z) * 16;
+            double gy = Kit.ground(p.now.at(), gx, gz);
+            if (!Double.isNaN(gy)) x.block(Kit.under(p.now.at(), gx, gz, gy), gx, gy - 16 + lift, gz, 1.002, 0);
+        }
     }
 }
