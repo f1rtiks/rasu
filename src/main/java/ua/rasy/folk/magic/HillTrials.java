@@ -37,16 +37,16 @@ final class HillTrials {
 
     // ── спільне ────────────────────────────────────────────────────────────
 
-    private static void act(Run r, Mob m, int move) { Look.show(r.p, Look.on(Look.ACTED, m).n(move)); }
-    private static void noise(Run r, Vec3 at, SoundEvent s, double volume, double pitch) { r.l().playSound(null, BlockPos.containing(at), s, SoundSource.HOSTILE, (float) volume, (float) pitch); }
-    private static Vec3 to(Entity a, Vec3 b) { Vec3 f = b.subtract(a.position()).multiply(1, 0, 1); return f.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : f.normalize(); }
-    private static void face(Mob m, Vec3 way) { float y = (float) yaw(way); m.setYRot(y); m.yBodyRot = y; m.yHeadRot = y; }
-    private static double yaw(Vec3 way) { return Math.toDegrees(Math.atan2(-way.x, way.z)); }
-    private static double flat(Vec3 a, Vec3 b) { return Math.hypot(a.x - b.x, a.z - b.z); }
-    private static BlockPos near(Run r, double min, double max) { return Site.near(r.l(), r.p.blockPosition(), min, max, r.p.getRandom()); }
+    static void act(Run r, Mob m, int move) { Look.show(r.p, Look.on(Look.ACTED, m).n(move)); }
+    static void noise(Run r, Vec3 at, SoundEvent s, double volume, double pitch) { r.l().playSound(null, BlockPos.containing(at), s, SoundSource.HOSTILE, (float) volume, (float) pitch); }
+    static Vec3 to(Entity a, Vec3 b) { Vec3 f = b.subtract(a.position()).multiply(1, 0, 1); return f.lengthSqr() < 1e-4 ? new Vec3(0, 0, 1) : f.normalize(); }
+    static void face(Mob m, Vec3 way) { float y = (float) yaw(way); m.setYRot(y); m.yBodyRot = y; m.yHeadRot = y; }
+    static double yaw(Vec3 way) { return Math.toDegrees(Math.atan2(-way.x, way.z)); }
+    static double flat(Vec3 a, Vec3 b) { return Math.hypot(a.x - b.x, a.z - b.z); }
+    static BlockPos near(Run r, double min, double max) { return Site.near(r.l(), r.p.blockPosition(), min, max, r.p.getRandom()); }
 
     /** Удар ворога: шкода й відкидання від нього. */
-    private static void strike(Run r, LivingEntity by, float damage, double away, double up) {
+    static void strike(Run r, LivingEntity by, float damage, double away, double up) {
         if (r.p.isCreative() || !r.p.hurt(r.l().damageSources().mobAttack(by), damage)) return;
         Vec3 w = to(by, r.p.position());
         r.p.push(w.x * away, up, w.z * away);
@@ -493,7 +493,7 @@ final class HillTrials {
         }
 
         /** Хвиля біжить по землі; хто в повітрі, того минає. */
-        private static void wave(Run r) {
+        static void wave(Run r) {
             CompoundTag s = r.s();
             int n = s.getInt("wave");
             if (n == 0) return;

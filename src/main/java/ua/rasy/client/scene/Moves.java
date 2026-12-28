@@ -176,6 +176,7 @@ final class Moves {
             case "fairy" -> fairy(p, o); case "forester" -> forester(p, o); case "windmaid" -> windmaid(p, o); case "deer" -> deer(p, o); case "oak" -> oak(p, o); case "sprout" -> sprout(p, o); case "cutter" -> cutter(p, o); case "ember" -> ember(p, o); case "chief" -> chief(p, o);
             case "whitedeer" -> deer(p, o); case "ghost_grey", "ghost_black", "ghost_horn", "alpha", "packwolf", "hound" -> wolf(p, o); case "werewolf" -> werewolf(p, o); case "netter" -> netter(p, o); case "priest" -> priest(p, o); case "catcher" -> catcher(p, o);
             case "opryshok" -> bandit(p, o); case "opryshok_bow" -> HillMoves.archer(p, o); case "otaman" -> HillMoves.otaman(p, o); case "crooked" -> HillMoves.crooked(p, o); case "dancer" -> HillMoves.dancer(p, o); case "rival" -> HillMoves.rival(p, o); case "sister" -> HillMoves.sister(p, o);
+            case "stoker" -> FrostMoves.stoker(p, o); case "wraith" -> FrostMoves.wraith(p, o); case "zharyna" -> FrostMoves.zharyna(p, o); case "snizhka" -> FrostMoves.snizhka(p, o); case "zharovar" -> FrostMoves.zharovar(p, o);
             default -> { stride(p, o, 12, 6, 3, 0, 0); common(p, o, 1); fall(p, o, 5); } }
         cloth(p, o);
         if (tidy) Clear.of(name).fix(p, o);

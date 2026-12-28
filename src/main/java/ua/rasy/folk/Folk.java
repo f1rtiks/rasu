@@ -110,6 +110,8 @@ public abstract class Folk extends Kin {
     public boolean spared(ServerPlayer p, int tier, LivingEntity by) { return false; }
     public void fell(ServerPlayer p, int tier, LivingFallEvent e) {}
     public void drops(ServerPlayer p, int tier, LivingDropsEvent e) {}
+    /** Гравець ударив блок; true — удар уже все зробив, копати не треба. */
+    public boolean punch(ServerPlayer p, int tier, net.minecraft.core.BlockPos at, BlockState s) { return false; }
     public void broke(ServerPlayer p, int tier, net.minecraft.core.BlockPos at, BlockState s) {}
     /** Снаряд гравця у щось влучив. */
     public void landed(ServerPlayer p, int tier, net.minecraft.world.entity.projectile.Projectile by, net.minecraft.world.phys.Vec3 at) {}

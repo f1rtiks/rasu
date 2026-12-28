@@ -62,6 +62,7 @@ public class Marks extends Stage {
     public Marks allow(BiPredicate<Run, BlockPos> f) { allow = f; return this; }
     /** Що ще збудувати довкола мітки. */
     public Marks dress(BiConsumer<Run, BlockPos> f) { dress = f; return this; }
+    /** null — без частинок: мітку видно й так. */
     public Marks glow(ParticleOptions o) { glow = o; return this; }
     /** Без стовпа частинок і цілі на оверлеї: шукати очима. */
     public Marks hidden() { lure = false; return this; }
@@ -109,7 +110,7 @@ public class Marks extends Stage {
                 c.putInt("lit", c.getInt("lit") - 1);
                 if (!lit(c)) { r.place(at(c), cold.get()); r.sound(SoundEvents.FIRE_EXTINGUISH, 1.2f); }
             }
-            if (lure && !lit(c)) r.beacon(glow, at(c), 14);
+            if (lure && glow != null && !lit(c)) r.beacon(glow, at(c), 14);
         }
         if (each > 0) {
             int left = r.s().getInt("clock") - 1;
@@ -136,7 +137,7 @@ public class Marks extends Stage {
         }
         c.putInt("lit", keep > 0 ? keep : 1);
         r.place(at, warm.get());
-        r.puff(glow, at.getCenter(), 30, .4, .08);
+        if (glow != null) r.puff(glow, at.getCenter(), 30, .4, .08);
         r.l().playSound(null, at, SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.BLOCKS, 2, .8f + .1f * have(r));
         drawn.accept(r);
         done.accept(r, all.indexOf(c));
@@ -148,7 +149,7 @@ public class Marks extends Stage {
     protected void wrong(Run r) {}
 
     /** Повертає мітку в темний стан. */
-    static void dim(Run r, CompoundTag c, BlockState cold) { c.putInt("lit", 0); r.place(at(c), cold); }
+    public static void dim(Run r, CompoundTag c, BlockState cold) { c.putInt("lit", 0); r.place(at(c), cold); }
 
     private CompoundTag mark(Run r, BlockPos at, double reach) {
         return all(r).stream().filter(c -> !lit(c) && at(c).distSqr(at) <= reach * reach).min(Comparator.comparingDouble(c -> at(c).distSqr(at))).orElse(null);

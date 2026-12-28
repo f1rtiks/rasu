@@ -41,6 +41,10 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public static final int THUMPED = 1240, TIMBER = 1241, HUNG = 1242, BARTKA = 1243, SHOCK = 1244, HURLED = 1245, SPLIT = 1246, TOPPLED = 1247;
     /** Морозник. FROST a чи замерзло. HEART a запас холоду. SNOW a сила хурделиці. EYES2 — очі боса крізь сніг. GEYSER n черговість, a крига, yaw і b — де наступне джерело. */
     public static final int FROST = 120, HEART = 121, SNOW = 122, GLARE = 123, GEYSER = 124;
+    /** Морозник далі. SNIZHKA — серце зими, n 0 знайшлася в снігу, 1 дивиться на пустелю, 2 дякує. CHUM — чум паливод. WHIRL хуртовина довкола гравця, a радіус. ICECROWN n скільки зубців ціле. ZHAROVAR n скільки криги, a чи замерз. */
+    public static final int SNIZHKA = 125, CHUM = 126, WHIRL = 127, ICECROWN = 128, ZHAROVAR = 129;
+    /** Разові Морозника. IGNITED — багаття роздмухали. SPEWED жар летить від at на a, yaw, b за n тактів. LANDING — тінь стрибка, n такти. CHILLED на Жароварі, n скільки криги, 0 — вирвався. SHIELDED — панцир на гравцеві. TOOTH — зубець вінця тріснув, n скільки лишилося. */
+    public static final int IGNITED = 1250, SPEWED = 1251, LANDING = 1252, CHILLED = 1253, SHIELDED = 1254, TOOTH = 1255;
     /** Чорт. CLOUD n предмет, a 1 хитрун. SAY n слова й кого стосуються, a чи нахилилась свічка. POTS yaw бік, n де вогник від одиниці. CROWN на п'єдесталі. CROWNED на голові, a близькість погоні. GAZER n 0 спить, 1 шукає, 2 бачить. SLAB n обрані прокляття. BRANDS те саме на тілі. */
     public static final int CLOUD = 130, SAY = 131, POTS = 132, CROWN = 133, CROWNED = 134, GAZER = 135, SLAB = 136, BRANDS = 137;
     /** Спільне для рас механізмів: CONE — погляд вартового, a чи бачить, b тривога. RAIL yaw напрям, a перепад, b довжина. BARREL n бік. TRAIN a швидкість, b нахил, n вагони й жар від шістнадцяти. BANDITS a швидкість. */
