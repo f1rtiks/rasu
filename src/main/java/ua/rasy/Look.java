@@ -47,6 +47,10 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     public static final int IGNITED = 1250, SPEWED = 1251, LANDING = 1252, CHILLED = 1253, SHIELDED = 1254, TOOTH = 1255;
     /** Чорт. CLOUD n предмет, a 1 хитрун. SAY n слова й кого стосуються, a чи нахилилась свічка. POTS yaw бік, n де вогник від одиниці. CROWN на п'єдесталі. CROWNED на голові, a близькість погоні. GAZER n 0 спить, 1 шукає, 2 бачить. SLAB n обрані прокляття. BRANDS те саме на тілі. */
     public static final int CLOUD = 130, SAY = 131, POTS = 132, CROWN = 133, CROWNED = 134, GAZER = 135, SLAB = 136, BRANDS = 137;
+    /** Чорт далі. KUTSYI n 0 сам, 1..3 у чужій подобі, біт 8 — рогата тінь, a оглушений. KETTLE a чи горить, b скільки зварено, n чого просить. STALL — ятка, n чия. CLERK — Писар пекла, n 0 біля договору, a чи пише, 1 прийшов по підпис. DEALT — на гравцеві діє Угода. */
+    public static final int KUTSYI = 138, KETTLE = 139, STALL = 290, CLERK = 291, DEALT = 292;
+    /** Разові Чорта. DROPPED річ n летить у казан: від at на a, yaw, b. SPLASHED a чи вдало, b готово. POOFED n 0 двійник, 1 скинув подобу, 2 спалах. RAMMED — смуга удару: a довжина, n за скільки тактів. COINED — сиплеться золото, n 1 купою. GATED вогняна брама, n 1 вихід. STRUCK — угоду вкладено. */
+    public static final int DROPPED = 1260, SPLASHED = 1261, POOFED = 1262, RAMMED = 1263, COINED = 1264, GATED = 1265, STRUCK = 1266;
     /** Спільне для рас механізмів: CONE — погляд вартового, a чи бачить, b тривога. RAIL yaw напрям, a перепад, b довжина. BARREL n бік. TRAIN a швидкість, b нахил, n вагони й жар від шістнадцяти. BANDITS a швидкість. */
     public static final int CONE = 140, RAIL = 141, BARREL = 142, TRAIN = 143, BANDITS = 144;
     /** Мідний автомат. WOUND a завод, b чи крутять. CRATE n номер. MILL a поступ. PART n деталь. PRINT n знайдені. PRESS — {@link ua.rasy.folk.Dial}. GEAR n передача, a чи гаразд. SHAFT n швидкість, a чи гаразд. BOILER a жар, b міцність. */
