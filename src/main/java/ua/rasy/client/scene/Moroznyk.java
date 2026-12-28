@@ -55,7 +55,7 @@ final class Moroznyk extends Act {
                 if (storm > .4 && (p.last == null || p.last.distanceToSqr(at) > 4)) { p.last = at; p.steps.addLast(new double[]{at.x, at.y, at.z, p.life}); Kit.sound(at, SoundEvents.RAVAGER_STEP, 2.2, .6); }
                 while (!p.steps.isEmpty() && p.life - p.steps.peekFirst()[3] > 40) p.steps.removeFirst();
             }
-            case GEYSER -> { if (p.a < .5 && p.life % 60 == p.now.n() * 11 % 60) Kit.sound(p.now.at(), SoundEvents.FIRE_AMBIENT, 1.6, 1.5 - .22 * p.now.n()); }
+            case GEYSER -> { if (p.now.n() == 9) { if (p.life % 50 == 10) Kit.sound(p.now.at(), SoundEvents.BUBBLE_COLUMN_UPWARDS_AMBIENT, 1.4, .8); } else if (p.a < .5 && p.life % 60 == p.now.n() * 11 % 60) Kit.sound(p.now.at(), SoundEvents.FIRE_AMBIENT, 1.6, 1.5 - .22 * p.now.n()); }
             case FROST -> { if (p.a < .5 && p.life % 40 == 3) Kit.sound(p.now.at(), SoundEvents.CAMPFIRE_CRACKLE, 1, 1); }
             case SNIZHKA -> {
                 int t = p.age; Vec3 at = p.now.at();
@@ -295,7 +295,27 @@ final class Moroznyk extends Act {
     // ── IV. джерела й Жаровар ──────────────────────────────────────────────
 
     /** Висота вогняного стовпа — черговість. Жила в землі веде до наступного джерела. */
+    /** Гаряче джерело: кам'яна чаша, бірюзова вода з бульбашками, раз на кілька секунд б'є струмінь, а пара стоїть високим стовпом. */
+    private static void spring(Prop p, Pix x, float pt) {
+        double k = p.shown(pt), beat = x.t * .22 % 1, up = beat < .3 ? Math.sin(beat / .3 * Math.PI) : 0;
+        x.in(0, -10 * (1 - k), 0);
+        for (int i = 0; i < 16; i++) {
+            double a = i * .3927 + rnd(i, 1) * .12, r = 25 + rnd(i, 2) * 4, w = 9 + rnd(i, 3) * 4, h = 4 + rnd(i, 4) * 6;
+            x.in(Math.sin(a) * r, -1, Math.cos(a) * r).ry(a + rnd(i, 5) * .5); x.box(i % 3 == 0 ? "#8a8078" : i % 3 == 1 ? "#a89a88" : "#6f6a68", 0, 0, 0, w, h, 8);
+            if (i % 2 == 0) x.box("#e8e0d0", 0, h, 0, w - 3, 1, 5); x.out();
+        }
+        x.box("#e6c98a", 0, .1, 0, 44, 1, 44); x.in(0, 0, 0).ry(.785); x.box("#d8a860", 0, .1, 0, 44, .9, 44); x.out();
+        x.box(lit("#3fc8c0").fade(.85), 0, 1, 0, 40, 1.4 + x.sn(1.6, .3), 40); x.box(lit("#8ff0e4").fade(.8), 0, 1.6, 0, 24, 1.3 + x.sn(2.1, .3), 24);
+        for (int i = 0; i < 12; i++) { double q = x.loop(i, .9), a = rnd(i, 6) * 6.283, r = rnd(i, 7) * 17; x.box(lit("#d8fffa").fade(1 - q), Math.cos(a) * r, 2 + q * 2, Math.sin(a) * r, 1 + 2 * q, 1 + q, 1 + 2 * q); }
+        if (up > .01) { x.box(lit("#a8f4ec").fade(.85), 0, 2, 0, 7, 52 * up, 7); x.box(lit("#ffffff").fade(.8), 0, 2, 0, 4, 60 * up, 4);
+            for (int i = 0; i < 18; i++) { double q = x.loop(i, 1.6), a = rnd(i, 8) * 6.283; x.spark("#d8fffa", Math.cos(a) * 22 * q, 2 + 56 * up * (1 + q - 1.9 * q * q), Math.sin(a) * 22 * q, 2.6 * (1 - q * .6)); } }
+        x.out();
+        Kit.smoke(x, "#ffffff", 16, 0, 8, 0, 18, 120, .4, 2.2); Kit.smoke(x, "#dff4f4", 10, 0, 60, 0, 12, 130, .3, 2.8);
+        x.glow("#7ff0e4", 0, 6, 0, 110, .3 * k);
+    }
+
     private static void geyser(Prop p, Pix x, float pt) {
+        if (p.now.n() == 9) { spring(p, x, pt); return; }
         double ice = p.a(pt), k = p.shown(pt), hot = k * (1 - ice);
         int n = p.now.n() + 1;
         x.in(0, 0, 0).size(1.15 * Math.max(.01, k));

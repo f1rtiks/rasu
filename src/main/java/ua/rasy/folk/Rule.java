@@ -24,6 +24,7 @@ public record Rule(String key, boolean fatal, Predicate<ServerPlayer> keep, BiPr
     public static final Rule NO_ARMOR = keep("no_armor", p -> { for (ItemStack s : p.getArmorSlots()) if (s.getItem() instanceof ArmorItem) return false; return true; }),
             FISTS = blow("fists", (p, s) -> s.is(DamageTypes.PLAYER_ATTACK) && bare(p.getMainHandItem()) || !Folks.spell(s).isEmpty() && RacialSpells.isRacial(Folks.spell(s))),
             RACIAL = blow("racial", (p, s) -> racial(p, s)),
+            RACIAL_FISTS = blow("racial_fists", (p, s) -> s.is(DamageTypes.PLAYER_ATTACK) && bare(p.getMainHandItem()) || racial(p, s)),
             NOT_BURNING = fatal("burning", p -> !p.isOnFire()),
             ON_FOOT = fatal("on_foot", p -> !p.isFallFlying() && !p.isPassenger() && (!p.getAbilities().flying || p.isCreative())),
             HALF_HEALTH = keep("half_health", p -> { if (p.getHealth() > p.getMaxHealth() / 2) p.setHealth(p.getMaxHealth() / 2); return true; });

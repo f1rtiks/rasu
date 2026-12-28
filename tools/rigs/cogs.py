@@ -35,6 +35,25 @@ def spring(r, name, parent, at, n, w, c=IRON, step=2, rot=(0, 0, 0)):
     r.part(name, parent, at, rot)
     for i in range(n): q = f'{name}_{i}'; r.part(q, name, (0, i * step, 0), (0, i * .5, .14)); r.cube(q, 0, 0, 0, w, 1, w, lambda s: [s.base(c, 'metal'), w > 3 and [s.face(f).__setitem__((slice(1, w - 1), slice(1, w - 1)), 0) for f in ('top', 'bottom')]])
 
+# ── II. Вежа, що стереже деталь ─────────────────────────────────────────
+
+def tower():
+    r = Rig('tower', 512); r.part('root'); BRICK = '#7a6a62'
+    def stone(s): s.base(BRICK, 'metal', shade=1.1, spread=.5).patches('#5f7a4a', 'moss', .16, ('side',), True)
+    r.cube('root', 0, 0, 0, 38, 14, 38, stone); r.cube('root', 0, 14, 0, 34, 3, 34, plain(BRASS))
+    r.cube('root', 0, 17, 0, 28, 44, 28, panel()); r.cube('root', 0, 61, 0, 32, 3, 32, plain(BRASS)); r.cube('root', 0, 64, 0, 24, 40, 24, panel(verd=.22)); r.cube('root', 0, 104, 0, 30, 4, 30, plain(BRASS))
+    for e in (-1, 1):
+        for g in (-1, 1): r.cube('root', 14 * e, 17, 14 * g, 4, 44, 4, plain(DARK)); r.cube('root', 11 * e, 108, 11 * g, 3, 18, 3, plain(DARK))
+    r.cube('root', 0, 17, 14, 12, 18, 1, lambda s: s.base('#4a3428', 'leather').art('front', 9, 9, ['y', 'y'], {'y': BRASS}))
+    for f in (-1, 1): r.cube('root', 8 * f, 42, 14, 5, 9, 1, lambda s: s.base(LAMP, 'skin', shade=.4).art('front', 0, 0, ['yykyy'] * 4 + ['kkkkk'] + ['yykyy'] * 4, {'k': DARK, 'y': LAMP}, 'y'))
+    r.cube('root', 0, 74, 12, 18, 18, 1, lambda s: s.base(BRASS, 'metal')); r.cube('root', 0, 76, 12.6, 14, 14, 1, lambda s: s.base('#f4ead0', 'skin', spread=.2).art('front', 6, 0, ['kk'], {'k': DARK}).art('front', 6, 13, ['kk'], {'k': DARK}).art('front', 0, 6, ['k', 'k'], {'k': DARK}).art('front', 13, 6, ['k', 'k'], {'k': DARK}))
+    r.part('hand', 'root', (0, 83, 13.8)); r.cube('hand', 0, 0, 0, 1, 6, 1, plain(DARK)); r.part('hand2', 'root', (0, 83, 14.4)); r.cube('hand2', 0, 0, 0, 2, 4, 1, plain(RUST))
+    gear(r, 'gear', 'root', (16.5, 52, 0), 9, 3, rot=(0, 1.5708, 0)); gear(r, 'gear2', 'root', (14.5, 71, 7), 7, 3, c=VERD, rot=(0, 1.5708, 0))
+    r.cube('root', 0, 108, 0, 10, 4, 10, plain(DARK)); r.cube('root', 0, 112, 0, 8, 11, 8, lambda s: [s.base(LAMP, 'skin', shade=.3), [s.art(f, 0, 0, ['yywwwwyy'] * 11, {'y': LAMP, 'w': '#fff4c8'}, 'yw') for f in ('front', 'right', 'back', 'left')]])
+    r.cube('root', 0, 126, 0, 32, 4, 32, panel(VERD, 0)); r.cube('root', 0, 130, 0, 24, 5, 24, panel(VERD, 0)); r.cube('root', 0, 135, 0, 16, 5, 16, panel(VERD, 0)); r.cube('root', 0, 140, 0, 8, 5, 8, plain(BRASS))
+    r.cube('root', 6, 128, -8, 6, 24, 6, plain(IRON)); r.part('vane', 'root', (0, 145, 0)); r.cube('vane', 0, 0, 0, 1, 14, 1, plain(DARK)); r.cube('vane', 0, 11, 2, 1, 2, 14, plain(COP)); r.cube('vane', 0, 9, -6, 1, 6, 4, plain(COP))
+    r.save()
+
 # ── I. Гвинтик, ящики, млин ─────────────────────────────────────────────
 
 def pup():
@@ -205,4 +224,4 @@ def pop():
 def windkey():
     r = Rig('windkey', 128); r.part('root'); r.cube('root', 0, -3, 0, 7, 7, 2, panel(COP, .1)); key(r, 'key', 'root', (0, 0, -1), (0, 0, 0), 1); r.save()
 
-for f in (pup, crates, mill, chimes, parts, mite, sentry, press, dzyhar, boiler, rustman, riveter, pop, windkey): f()
+for f in (pup, crates, mill, tower, chimes, parts, mite, sentry, press, dzyhar, boiler, rustman, riveter, pop, windkey): f()

@@ -164,6 +164,8 @@ public final class Hryfon extends Folk {
     private static final class Egg extends Stage {
         static final int LENGTH = 1500, STEP = 95, HIGH = 55;
         Egg() { soft(); }
+        /** Повернувся: знову стоїть на землі біля стовпа вітру, це не посадка. */
+        @Override protected void back(Run r) { r.s().putBoolean("up", false); r.s().putInt("low", 0); }
         @Override protected void begin(Run r) {
             CompoundTag s = r.s();
             Vec3 at = r.p.position();

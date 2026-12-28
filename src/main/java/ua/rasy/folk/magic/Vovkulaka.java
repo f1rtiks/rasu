@@ -43,7 +43,7 @@ public final class Vovkulaka extends Folk {
                         .second(Vovkulaka::call).done((r, i) -> r.m.putLong("stump", Marks.all(r).get(0).getLong("p"))))
                 .add(1, new WolfTrials.Stump().rules(Rule.FISTS));
         trail(2).from(Level.OVERWORLD).night()
-                .add(0, new Reach(16, 300, "terralith:siberian_taiga", "terralith:siberian_grove", "minecraft:snowy_taiga", "minecraft:snowy_plains", "minecraft:grove"))
+                .add(0, new Reach(16, 300, "terralith:siberian_taiga", "terralith:siberian_grove", "minecraft:snowy_taiga", "minecraft:snowy_plains", "minecraft:grove").hike())
                 .add(1, new WolfTrials.Clues())
                 .add(2, new WolfTrials.Snared());
         trail(3).add(0, new WolfTrials.Alpha().deadly().rules(Rule.FISTS, Rule.NO_ARMOR));

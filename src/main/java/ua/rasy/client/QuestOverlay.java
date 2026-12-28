@@ -79,7 +79,7 @@ public final class QuestOverlay {
     private static QuestHud.Data demo() {
         if (DEMO.steps.isEmpty()) {
             QuestHud.Step s = new QuestHud.Step();
-            s.name = Rasy.t("step.guest").getString(); s.have = 1; s.need = 3; s.shown = 1;
+            s.name = Rasy.t("step.guest").getString(); s.have = 1; s.need = 5; s.shown = 1;
             DEMO.steps.add(s);
             DEMO.name = Rasy.t("quest.2").getString();
             DEMO.time = Rasy.t("time.dawn").getString();

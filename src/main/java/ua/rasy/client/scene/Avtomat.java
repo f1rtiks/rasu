@@ -89,6 +89,7 @@ final class Avtomat extends Act {
             case TOOK -> took(p, x, s);
             case DUG -> { for (int i = 0; i < 16; i++) { double u = s + rnd(i, 4) * .2, a = rnd(i, 1) * 6.283, r = u * (10 + 22 * rnd(i, 2)), y = u * 46 * (.6 + rnd(i, 3)) - u * u * 70; if (y > -1) { x.in(Math.cos(a) * r, y, Math.sin(a) * r).ry(i + s * 6).rx(s * 7); x.box(m(i % 3 == 0 ? "#8a6a44" : "#5e4630"), 0, 0, 0, 2.4, 2.4, 2.4); x.out(); } } x.box(m("#4a3624"), 0, .1, 0, 16, .8, 14); x.box(m("#4a3624"), 0, .1, 0, 11, 1.4, 18); }
             case MILL -> mill(p, x, pt, k);
+            case TOWER -> tower(p, x, k);
             case BELLS -> bell(p, x, k);
             case RUNG -> {
                 double q = cl(s / 1.1); String c = p.now.a() > 0 ? "#8a7a7a" : TONE[p.now.n() % 3];
@@ -282,6 +283,17 @@ final class Avtomat extends Act {
         else { Kit.burst(x, n > 2 ? "#ffd84a" : "#8fe8ff", 22, 24, u, 0, 2.6); x.glow("#ffffff", 0, 0, 0, 60, 1 - u); }
         x.out();
         for (int i = 1; i < 9 && u <= 0; i++) { double b = Math.max(0, q - .05 * i); x.spark(n > 2 ? "#ffe07a" : "#c8f4ff", p.now.a() * 16 * b, p.now.yaw() * 16 * b + Math.sin(b * 3.14) * 22, p.now.b() * 16 * b, 3 - .3 * i); }
+    }
+
+    /** Мідна вежа: виростає із землі, стрілки годинника біжать, шестерні крутяться, а вогник угорі видно здалеку. */
+    private static void tower(Prop p, Pix x, double k) {
+        bright(x, 9);
+        double t = x.t * (1 + .3 * p.now.n());
+        x.in(0, -150 * (1 - k), 0).ry(p.now.n() * 1.9 + .4);
+        Rig.of("tower").still(x, new Moves.Pose().r("gear", 0, 0, t * .7).r("gear2", 0, 0, -t * .7).r("hand", 0, 0, -t * 1.1).r("hand2", 0, 0, -t * .1).r("vane", 0, Math.sin(t * .4) * 1.2, 0));
+        x.glow("#ffc85a", 0, 143, 0, 150 + x.sn(3, 16), .75 * k);
+        x.out();
+        if (k > .9) Kit.smoke(x, "#e8e4dc", 8, 6, 158, 0, 7, 40, 1.4, .7);
     }
 
     private static void mill(Prop p, Pix x, float pt, double k) {

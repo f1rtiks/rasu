@@ -64,6 +64,9 @@ final class Altars extends Stage {
     private static int go(Run r) { return r.s().getInt("go"); }
     private static int on(Run r) { return r.s().getInt("on"); }
 
+    /** Вівтар, від якого пішли, засинає сам, тож після смерті чекати нема чого. */
+    @Override protected boolean roams(Run r) { return true; }
+
     /** Усі чотири знайдено. */
     private static boolean found(Run r) { return go(r) >= 0; }
 

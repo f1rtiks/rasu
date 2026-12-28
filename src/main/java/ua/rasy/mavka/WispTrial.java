@@ -1,6 +1,5 @@
 package ua.rasy.mavka;
 
-import com.mojang.datafixers.util.Pair;
 import java.util.*;
 import java.util.concurrent.CompletableFuture;
 import java.util.function.Predicate;
@@ -20,6 +19,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.*;
 import net.minecraft.world.phys.Vec3;
 import ua.rasy.*;
+import ua.rasy.folk.Site;
 
 import static ua.rasy.Quests.*;
 import static ua.rasy.Rasy.t;
@@ -65,21 +65,15 @@ final class WispTrial implements Trial {
     static List<CompoundTag> wisps(CompoundTag m) { return m.getList("wisps", Tag.TAG_COMPOUND).stream().map(CompoundTag.class::cast).toList(); }
 
     /** Шукає біом у фоні: на великій відстані це триває секунди й спинило б сервер. */
-    private static CompletableFuture<Optional<BlockPos>> seek(ServerPlayer p, int i) {
+    private static CompletableFuture<Optional<BlockPos>> seek(ServerPlayer p, int i, CompoundTag m) {
         ServerLevel l = p.serverLevel();
-        BiomeSource src = l.getChunkSource().getGenerator().getBiomeSource();
-        Climate.Sampler sampler = l.getChunkSource().randomState().sampler();
-        BlockPos from = p.blockPosition();
-        int range = RasyConfig.SEARCH.get();
-        double a = p.getRandom().nextDouble() * Math.PI * 2;
-        return CompletableFuture.supplyAsync(() -> {
-            for (String name : HOMES.get(i)) {
-                ResourceKey<Biome> key = ResourceKey.create(Registries.BIOME, ResourceLocation.parse(name));
-                Pair<BlockPos, Holder<Biome>> at = src.findClosestBiome3d(from, range, 64, 64, b -> b.is(key), sampler, l);
-                if (at != null) return Optional.of(at.getFirst());
-            }
-            return Optional.of(from.offset((int) (Math.cos(a) * 700), 0, (int) (Math.sin(a) * 700)));
-        }, Util.backgroundExecutor());
+        if (!m.contains("from")) { m.putLong("from", p.blockPosition().asLong()); m.putDouble("turn", p.getRandom().nextDouble() * Math.PI * 2); }
+        BlockPos from = BlockPos.of(m.getLong("from"));
+        double turn = m.getDouble("turn") + i * Math.PI * 2 / 3;
+        long seed = p.getRandom().nextLong();
+        // нема його лісу поблизу — чекає на чарівній галявині, кожен у своєму боці
+        return Site.biome(l, from, Math.min(Site.HIKE, RasyConfig.SEARCH.get()), HOMES.get(i))
+                .thenCompose(o -> o.isPresent() ? CompletableFuture.completedFuture(o) : Site.flat(l, from, 280, 420, turn, 5, seed).thenApply(Optional::ofNullable));
     }
 
     @Override
@@ -91,10 +85,10 @@ final class WispTrial implements Trial {
             CompoundTag w = all.get(i);
             if (w.contains("x")) continue;
             CompletableFuture<Optional<BlockPos>> f = SEEK.get(p.getUUID());
-            if (f == null) SEEK.put(p.getUUID(), seek(p, i));
+            if (f == null) SEEK.put(p.getUUID(), seek(p, i, m));
             else if (f.isDone()) {
                 SEEK.remove(p.getUUID());
-                BlockPos at = f.isCompletedExceptionally() ? p.blockPosition().offset(700, 0, 0) : f.join().orElseThrow();
+                BlockPos at = f.isCompletedExceptionally() || f.join().isEmpty() ? p.blockPosition().offset(400, 0, 0) : f.join().get();
                 w.putInt("x", at.getX()); w.putInt("z", at.getZ());
             }
             break;
@@ -102,7 +96,7 @@ final class WispTrial implements Trial {
         for (CompoundTag w : all) if (w.contains("x") && !w.getBoolean("done") && !hidden(p, w)) appear(p, w);
         CompoundTag w = next(p, m);
         if (w != null) sing(p, w, all.indexOf(w));
-        for (CompoundTag q : all) if (q.hasUUID("id") && !q.getBoolean("done")) { Entity e = l.getEntity(q.getUUID("id")); if (e != null) look(p, q, e); }
+        for (CompoundTag q : all) if (q.hasUUID("id") && !q.getBoolean("done")) { Entity e = l.getEntity(q.getUUID("id")); if (e != null) { look(p, q, e); Look.show(p, Look.at(Look.GLADE, e.position()).n(q.getInt("who"))); } }
     }
 
     /** Сумує, доки з ним не заговорили. Чого хоче, не показує: на те й загадка. */

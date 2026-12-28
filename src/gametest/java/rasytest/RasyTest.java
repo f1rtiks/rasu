@@ -29,6 +29,9 @@ import ua.rasy.upyr.*;
 
 @Mod("rasytest") @GameTestHolder("rasytest") @PrefixGameTestTemplate(false)
 public class RasyTest {
+  /** Село квесту II просто тут, жителі вже на місці. */
+  static void vil(ServerPlayer p){ Quests.data(p).putLong("vil",p.blockPosition().asLong()); Quests.data(p).putBoolean("folk",true); }
+  static void away(ServerPlayer p,List<Villager> all){ for(var v:all){ double a=Math.toDegrees(Math.atan2(-(v.getX()-p.getX()),v.getZ()-p.getZ())); v.setYRot((float)a); v.setYHeadRot((float)a); } }
   static final ResourceLocation LAYER = ResourceLocation.parse("neoorigins:origin");
   static int n; static boolean AM=true;
   static void ok(boolean c, String m){ if(!c) throw new GameTestAssertException("FAIL: "+m); n++; new java.io.PrintStream(System.out,true,java.nio.charset.StandardCharsets.UTF_8).println("[RASY] ok "+m); }
@@ -98,18 +101,17 @@ public class RasyTest {
     // прокачування
     p.setExperienceLevels(4); ok(!Quests.upgrade(p,0),"4 рівнів замало"); p.setExperienceLevels(56); ok(Quests.upgrade(p,0)&&p.experienceLevel==51,"промінь 2 за 5"); ok(Quests.upgrade(p,0)&&Quests.upgrade(p,0)&&Quests.upgrade(p,0)&&p.experienceLevel==1,"промінь 5 за 10+15+25"); p.setExperienceLevels(99); ok(!Quests.upgrade(p,0),"вище п'ятого ні"); ok(!Quests.upgrade(p,Upyr.HEART.index)&&!Quests.upgrade(p,99)&&!Quests.upgrade(p,-1),"закриті й чужі номери ні"); ok(ability(p,"ray_of_siphoning")&&lastLevel==5,"закляття йде 5 рівнем"); md.casting="";
     // II: Нічний гість
-    RasyConfig.VILLAGE_GAP.set(5);
     var g=(IronGolem)mob(l,EntityType.IRON_GOLEM,p,8,0);
-    time(l,12500); ok(Quests.start(p),"квест II почато"); sec(p); ok(!Quests.data(p).getBoolean("running"),"чекає ночі"); ok(hint(p).equals("rasy.hint.dusk")&&Quests.describe(p).left()==25,"оверлей II до заходу: "+Quests.describe(p).left()); time(l,13050); sec(p); ok(Quests.data(p).getBoolean("running"),"ніч: пішло");
-    var v1=(Villager)mob(l,EntityType.VILLAGER,p,1,0); var v2=(Villager)mob(l,EntityType.VILLAGER,p,1,8); var v3=(Villager)mob(l,EntityType.VILLAGER,p,1,-8);
+    time(l,12500); ok(Quests.start(p),"квест II почато"); vil(p); sec(p); ok(!Quests.data(p).getBoolean("running"),"чекає ночі"); ok(hint(p).equals("rasy.hint.dusk")&&Quests.describe(p).left()==25,"оверлей II до заходу: "+Quests.describe(p).left()); time(l,13050); sec(p); ok(Quests.data(p).getBoolean("running"),"ніч: пішло");
+    var v1=(Villager)mob(l,EntityType.VILLAGER,p,1,0); var v2=(Villager)mob(l,EntityType.VILLAGER,p,1,8); var v3=(Villager)mob(l,EntityType.VILLAGER,p,1,-8); var v4=(Villager)mob(l,EntityType.VILLAGER,p,7,7); var v5=(Villager)mob(l,EntityType.VILLAGER,p,-7,0); var vs=List.of(v1,v2,v3,v4,v5); for(var v:vs) v.setNoAi(true); away(p,vs);
     g.setYRot(-90); g.setYHeadRot(-90); ok(!UpyrQuests.sees(g,p),"голем дивиться в інший бік");
-    UpyrQuests.tryBite(p,v1); UpyrQuests.tryBite(p,v1); ok(Quests.data(p).getList("bites",4).size()==1,"одне село = один укус"); ok(hint(p).equals("rasy.hint.guest")&&steps(p).equals("1/3")&&Quests.describe(p).left()==497,"оверлей II уночі: "+steps(p)+" "+Quests.describe(p).left());
-    g.setYRot(90); g.setYHeadRot(90);  UpyrQuests.tryBite(p,v2); ok(!act(p),"голем побачив: провал");
-    g.setYRot(-90); g.setYHeadRot(-90); Quests.start(p); time(l,13050); sec(p); time(l,23500); sec(p); ok(!act(p),"світанок: провал");
-    Quests.start(p); time(l,13050); sec(p); UpyrQuests.tryBite(p,v1); UpyrQuests.tryBite(p,v2); UpyrQuests.tryBite(p,v3); ok(done(p),"три укуси: пройдено"); ok(hint(p).equals("rasy.hint.done"),"оверлей: час еволюції");
+    UpyrQuests.tryBite(p,v1); UpyrQuests.tryBite(p,v1); ok(Quests.data(p).getList("bites",4).size()==1,"той самий житель рахується раз"); ok(hint(p).equals("rasy.hint.guest")&&steps(p).equals("1/5")&&Quests.describe(p).left()==497,"оверлей II уночі: "+steps(p)+" "+Quests.describe(p).left());
+    g.setYRot(90); g.setYHeadRot(90);  UpyrQuests.tryBite(p,v2); ok(!act(p),"голем побачив: провал"); g.setYRot(-90); g.setYHeadRot(-90); Quests.start(p); vil(p); time(l,13050); sec(p); v3.setYRot(0); v3.setYHeadRot(0); ok(UpyrQuests.sees(v3,p),"житель дивиться на гравця"); UpyrQuests.tryBite(p,v1); ok(!act(p),"сусід побачив: провал"); away(p,vs);
+    g.setYRot(-90); g.setYHeadRot(-90); Quests.start(p); vil(p); time(l,13050); sec(p); time(l,23500); sec(p); ok(!act(p),"світанок: провал");
+    Quests.start(p); vil(p); Quests.data(p).putLong("vil",p.blockPosition().offset(300,0,0).asLong()); time(l,13050); sec(p); UpyrQuests.tryBite(p,v1); ok(Quests.data(p).getList("bites",4).isEmpty(),"чуже село не рахується"); vil(p); for(var v:vs){ ok(act(p),"ще не все"); UpyrQuests.tryBite(p,v); } ok(done(p),"п'ять укусів: пройдено"); ok(hint(p).equals("rasy.hint.done"),"оверлей: час еволюції");
     p.setExperienceLevels(19); ok(!Quests.evolve(p),"19 рівнів мало"); p.setExperienceLevels(25); ok(Quests.evolve(p),"еволюція II"); ok(Upyr.tierOf(p)==2&&p.experienceLevel==5,"спалено 20 рівнів"); sec(p);
     ok(NeoOriginsAPI.hasPower(p,Rasy.id("upyr/night_speed")),"II: нічна хода"); ok(p.getAdvancements().getOrStartProgress(p.server.getAdvancements().get(Rasy.id("upyr/tier_2"))).isDone(),"досягнення II");
-    List.of(g,v1,v2,v3).forEach(Entity::discard); time(l,18000);
+    g.discard(); vs.forEach(Entity::discard); time(l,18000);
     var SP=net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED; var AD=net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE;
     Upyr.KIN.body(p,2); ok(Math.abs(attr(p,SP,"night_speed")-.1)<1e-6&&attr(p,AD,"claw")==1,"уночі +10% і +1 шкоди"); p.setExperienceLevels(60); Quests.upgrade(p,Upyr.SPEED.index); Quests.upgrade(p,Upyr.SPEED.index); ok(Math.abs(attr(p,SP,"night_speed")-.2)<1e-6,"хода 3: +20%"); Quests.upgrade(p,Upyr.CLAW.index); ok(attr(p,AD,"claw")==1.5,"ікла 2: +1,5"); time(l,6000); Upyr.KIN.body(p,2); ok(attr(p,SP,"night_speed")==0&&attr(p,AD,"claw")==0,"удень без надбавок"); time(l,18000);
     ok(!NeoOriginsAPI.hasPower(p,Rasy.id("upyr/eyes_2")),"очі 1 не підсвічують"); Quests.upgrade(p,Upyr.EYES.index); ok(NeoOriginsAPI.hasPower(p,Rasy.id("upyr/eyes_2")),"очі 2 підсвічують"); Quests.upgrade(p,Upyr.EYES.index); ok(NeoOriginsAPI.hasPower(p,Rasy.id("upyr/eyes_3"))&&!NeoOriginsAPI.hasPower(p,Rasy.id("upyr/eyes_2")),"очі 3 замість 2");

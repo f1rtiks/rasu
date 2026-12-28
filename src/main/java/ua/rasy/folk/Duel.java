@@ -55,4 +55,6 @@ public class Duel extends Stage {
     @Override protected void end(Run r) { r.each(64, m -> { if (m.isAlive()) r.vanish(m); }); }
     @Override protected boolean percent() { return true; }
     @Override protected int have(Run r) { return Quests.hurt(foe(r)); }
+    @Override protected boolean fresh() { return true; }
+    @Override protected int fights(Run r) { return 1; }
 }

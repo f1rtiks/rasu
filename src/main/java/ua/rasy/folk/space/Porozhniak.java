@@ -78,6 +78,7 @@ public final class Porozhniak extends Folk {
 
     /** Три ендермени зі світлом у руках. Вдарити голою рукою в спину одразу після Стрибка. */
     private static final class Tag extends Stage {
+        @Override protected boolean roams(Run r) { return true; }
         static final int STAY = 160;
         @Override protected void second(Run r) {
             CompoundTag s = r.s();

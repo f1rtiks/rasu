@@ -47,7 +47,7 @@ public final class Upyr extends Kin {
     @Override public int steps(ServerPlayer p, CompoundTag d, int q) { return UpyrQuests.steps(d, q); }
     @Override public void describe(ServerPlayer p, CompoundTag d, int q, Quests.Tale t) { UpyrQuests.describe(p, d, q, t); }
     @Override public java.util.List<String> attempt() { return UpyrQuests.ATTEMPT; }
-    @Override public boolean mortal(CompoundTag d, int q) { return d.getInt("crypt") < Crypt.INSIDE && (d.hasUUID("boss") || d.contains("end") || d.contains("tx") || d.getBoolean("running")); }
+    @Override public boolean mortal(ServerPlayer p, CompoundTag d, int q) { return d.getInt("crypt") < Crypt.INSIDE && (d.hasUUID("boss") || d.contains("end") || d.contains("tx") || d.getBoolean("running")); }
     @Override public void clear(ServerPlayer p, CompoundTag d) { Crypt.leave(p, d); }
     @Override public void died(ServerPlayer p, CompoundTag d, int q, net.minecraft.world.entity.LivingEntity dead, net.minecraft.world.entity.Entity killer) { UpyrQuests.died(p, d, dead, killer); }
     @Override public java.util.List<String> bosses() { return UpyrQuests.menu(); }

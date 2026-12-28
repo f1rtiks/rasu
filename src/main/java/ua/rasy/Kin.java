@@ -100,7 +100,7 @@ public abstract class Kin {
     public void clear(ServerPlayer p, CompoundTag d) {}
 
     /** Чи провалює спробу смерть гравця. */
-    public abstract boolean mortal(CompoundTag d, int q);
+    public abstract boolean mortal(ServerPlayer p, CompoundTag d, int q);
 
     /** Хтось загинув, поки квест триває. */
     public void died(ServerPlayer p, CompoundTag d, int q, LivingEntity dead, Entity killer) {}

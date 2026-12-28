@@ -37,6 +37,9 @@ public class Marks extends Stage {
     public Marks(int n, How how, String what, Supplier<BlockState> cold, Supplier<BlockState> warm) { this.n = n; this.how = how; this.what = what; this.cold = cold; this.warm = warm; }
 
     public Marks spread(double min, double max) { this.min = min; this.max = max; return this; }
+    /** Лише рівне місце просто неба: мітка велика й лежить на землі. */
+    public Marks level() { flat = true; return this; }
+    private boolean flat;
     /** Усі мітки гуртом, за стільки блоків від гравця; spread тоді міряє від середини гурту. */
     public Marks away(double blocks) { away = blocks; return this; }
     /** Що показати клієнтам: щосекунди й щойно щось змінилося. */
@@ -79,7 +82,8 @@ public class Marks extends Stage {
     }
 
     protected BlockPos find(Run r, int i) {
-        BlockPos best = null;
+        BlockPos best = flat ? Site.plain(r.l(), r.p.blockPosition(), min, max, r.p.getRandom()) : null;
+        if (best != null) return best;
         for (int t = 0; t < 24; t++) {
             BlockPos at = Site.near(r.l(), r.s().contains("mid") ? BlockPos.of(r.s().getLong("mid")) : r.p.blockPosition(), min, max, r.p.getRandom());
             if (best == null && all(r).stream().noneMatch(c -> at(c).equals(at))) best = at;

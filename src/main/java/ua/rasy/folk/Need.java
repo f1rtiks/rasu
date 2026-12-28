@@ -33,4 +33,5 @@ public class Need extends Stage {
 
     @Override protected int have(Run r) { return have != null ? have.applyAsInt(r) : r.s().getInt("n"); }
     @Override protected int need(Run r) { return need != null ? need.applyAsInt(r) : seconds; }
+    @Override protected boolean roams(Run r) { return true; }
 }

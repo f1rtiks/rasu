@@ -37,8 +37,8 @@ public final class Chuhaister extends Folk {
         gift(SHOULDERS, "generic.step_height", ADD, .5);
 
         trail(1).add(0, new Marks(5, Marks.How.SKILL, STOMP.spell, HillTrials::mark, HillTrials::mark).drawn(HillTrials::tracks).done((r, i) -> Look.show(r.p, Look.at(Look.STOMPED, BlockPos.of(Marks.all(r).get(i).getLong("p"))))).spread(30, 55).oneByOne()
-                .glow(ParticleTypes.HAPPY_VILLAGER).shown((r, i) -> { if (i >= 2) HillTrials.rotten(r, 4); })
-                .allow((r, at) -> { if (r.mine(32).isEmpty()) return true; r.note("kill_first"); return false; }).rules(Rule.RACIAL))
+                .glow(ParticleTypes.HAPPY_VILLAGER).shown((r, i) -> { if (i >= 2) HillTrials.rotten(r, 4, 6); }).level().second(r -> Folks.hurry(r.p, STOMP.spell, 100))
+                .allow((r, at) -> { if (r.mine(32).isEmpty()) return true; r.note("kill_first"); return false; }).rules(Rule.RACIAL_FISTS))
                 .add(0, new HillTrials.Sister(0, 7));
         Trail bells = trail(2).from(Level.OVERWORLD);
         for (int i = 0; i < 2; i++) bells.add(2 * i, new HillTrials.Way()).add(2 * i, new HillTrials.Camp(i)).add(2 * i + 1, new HillTrials.Haul());

@@ -19,10 +19,11 @@ rasy.evolved|Тепер Упир: %s|Now an Upyr: %s
 rasy.welcome|Ти прокинувся Упирем|You wake as an Upyr
 rasy.overworld_only|Починай у звичайному світі|Start it in the Overworld
 rasy.wait_dusk|Почнеться із заходом сонця|It begins at dusk
-rasy.guest.go|Три села, три укуси, жодного свідка|Three villages, three bites, no witness
-rasy.guest.same|У цьому селі ти вже гостював|You already visited this village
-rasy.guest.no_guard|Село без голема не рахується|A village without a golem doesn't count
-rasy.guest.bite|Укус %s із 3|Bite %s of 3
+rasy.guest.go|Одне село, п'ять укусів, жодного свідка|One village, five bites, no witness
+rasy.guest.same|Цей житель уже вкушений|This villager is already bitten
+rasy.guest.no_guard|Голема вбито, село насторожі. Спробуй наступної ночі|The golem is dead and the village is alert. Try the next night
+rasy.guest.bite|Укус %s із 5|Bite %s of 5
+rasy.guest.far|Це не те село|This is not the village
 rasy.duel.find|Знайди Короля-небіжчика|Find the Dead King
 rasy.duel.wounded|Король уже поранений, потрібен свіжий|This king is already wounded
 rasy.duel.go|Лікує лише твій Промінь|Only your Ray heals you
@@ -39,13 +40,14 @@ rasy.feast.go|Бенкет почався. Ночей: %s|The feast begins. Nigh
 rasy.feast.course|%s, гість %s із 3|%s, guest %s of 3
 rasy.feast.shared|Боса бив хтось іще, не рахується|Someone else hit this boss
 rasy.not_your_fight|Це чужий бій.|This is not your fight.
-rasy.bar.guest|Нічний гість: укусів %s з 3|The Night Guest: %s of 3 bites
+rasy.bar.guest|Нічний гість: укусів %s з 5|The Night Guest: %s of 5 bites
 rasy.bar.duel|Суд крові: лікує лише Промінь|Trial of Blood: only the Ray heals
 rasy.bar.road|Дорога без світанку: %s блоків %s|The Road Without Dawn: %s blocks %s
 rasy.bar.road_end|Кінець дороги. Постав домовину (%s) %s|End of the road. Set down the coffin (%s) %s
 rasy.bar.feast|Кривавий бенкет, лишились: %s|The Blood Feast, remaining: %s
 rasy.fail.dawn|Світає, ніч програно|Dawn breaks, the night is lost
 rasy.fail.golem|Тебе помітив голем|A golem saw you
+rasy.fail.witness|Тебе побачив інший житель|Another villager saw you
 rasy.fail.fled|Двобій перервано|The duel was broken off
 rasy.fail.no_space|Звільни місце для домовини|Make room for the coffin
 rasy.fail.dimension|Домовина не терпить інших вимірів|The coffin can't leave this world

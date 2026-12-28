@@ -46,7 +46,7 @@ public final class Parovyk extends Folk {
                 .add(0, new Marks(6, Marks.How.CLICK, "", () -> Rasy.MARK.get().defaultBlockState(), () -> Rasy.MARK.get().defaultBlockState()).spread(8, 20).oneByOne().held(s -> s.is(ItemTags.RAILS) || net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).toString().equals("create:track"))
                         .drawn(r -> Look.show(r.p, Marks.all(r).stream().map(c -> Look.at(Look.BREAK, BlockPos.of(c.getLong("p"))).v(c.getInt("lit") > 0 ? 1 : 0, 0)).toList()))
                         .done((r, i) -> { r.p.getMainHandItem().consume(1, r.p); Look.show(r.p, Look.at(Look.REPAIR, BlockPos.of(Marks.all(r).get(i).getLong("p")))); }))
-                .add(1, new Ride(700, 2).start(r -> r.s().putInt("calm", 100)).halts(1, (r, i) -> { Hold.foes(r, 5, "minecraft:pillager"); Hold.foes(r, 2, "minecraft:vindicator"); r.sound(SoundEvents.RAID_HORN.value(), 1); }).each(Parovyk::wounded).within(200).soft());
+                .add(1, new Ride(450, 2).start(r -> r.s().putInt("calm", 100)).halts(1, (r, i) -> { Hold.foes(r, 5, "minecraft:pillager"); Hold.foes(r, 2, "minecraft:vindicator"); r.sound(SoundEvents.RAID_HORN.value(), 1); }).each(Parovyk::wounded).within(130).soft());
         trail(3).from(Level.OVERWORLD)
                 .add(0, new Ride(1100, 1).chase(.42).barrels(34).soft())
                 .add(1, new Duel(Foe.of("", "", "minecraft:evoker"), 90, 0, "boss").with(4, "minecraft:pillager").each((r, m) -> { if (r.p.tickCount / 20 % 20 == 0) Hold.foes(r, 1, "minecraft:vindicator"); }).deadly());

@@ -209,7 +209,13 @@ public final class CogTrials extends Play {
 
     // ── II. самоскладання ──────────────────────────────────────────────────
 
-    private static void print(Run r, int n) { Look.show(r.p, Look.on(Look.PRINT, r.p).n(n)); }
+    private static void print(Run r, int n) { Look.show(r.p, Look.on(Look.PRINT, r.p).n(n)); tower(r, n); }
+    /** Мідна вежа, біля якої лежить деталь n: стоїть там, куди вела лінія. */
+    private static void tower(Run r, int n) {
+        if (!r.m.contains("tower" + n)) return;
+        BlockPos at = BlockPos.of(r.m.getLong("tower" + n));
+        if (Run.far(r.p, at) < 120 && Site.loaded(r.l(), at.getX(), at.getZ())) Look.show(r.p, Look.at(Look.TOWER, Site.top(r.l(), at.getX(), at.getZ())).n(n));
+    }
     /** Деталь у руках: летить до гравця й стає на кресленні. */
     private static void got(Run r, Vec3 at, int n) { print(r, n + 1); Look.show(r.p, took(r, at, n), Look.on(Look.CLICK, r.p).n(n)); r.sound(SoundEvents.PLAYER_LEVELUP, 1.6f); }
 
@@ -383,7 +389,7 @@ public final class CogTrials extends Play {
     }
 
     /** Дорога до чергової деталі: креслення висить поруч. */
-    static Reach way(int n, String where) { return new Reach(40, 300, where) { @Override protected void second(Run r) { print(r, n); super.second(r); } }; }
+    static Reach way(int n) { return new Reach(18, 150) { @Override protected void second(Run r) { if (r.s().contains("to")) r.m.putLong("tower" + n, r.s().getLong("to")); print(r, n); super.second(r); } }; }
 
     // ── III. вали ──────────────────────────────────────────────────────────
 

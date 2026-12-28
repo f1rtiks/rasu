@@ -16,7 +16,7 @@ import ua.rasy.*;
 
 /**
  * Майстри космосу один за одним, кожен у своєму світі. Тіло — поборник, якого клієнт малює майстром; прийоми тут, і кожен видно заздалегідь.
- * Загинув посеред бою — останній переможений оживає.
+ * Загинув посеред бою — той самий майстер чекає знову, а переможені лишаються переможеними.
  */
 public class Masters extends Stage {
     public static final int RADIUS = 22;
@@ -60,8 +60,6 @@ public class Masters extends Stage {
 
     @Override
     protected void begin(Run r) {
-        if (r.m.getBoolean("fight") && won(r) > 0) { r.m.putInt("won", won(r) - 1); r.note("master.back", Rasy.t("master." + face(r).key)); }
-        r.m.putBoolean("fight", true);
         call(r);
     }
 
@@ -271,4 +269,5 @@ public class Masters extends Stage {
     @Override protected boolean percent() { return true; }
     @Override protected int have(Run r) { return Quests.hurt(foe(r)); }
     @Override protected Component hint(Run r) { return Component.empty().append(Rasy.t("master." + face(r).key).withStyle(net.minecraft.ChatFormatting.WHITE)).append(". ").append(Rasy.t("master." + face(r).key + ".how")); }
+    @Override protected int fights(Run r) { return who.apply(r).length; }
 }

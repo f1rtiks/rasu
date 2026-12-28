@@ -37,7 +37,18 @@ public final class Folks {
 
     private static void with(Entity e, Act f) { if (e instanceof ServerPlayer p && Kins.of(p) instanceof Folk k) f.a(p, k, k.tier(p)); }
 
-    private static void quest(Entity e, BiConsumer<Run, Stage> f) { if (e instanceof ServerPlayer p) { Run r = Trail.of(p); if (r != null) f.accept(r, r.stage()); } }
+    /** У квесті перезарядка цього закляття коротша: лишаємо щонайбільше ticks. */
+    public static void hurry(ServerPlayer p, String spell, int ticks) {
+        var m = io.redspace.ironsspellbooks.api.magic.MagicData.getPlayerMagicData(p);
+        if (m.isCasting()) return;                       // пакет із перезарядками обриває каст на клієнті
+        var c = m.getPlayerCooldowns();
+        var had = c.getSpellCooldowns().get(spell);
+        if (had == null || had.getCooldownRemaining() <= ticks) return;
+        c.addCooldown(spell, ticks, ticks);
+        c.syncToPlayer(p);
+    }
+
+    private static void quest(Entity e, BiConsumer<Run, Stage> f) { if (e instanceof ServerPlayer p) { Run r = Trail.of(p); if (r != null && !Trail.asleep(r)) f.accept(r, r.stage()); } }
 
     @SubscribeEvent
     static void tick(PlayerTickEvent.Post e) {

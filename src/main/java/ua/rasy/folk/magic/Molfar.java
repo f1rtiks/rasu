@@ -52,13 +52,13 @@ public final class Molfar extends Folk {
 
         String shock = SHOCK.spell;
         trail(1).from(Level.OVERWORLD)
-                .add(0, new Reach(40, 80, "@#minecraft:village"))
+                .add(0, new Reach(40, 380, "@#minecraft:village").hamlet(4))
                 .add(1, new Marks(3, Marks.How.SPELL, shock, Molfar::mark, Molfar::mark).away(44).spread(6, 13).keep(KEEP).glow(ParticleTypes.ELECTRIC_SPARK).drawn(r -> rods(r, false)));
         trail(2).from(Level.OVERWORLD)
-                .add(0, new Need(3, r -> r.p.getY() >= 140 && r.p.onGround() && r.l().canSeeSky(r.p.blockPosition())).count(r -> (int) Math.min(140, Math.max(0, r.p.getY())), r -> 140))
+                .add(0, new Summit(480, 140))
                 .add(1, new Marks(3, Marks.How.STAND, "", Molfar::mark, Molfar::mark).spread(14, 26).oneByOne().each(RUN).glow(ParticleTypes.ELECTRIC_SPARK).drawn(r -> rods(r, true))
                         .second(Molfar::thunder).done(Molfar::strike).soft());
-        trail(3).add(0, new Slay(Foe.of("Верховного заклинача", "Заклинача", "irons_spellbooks:archevoker", "minecraft:evoker")).deadly().rules(Rule.RACIAL, Rule.NO_ARMOR));
+        trail(3).add(0, new Slay(Foe.of("Верховного заклинача", "Заклинача", "irons_spellbooks:archevoker", "minecraft:evoker")).deadly().rules(Rule.blow("lightning", (p, s) -> Rule.racial(p, s) || Rule.school(s, "lightning")), Rule.NO_ARMOR));
         trail(4).from(Level.OVERWORLD)
                 .add(0, new Altars())
                 .add(1, new Slay(Foe.of("Короля-небіжчика", "Візера", "irons_spellbooks:dead_king", "minecraft:wither")).deadly());

@@ -51,6 +51,11 @@ public final class Run {
         m.putInt("at", i);
         m.put("s", new CompoundTag());
         stay();
+        CompoundTag f = new CompoundTag();
+        f.putString("d", l().dimension().location().toString());
+        f.putLong("p", p.blockPosition().asLong());
+        m.put("from", f);
+        m.remove("back");
         Stage s = stage();
         if (s.limit > 0) s().putInt("left", s.limit);
         s.begin(this);
@@ -75,6 +80,14 @@ public final class Run {
         dismiss();
         enter(m.getInt("at"));
         note("redo." + why);
+    }
+
+    /** Сходинка з початку після смерті; відведений на неї час не вертається. */
+    void over() {
+        int left = s().getInt("left");
+        Stage was = stage();
+        redo("again");
+        if (was.deadly && was.limit > 0 && stage() == was && m.contains("s")) s().putInt("left", Math.max(60, Math.min(left, was.limit)));
     }
 
     public void fail(String why) { Quests.fail(p, "k." + why); }

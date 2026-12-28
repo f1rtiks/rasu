@@ -155,4 +155,7 @@ public abstract class Sail extends Stage {
         r.each(120, r::vanish);
         if (!r.p.onGround() && !landed(r)) r.effect(MobEffects.SLOW_FALLING, 40, 0);
     }
+    @Override protected BlockPos place(Run r) { return BlockPos.containing(pos(r)); }
+    @Override protected void back(Run r) { put(r.s(), "v", Vec3.ZERO); r.s().putInt("hull", Math.max(left(r), (hull + 1) / 2)); r.s().putInt("off", 26); r.s().remove("aims"); }
+    @Override protected int fights(Run r) { return deadly ? 1 : 0; }
 }

@@ -154,7 +154,7 @@ public final class Mavka extends Kin {
     @Override public void describe(ServerPlayer p, CompoundTag d, int q, Quests.Tale t) { MavkaQuests.describe(p, d, q, t); }
     @Override public List<String> attempt() { return List.of("m"); }
     @Override public void clear(ServerPlayer p, CompoundTag d) { MavkaQuests.clear(p, d); }
-    @Override public boolean mortal(CompoundTag d, int q) { return q == MavkaQuests.HEART || q == MavkaQuests.SEED && d.getCompound("m").getInt("stage") > 0; }
+    @Override public boolean mortal(ServerPlayer p, CompoundTag d, int q) { return q == MavkaQuests.HEART || q == MavkaQuests.SEED && d.getCompound("m").getInt("stage") > 0; }
     @Override public void died(ServerPlayer p, CompoundTag d, int q, LivingEntity dead, Entity killer) { MavkaQuests.died(p, d, q, dead, killer); }
     @Override public List<String> bosses() { return MavkaQuests.bosses(); }
     @Override public List<String> words() { return MavkaQuests.words(); }
