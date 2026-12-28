@@ -1,5 +1,6 @@
 """Пуща Мавки: Фея, Лісовичок, Повітруля, олень-дух, Серце пущі й ті, хто прийшов його спалити."""
 import math
+import numpy as np
 SKIN, LEAF, BARK, GOLD, IRON = '#e8b898', '#5f8f38', '#5d4630', '#c9973a', '#6b6f78'
 EYE = {'k': '#1d1420', 'w': '#ffffff', 'g': '#7dff9a', 'b': '#6ad8ff', 'v': '#d08aff', 'p': '#e79ac0', 'd': '#a86a58', 'l': '#ffd9c0', 'r': '#ff6a2a', 'y': '#ffd84a', 'm': '#7f9c3e'}
 
@@ -93,16 +94,16 @@ def windmaid():
         r.part('sash0_' + n, 'fore_' + n, (0, -1, 0), (.2, 0, .1 * e)); r.cube('sash0_' + n, 0, -10, 0, 5, 10, 1, lambda s: s.base('#d9ecf8', 'cloth', shade=1)); r.part('sash1_' + n, 'sash0_' + n, (0, -9.6, 0), (.2, 0, 0)); r.cube('sash1_' + n, 0, -10, 0, 4, 10, 1, lambda s: s.base('#a8cbe8', 'cloth', shade=1).ragged(6))
     r.save()
 
-def deer():
+def deer(name='deer', F='#a9cfcb', D='#6d9c9e', HORN='#d9c9a0', side='#bcdcd6', green=LEAF):
     """Олень-дух: перлинна шерсть, на спині мох і квіти, цвіт на рогах прибуває зі стоянками."""
-    r = Rig('deer', 256); F, D, HORN = '#a9cfcb', '#6d9c9e', '#d9c9a0'
+    r = Rig(name, 256)
     r.part('root'); r.part('body', 'root', (0, 15, 0))
     def torso(s):
         s.base(F, 'skin', shade=1.4, spread=.42); s.band(8, 10, '#e4f4ee', 'fur', ['right', 'left', 'front'], ('top', 1))
         for f in ('right', 'left'):
             for x, y in ((3, 2), (7, 1), (6, 4), (11, 3), (14, 1), (16, 4), (10, 6), (18, 2)): s.art(f, x, y, ['o'], {'o': '#d8fff6'}, 'o')
-    r.cube('body', 0, -1, 0, 9, 10, 21, torso); r.cube('body', 0, -1.6, 6.4, 10, 11, 8, lambda s: s.base('#bcdcd6', 'skin', shade=1.2, spread=.42).ragged(2)); r.cube('body', 0, 0, -7.4, 10, 9, 7, lambda s: s.base(F, 'skin', shade=1.2, spread=.42).art('back', 3, 2, ['llll', 'llll', '.ll.'], {'l': '#eef8f2'}))
-    r.cube('body', 0, 8.4, -1, 8, 2, 14, lambda s: s.base(LEAF, 'moss', shade=1).ragged(1).clear('bottom'))
+    r.cube('body', 0, -1, 0, 9, 10, 21, torso); r.cube('body', 0, -1.6, 6.4, 10, 11, 8, lambda s: s.base(side, 'skin', shade=1.2, spread=.42).ragged(2)); r.cube('body', 0, 0, -7.4, 10, 9, 7, lambda s: s.base(F, 'skin', shade=1.2, spread=.42).art('back', 3, 2, ['llll', 'llll', '.ll.'], {'l': '#eef8f2'}))
+    r.cube('body', 0, 8.4, -1, 8, 2, 14, lambda s: s.base(green, 'moss', shade=1).ragged(1).clear('bottom'))
     for x, z, c in ((-2, 3, '#ffd0e4'), (2, 0, '#ffffff'), (-1, -4, '#ffe08a'), (2.4, -6, '#ffd0e4'), (0, 5, '#b8e0ff')): flower(r, 'body', x, 10.2, z, c)
     r.part('wound', 'body', (4.9, 4, -2)); r.cube('wound', 0, -2, 0, 1, 4, 6, lambda s: s.base(D, 'skin').art('right', 0, 0, ['.r..r.', 'rRrrRr', '.rRRr.', '..rr..'], {'r': '#ff5a6a', 'R': '#ffc0b8'}, 'rR').clear('front', 'back', 'top', 'bottom').cut('right', ['_.__._', '......', '_...._', '__..__']))
     r.part('tail', 'body', (0, 7, -10.6), (.7, 0, 0)); r.cube('tail', 0, -5, 0, 4, 6, 2, lambda s: s.base('#eef8f2', 'fur', shade=1).ragged(2))
@@ -132,6 +133,12 @@ def deer():
         for z, b in ((7.4, 'f'), (-7.6, 'b')):
             n = f'hip_{a}{b}'; k = f'hoof_{a}{b}'; r.part(n, 'root', (3 * e, 15, z)); r.limb(n, k, 0, -15, 0, 3, 16, 3, lambda s: s.base(F, 'skin', shade=1, spread=.45).band(9, 11, '#eef8f2', 'fur').band(14, 16, '#34505a', 'metal'), 8)
             r.cube(n, 0, -4, 0 if b == 'f' else -.6, 4, 6, 5, lambda s: s.base(F, 'skin', shade=.7, spread=.42))
+    if name != 'deer':                                               # білий олень: жодної зелені, лише рана й очі лишаються кольоровими
+        for q in r.quads:
+            if q[1] is None or 'wound' in q[0]: continue
+            for k in ('side', 'top', 'bottom'):
+                a = getattr(q[3], k); c = a[..., :3].astype(int); eye = q[3].glow[k][..., 3] > 0; v = c.max(-1); pale = (v - c.min(-1) > 14) & ~eye & (v > 60)
+                g = np.clip(v[pale] * .75 + 62, 0, 250); a[pale, :3] = np.stack([g * .93, g * .965, np.minimum(255, g * 1.03)], -1).astype(np.uint8)
     r.save()
 
 # ── Серце пущі ──────────────────────────────────────────────────────────
@@ -317,4 +324,4 @@ def butterfly():
         r.part('wing_' + n, 'body', (.4 * e, .5, 0)); r.cube('wing_' + n, 3 * e, 0, 0, 6, 1, 5, web)
     r.save()
 
-fairy(); forester(); windmaid(); deer(); oak(); cutter(); ember(); chief(); sprout(); lure(); butterfly(); flame(); spike(); pot()
+fairy(); forester(); windmaid(); deer(); deer('whitedeer', '#e6eaf2', '#b4bccc', '#cfe0f4', '#f6f8fc', '#ffffff'); oak(); cutter(); ember(); chief(); sprout(); lure(); butterfly(); flame(); spike(); pot()

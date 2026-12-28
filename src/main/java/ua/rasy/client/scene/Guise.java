@@ -23,7 +23,7 @@ final class Guise extends Act {
     private static final Map<String, Body2> ALL = new HashMap<>();
     private static final String[] KIN = {"upyr", "mavka", "molfar", "vovkulaka", "chuhaister", "moroznyk", "chort", "avtomat", "hremlin", "domovyk", "koval", "parovyk", "korsar", "hryfon", "hromovyk", "levitan", "zorianyn", "selenit", "porozhniak", "magmar"};
     /** Ролі, які дає сервер: rasy_guise на істоті. */
-    static final String[] ROLE = {"", "cutter", "ember", "chief", "acolyte", "guard", "sleeper"};
+    static final String[] ROLE = {"", "cutter", "ember", "chief", "acolyte", "guard", "sleeper", "hound", "netter", "priest", "catcher"};
 
     private static void man(String key, String skin, String coat, String sleeve, String legs, String boots, String trim, String eye, String tool, String wear, double size, double hunch) {
         Fit f = new Fit(skin, coat, sleeve, legs, boots, trim, eye, tool, wear, size, hunch);
@@ -58,10 +58,6 @@ final class Guise extends Act {
         man("chuhaister:husk", "skin#8a5a3a", "#a83a2a", "skin#8a5a3a", "#6a4a2a", "skin#8a5a3a", "hay", "#ffd84a", "spear", "totem straps", .92, .12);
         man("chuhaister:vindicator", "skin#c89878", "#8a2a22", "#8a2a22", "#3a4a6a", "dark", "#e8d8b8", "#3a2a1a", "axe", "beard cap straps", 1.08, .05);
         man("chuhaister:pillager", "skin#c89878", "#4a6a3a", "#4a6a3a", "#5a4432", "dark", "#c8a050", "#3a2a1a", "crossbow", "cap quiver pack", 1, .05);
-        man("vovkulaka:pillager", "skin#c8a088", "#3a3a30", "#2c2a26", "#3a2e24", "dark", "iron", "#c8e0ff", "crossbow", "hat cloak quiver belt", 1.02, .04);
-        man("vovkulaka:vindicator", "skin#c8a088", "#26242a", "iron", "#2a2622", "dark", "iron", "#c8e0ff", "axe", "hat cloak straps shoulders", 1.12, .05);
-        man("vovkulaka:stray", "#1c2028", "#2a3440", "#1c2028", "#1c2028", "#10141a", "bone", "#ff5a3a", "", "ribs horns cloak", 1.08, .28);
-        ALL.put("vovkulaka:wolf", (p, m, x, pt) -> Kit.beast(x, new Kit.Fur("#a8c8e8", "#7a9ac8", "#d8f0ff", "#ffffff", 9, 17, 7, 8, 9, .62f, true), Kit.walk(m, pt, 0, .15)));
         man("moroznyk:pillager", "skin#c8b0a8", "#4a5a6a", "wool", "#3a4654", "dark", "wool", "#8ad8ff", "crossbow", "hood cloak pack", 1.02, .1);
         ALL.put("moroznyk:blaze", (p, m, x, pt) -> blaze(m, x, pt, "copper", "#ff8a4a", "#ff4a2a"));
         man("chort:piglin_brute", "skin#8a3a34", "#241c22", "skin#8a3a34", "#3a2420", "black", "gold", "#ffd84a", "axe", "tusks horns belt shoulders", 1.16, .18);
@@ -88,7 +84,7 @@ final class Guise extends Act {
         ALL.put("selenit:silverfish", (p, m, x, pt) -> crawler(m, x, pt, "moon", "calcite", "#c8dcff", 1.4));
         man("porozhniak:enderman", "#0a0810", "#1a1024", "#0a0810", "#0a0810", "#0a0810", "obsidian", "#ff6af0", "claws", "shards cloak", 1.3, .2);
         // намальовані моделі (tools/rigs)
-        rig("chuhaister:zombie", "rotwood"); rig("chuhaister:spider", "moss_spider"); rig("vovkulaka:pillager", "hunter"); rig("vovkulaka:vindicator", "hunter"); rig("parovyk:vindicator", "bandit"); rig("parovyk:pillager", "bandit");
+        rig("chuhaister:zombie", "rotwood"); rig("chuhaister:spider", "moss_spider"); rig("vovkulaka:pillager", "hunter"); rig("vovkulaka:vindicator", "hunter"); rig("vovkulaka:wolf", "packwolf"); rig("hound", "hound"); rig("netter", "netter"); rig("priest", "priest"); rig("catcher", "catcher"); rig("parovyk:vindicator", "bandit"); rig("parovyk:pillager", "bandit");
         rig("domovyk:creeper", "keg"); rig("domovyk:zombie", "zlyden"); rig("guard", "crypt_guard"); rig("cutter", "cutter"); rig("ember", "ember"); rig("chief", "chief"); rig("upyr:pillager", "hunter"); rig("upyr:vindicator", "hunter");
         ALL.put("hryfon:phantom", (p, m, x, pt) -> flyer(m, x, pt, "membrane#6a3a3a", "#3a1e22", "#ffb03a", 1.25));
     }
@@ -98,7 +94,10 @@ final class Guise extends Act {
     private record Drawn(String name) implements Body2 { @Override public void draw(Prop p, LivingEntity m, Pix x, float pt) {
         Prop a = Props.act(m);
         double s = a == null ? 0 : a.s(pt);
+        boolean dog = name.equals("hound");
+        if (dog) x.in(0, 0, 0).size(.82);
         Rig.of(name).draw(m, x, pt, a == null ? 0 : a.now.n(), s);
+        if (dog) x.out();
         if (a != null && x.melt == null && name.equals("chief")) Mavka.stoke(x, a.now.n(), s);
     } }
 
@@ -126,7 +125,7 @@ final class Guise extends Act {
         b.draw(p, m, x, pt);
         x.out();
         x.hurt = false;
-        if (m.hasCustomName() && m.isAlive() && !x.far) Kit.label(x, m.getCustomName(), m.getBbHeight() * 16 + 9, 1, 0xffffff);
+        if (m.hasCustomName() && m.isAlive() && !x.far && m.distanceToSqr(net.minecraft.client.Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()) > 9) Kit.label(x, m.getCustomName(), m.getBbHeight() * 16 + 9, 1, 0xffffff);
     }
 
     /** Свої кольори одягу, шкіри й металу; напівпрозорі матеріали лишаються собою. */

@@ -30,8 +30,9 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     /** Разові. BITE n номер Упиря. KNOCK yaw бік світу. SHAKE a сила. GIFT n дар, з восьмого біта хто з трьох. FALL — гілка. WAVE n стихія: помилка. FLY n стихія. */
     public static final int SEAL = 40, BITE = 41, KNOCK = 42, KNEEL = 43, BATS = 44, PETAL = 45, GIFT = 46, FALL = 47, STEAM = 48, BLOOM = 50, FLASH = 51, WAVE = 52, FLY = 53, SHAKE = 54;
 
-    /** Вовкулака. STUMP n скільки кілець згасло. GHOST n розмір 0..2. SCENT n 1 рівний слід, 0 рваний. ALPHA a чи ліг, n слід вибору. HUNTER n біт 1 смолоскип, 2 прапор. THREAD n кого лікує. */
-    public static final int STUMP = 100, GHOST = 101, SCENT = 102, ALPHA = 103, HUNTER = 104, THREAD = 105;
+    /** Вовкулака. STUMP n скільки кілець згасло. GHOST n розмір 0..2. SCENT n перший біт: 1 рівний слід, 0 рваний, далі вид сліду. ALPHA a чи ліг, n 1 вовк зі зграї. HUNTER n біт 1 смолоскип, 2 прапор. THREAD n кого лікує.
+     *  WERE гравець у подобі звіра. TRAP капкан, a чи зімкнувся, b кров на снігу. WHITE білий олень, a вільний, b наскільки розтиснуто. SNARED гравець у сітці. PACK зграя довкола двобою, a альфа ліг. */
+    public static final int STUMP = 100, GHOST = 101, SCENT = 102, ALPHA = 103, HUNTER = 104, THREAD = 105, WERE = 106, TRAP = 107, WHITE = 108, SNARED = 109, PACK = 119;
     /** Чугайстер. TRACK a чи прокинувся, yaw куди далі, n номер. BELL — дзвін на плечах. DANCE n номер танцю й період від четвертого біта, a поступ. BELT n пояс гори, a сила вітру чи задухи. */
     public static final int TRACK = 110, BELL = 111, DANCE = 112, BELT = 113;
     /** Морозник. FROST a чи замерзло. HEART a запас холоду. SNOW a сила хурделиці. EYES2 — очі боса крізь сніг. GEYSER n черговість, a крига, yaw і b — де наступне джерело. */
@@ -67,6 +68,9 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     /** Разові рас неба. Постріли: at — куди влучить, n — за скільки тактів. */
     public static final int SPLINTER = 1060, CANNON = 1061, MAST = 1062, BURST = 1063, PIECE = 1064, WRECK = 1065, HOOKED = 1066, SLAPPED = 1067, HATCH = 1070, CRACKED = 1071, FLAP = 1072, DIVED = 1073, SHRIEK = 1074, ZAP = 1080, RISEN = 1081, PLATED = 1082,
             FLIP = 1090, CHIME = 1091, FREED = 1092, SHOVE = 1093;
+
+    /** Разові Вовкулаки. MORPH n 0 стає звіром, 1 людиною. HOWLED — виття гравця. NETTED сітка летить за n тактів, SOUL і HEARTED летять від at на a, yaw, b. FLIPPED — перекинувся через пеньок. SNAPPED капкан, TORN вирвався, GONEWHITE олень пішов. */
+    public static final int HOWLED = 1008, NETTED = 1009, FLIPPED = 1014, SOUL = 1015, SNAPPED = 1016, TORN = 1017, GONEWHITE = 1018, HEARTED = 1019;
 
     /** Космос. SKY n світ, a радіус/100 — небо над майданчиком. MASTER n хто з {@link ua.rasy.folk.Masters}, a здоров'я, b друга половина бою. */
     public static final int SKY = 240, MASTER = 241;

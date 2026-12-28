@@ -16,8 +16,13 @@ import static ua.rasy.Look.*;
 
 /** Пози гравця у квестах: рука затуляє очі від сонця, спина гнеться під домовиною, Упир нахиляється до шиї. */
 public final class Poses {
+    /** Моделі, яким ми зсунули голову чи нахилили тулуб набік: гра цього сама не повертає. */
+    private static final java.util.Set<PlayerModel<?>> BENT = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
+    static void bent(PlayerModel<?> m) { BENT.add(m); }
+
     /** Після звичайної анімації гри. */
     public static void apply(PlayerModel<?> m, LivingEntity e) {
+        if (BENT.remove(m)) { m.head.z = 0; m.body.zRot = 0; m.hat.copyFrom(m.head); m.jacket.copyFrom(m.body); }
         if (Props.ALL.isEmpty() && Props.CUES.isEmpty()) return;
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         Prop gaze = Props.on(GAZE, e), carry = Props.on(CARRY, e);
@@ -63,6 +68,21 @@ public final class Poses {
 
     @EventBusSubscriber(modid = Rasy.ID, value = Dist.CLIENT)
     static final class Hand {
+        /** Порожні руки звіра — лапи з кігтями. */
+        @SubscribeEvent
+        static void paws(RenderHandEvent e) {
+            AbstractClientPlayer me = Minecraft.getInstance().player;
+            if (me == null || Props.ALL.isEmpty() || !e.getItemStack().isEmpty() || e.getHand() != net.minecraft.world.InteractionHand.MAIN_HAND) return;
+            double[] act = Vovkulaka.beast(me, e.getPartialTick());
+            if (act == null) return;
+            e.setCanceled(true);
+            var ps = e.getPoseStack();
+            ps.pushPose();
+            ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
+            Vovkulaka.paws(me, act, new Pix(ps, e.getMultiBufferSource(), e.getPackedLight(), Props.time(e.getPartialTick())), e.getSwingProgress(), e.getEquipProgress(), e.getPartialTick());
+            ps.popPose();
+        }
+
         /** Від першої особи рука теж тягнеться затулити сонце. */
         @SubscribeEvent
         static void raise(RenderHandEvent e) {

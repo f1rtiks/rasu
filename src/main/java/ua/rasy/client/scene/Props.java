@@ -61,7 +61,7 @@ public final class Props {
         /** Небо, погляди, сліди й те, що на тілі гравця, на шматки не розпадаються. */
         private boolean melts() {
             if (now.entity() >= 0 && was == null) return false;
-            return switch (now.kind()) { case SKY, SONG, EYES, GAZE, BITTEN, SNOW, GLARE, SCENT, CONE, STARS, SKIES, ALOFT, PULLED, PILLAR, ISLE, WALLS, SPOT, THREAD, THERMAL, SPUN, LEVEL, RAY, VEINS -> false; default -> true; };
+            return switch (now.kind()) { case SKY, SONG, EYES, GAZE, BITTEN, SNOW, GLARE, SCENT, CONE, STARS, SKIES, ALOFT, PULLED, PILLAR, ISLE, WALLS, SPOT, THREAD, THERMAL, SPUN, LEVEL, RAY, VEINS, WERE, SNARED -> false; default -> true; };
         }
         boolean mine() { return Minecraft.getInstance().player != null && now.entity() == Minecraft.getInstance().player.getId(); }
     }
@@ -127,7 +127,7 @@ public final class Props {
             p.yaw = Mth.rotLerp(.15f, p.yaw, p.now.yaw());
             p.age++; p.life++;
             if (p.entity() instanceof LivingEntity m && m != mc.player) p.was = m;
-            if (p.gone < 0 && (clock - p.heard > SILENCE || p.was != null && p.entity() == null && (p.now.kind() == GUISE || p.was.getHealth() > 0))) p.leave(Melt.QUIET, -1);
+            if (p.gone < 0 && (clock - p.heard > SILENCE || p.was != null && p.entity() == null && (p.now.kind() == GUISE || p.now.kind() == GHOST || p.now.kind() == ALPHA || p.was.getHealth() > 0))) p.leave(Melt.QUIET, -1);
             if (p.gone >= 0 && ++p.gone > (p.melt == null ? FADE : MELT)) { i.remove(); continue; }
             if (p.melt != null) { p.melt.tick(p, mc.level); continue; }
             Upyr.tick(p); Mavka.tick(p); Molfar.tick(p);
@@ -225,6 +225,28 @@ public final class Props {
         ps.pushPose();
         ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
         Upyr.flying(e.getEntity(), new Pix(ps, e.getMultiBufferSource(), e.getPackedLight(), time(e.getPartialTick())), e.getPartialTick());
+        ps.popPose();
+    }
+
+    /** Вовкулака в подобі: замість гравця наш звір, а стрибок через пеньок — сальто. */
+    @SubscribeEvent(priority = net.neoforged.bus.api.EventPriority.HIGHEST)
+    static void wild(RenderPlayerEvent.Pre e) {
+        if (e.isCanceled() || ALL.isEmpty() && CUES.isEmpty() || e.getEntity().isInvisible()) return;
+        float pt = e.getPartialTick();
+        PoseStack ps = e.getPoseStack();
+        double[] act = Vovkulaka.beast(e.getEntity(), pt);
+        Prop flip = cueOn(FLIPPED, e.getEntity());
+        if (act == null && flip != null && flip.s(pt) < .6) {
+            double a = Math.toRadians(-Mth.rotLerp(pt, e.getEntity().yBodyRotO, e.getEntity().yBodyRot)), turn = Pix.ez(flip.s(pt) / .6) * 6.2832;
+            ps.translate(0, .9, 0);
+            ps.mulPose(new org.joml.Quaternionf().rotationAxis((float) turn, (float) Math.cos(a), 0, (float) -Math.sin(a)));
+            ps.translate(0, -.9, 0);
+        }
+        if (act == null) return;
+        e.setCanceled(true);
+        ps.pushPose();
+        ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
+        Vovkulaka.werewolf(e.getEntity(), act, new Pix(ps, e.getMultiBufferSource(), e.getPackedLight(), time(pt)), pt);
         ps.popPose();
     }
 

@@ -1,9 +1,0 @@
-{
-  "type": "neoorigins:entity_model",
-  "entity_type": "minecraft:wolf",
-  "first_person": "hidden",
-  "render_held_item": false,
-  "hidden": true,
-  "name": "power.rasy.vovkulaka.wolf_shape.name",
-  "description": "power.rasy.vovkulaka.wolf_shape.description"
-}
