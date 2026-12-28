@@ -22,6 +22,8 @@ final class Moves {
         Pose s(String n, double x, double y, double z) { double[] a = of(n); a[6] *= x; a[7] *= y; a[8] *= z; return this; }
         /** Цієї частини не видно. */
         void hide(String n) { of(n)[6] = 0; }
+        /** Копія, у якій ці частини можна міняти окремо. */
+        Pose with(String... names) { Pose p = new Pose(); p.all.putAll(all); for (String n : names) p.all.put(n, of(n).clone()); return p; }
         /** Веде кут частини до цього значення з вагою k. */
         Pose to(String n, double k, double x, double y, double z) { double[] a = of(n); a[0] += (x - a[0]) * k; a[1] += (y - a[1]) * k; a[2] += (z - a[2]) * k; return this; }
     }
@@ -40,6 +42,8 @@ final class Moves {
         final int id; double t, dt, last = -1, walk, go, angry, air, swung = 9, hurt = 9, yaw, pitch, dead, swell, body, vy; int hits, move, n; double s; boolean was, sore;
         /** Те, що сцена додає до руху: у кожної моделі своє. Нове значення наздоганяє старе. */
         final double[] in = new double[12]; private boolean met;
+        /** Поправки {@link Clear} минулого кадру. */
+        final Map<String, double[]> clear = new HashMap<>();
         final Spring drag = new Spring(90, 9), side = new Spring(80, 7), up = new Spring(150, 8), lean = new Spring(60, 11), jolt = new Spring(130, 9);
         State(int id) { this.id = id; }
 
@@ -81,8 +85,8 @@ final class Moves {
 
     // ── помічники ──────────────────────────────────────────────────────────
 
-    private static double sin(double a) { return Math.sin(a); }
-    private static double cl(double v) { return Mth.clamp(v, 0, 1); }
+    static double sin(double a) { return Math.sin(a); }
+    static double cl(double v) { return Mth.clamp(v, 0, 1); }
     /** Значення між ключами: час, значення, час, значення… із м'яким ходом. */
     static double key(double u, double... k) {
         if (u <= k[0]) return k[1];
@@ -90,17 +94,17 @@ final class Moves {
         return k[k.length - 1];
     }
     /** Плавно входить і виходить. */
-    private static double bell(double u) { return u < 0 ? 0 : key(u, 0, 0, .18, 1, .8, 1, 1, 0); }
+    static double bell(double u) { return u < 0 ? 0 : key(u, 0, 0, .18, 1, .8, 1, 1, 0); }
 
     /** Нога з коліном: таз на висоті hip, ступня на fz уперед і fy над землею; a і b — довжини. */
-    private static void leg(Pose p, String thigh, String shin, double a, double b, double hip, double fz, double fy) {
+    static void leg(Pose p, String thigh, String shin, double a, double b, double hip, double fz, double fy) {
         double h = hip - fy, d = Math.min(a + b - .02, Math.hypot(fz, h)), dir = Math.atan2(fz, h);
         double up = Math.acos(Mth.clamp((a * a + d * d - b * b) / (2 * a * d), -1, 1)), bend = Math.PI - Math.acos(Mth.clamp((a * a + b * b - d * d) / (2 * a * b), -1, 1));
         p.r(thigh, -(dir + up), 0, 0).r(shin, bend, 0, 0);
     }
 
     /** Крок двох ніг. stride — розмах, lift — як високо, drop — присід, wide — розставлені. Повертає, наскільки таз піднявся. */
-    private static double stride(Pose p, State o, double len, double stride, double lift, double drop, double wide) {
+    static double stride(Pose p, State o, double len, double stride, double lift, double drop, double wide) {
         double bob = Math.abs(sin(o.walk + .3)) * .1 * len * .5 * o.go * (lift / 3) - drop, half = len / 2;
         for (int e = -1; e <= 1; e += 2) {
             String s = e < 0 ? "r" : "l"; double f = o.walk + (e < 0 ? 0 : Math.PI);
@@ -114,20 +118,20 @@ final class Moves {
     }
 
     /** Те, що є в кожного: голова тримає погляд, тіло дихає, хилиться в поворот і здригається від удару. */
-    private static void common(Pose p, State o, double heavy) {
+    static void common(Pose p, State o, double heavy) {
         p.r("body", o.jolt.x * -.5 / heavy, 0, -o.lean.x * 1.2).r("head", o.pitch * .85 + o.jolt.x * .7, o.yaw * .8, o.lean.x * .7 + o.yaw * .08).r("body", 0, o.yaw * .16 * (1 - o.go * .5), 0);
         p.r("body", o.air * Mth.clamp(o.vy * .5, -.3, .3), 0, 0);
     }
 
     /** Швидкий погляд кудись: очі перескакують, тоді на мить завмирають. */
-    private static double glance(State o, double every, int salt) {
+    static double glance(State o, double every, int salt) {
         double at = o.t / every; int k = (int) Math.floor(at); double u = Pix.ez(cl((at - k) * every / .22));
         double a = look(k - 1, o.id, salt), b = look(k, o.id, salt); return a + (b - a) * u;
     }
     private static double look(int k, int id, int salt) { double v = Pix.rnd(k, id % 83 + salt) * 2 - 1; return Math.abs(v) < .25 ? 0 : v; }
 
     /** Живе й на місці: переносить вагу з ноги на ногу, дихає всім тілом, кидає погляди, переступає. len — довжина ноги, k — жвавість. */
-    private static void alive(Pose p, State o, double len, double k) {
+    static void alive(Pose p, State o, double len, double k) {
         double c = 1 - o.go, rest = o.calm(), tempo = o.t * (1.15 + .9 * o.angry) * k; if (c < .02 || o.dead > 0) return;
         double side = Math.tanh(2.4 * sin(tempo)), x = side * len * .1 * c, dip = (1 - Math.abs(side)) * len * .03 * c, br = sin(o.t * 2.1 * k + 1);
         // таз їде вбік, ступні лишаються на місці
@@ -156,20 +160,25 @@ final class Moves {
     }
 
     /** Падіння: коліна підгинаються, тоді тіло валиться вперед чи назад. */
-    private static void fall(Pose p, State o, double knees) {
+    static void fall(Pose p, State o, double knees) {
         if (o.dead <= 0) return;
         double a = Pix.ez(o.dead * 2.2), b = cl((o.dead - .32) / .5), way = o.id % 2 == 0 ? 1 : -1; b *= b;
         p.t("root", 0, -knees * a, 0).r("leg_r", -.5 * a, 0, 0).r("leg_l", -.2 * a, 0, 0).r("shin_r", 1.5 * a * (1 - b * .5), 0, 0).r("shin_l", 1.1 * a * (1 - b * .5), 0, 0);
         p.r("root", 1.45 * b * way, .25 * b, .1 * b).t("root", 0, knees * b * .9 + 2 * b, 0).r("head", .5 * a - .5 * b * way, 0, .3 * a).r("arm_r", .3 * a - 1.2 * b, 0, -.5 * b).r("arm_l", .2 * a - .9 * b, 0, .6 * b).r("fore_r", -.4 * a, 0, 0).r("fore_l", -.6 * a, 0, 0);
     }
 
+    /** Перевірка вимикає, щоб побачити позу до поправок. */
+    static boolean tidy = true;
+
     static Pose of(String name, State o) {
         Pose p = new Pose();
         switch (name) { case "hunter" -> hunter(p, o); case "bandit" -> bandit(p, o); case "rotwood" -> rotwood(p, o); case "moss_spider" -> spider(p, o); case "keg" -> keg(p, o); case "zlyden" -> zlyden(p, o); case "ancestor" -> ancestor(p, o); case "bloodbeast" -> beast(p, o); case "crypt_guard" -> guard(p, o);
             case "fairy" -> fairy(p, o); case "forester" -> forester(p, o); case "windmaid" -> windmaid(p, o); case "deer" -> deer(p, o); case "oak" -> oak(p, o); case "sprout" -> sprout(p, o); case "cutter" -> cutter(p, o); case "ember" -> ember(p, o); case "chief" -> chief(p, o);
             case "whitedeer" -> deer(p, o); case "ghost_grey", "ghost_black", "ghost_horn", "alpha", "packwolf", "hound" -> wolf(p, o); case "werewolf" -> werewolf(p, o); case "netter" -> netter(p, o); case "priest" -> priest(p, o); case "catcher" -> catcher(p, o);
+            case "opryshok" -> bandit(p, o); case "opryshok_bow" -> HillMoves.archer(p, o); case "otaman" -> HillMoves.otaman(p, o); case "crooked" -> HillMoves.crooked(p, o); case "dancer" -> HillMoves.dancer(p, o); case "rival" -> HillMoves.rival(p, o); case "sister" -> HillMoves.sister(p, o);
             default -> { stride(p, o, 12, 6, 3, 0, 0); common(p, o, 1); fall(p, o, 5); } }
         cloth(p, o);
+        if (tidy) Clear.of(name).fix(p, o);
         return p;
     }
 
@@ -206,7 +215,7 @@ final class Moves {
 
     // ── бандит: іде розвальцем, сокира на плечі ────────────────────────────
 
-    private static void bandit(Pose p, State o) {
+    static void bandit(Pose p, State o) {
         double g = o.go, a = o.angry, w = o.walk, br = sin(o.t * 1.4), s = sin(w), idle = o.calm();
         stride(p, o, 12, 7, 3.6, .4 + a * 1.4, .07);
         common(p, o, 1); alive(p, o, 12, 1.15);
@@ -661,7 +670,7 @@ final class Moves {
     // ── ловчі ──────────────────────────────────────────────────────────────
 
     /** Ловець: рогатина наперевіс, сітка на плечі; move 1 — розкручує сітку й кидає. */
-    private static void netter(Pose p, State o) {
+    static void netter(Pose p, State o) {
         double g = o.go, w = o.walk, s = sin(w), br = sin(o.t * 1.6), a = o.angry;
         stride(p, o, 12, 6.6, 3.3, .7 + .6 * a, .08); common(p, o, 1.1); alive(p, o, 12, 1.05);
         p.r("body", .1 + .1 * g + .05 * a, s * .2 * g, s * .08 * g).r("head", -.1, -s * .15 * g, 0).r("arm_r", -.65 - .35 * a + s * .15 * g, .15, -.12).r("fore_r", -.8 - .2 * a + br * .03, 0, 0).r("axe", .15 + .45 * a, 0, 0).r("arm_l", -.55 * a - s * .6 * g, -.4 * a, .14).r("fore_l", -.45 - .6 * a, 0, 0);

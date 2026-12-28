@@ -475,7 +475,7 @@ public final class Quests {
         CompoundTag tag = e.getEntity().getPersistentData();
         if (tag.hasUUID(OWNER) && !tag.getUUID(OWNER).equals(a.getUUID()) && !tag.getBoolean("rasy_help")) {
             e.setCanceled(true);
-            a.displayClientMessage(t("not_your_fight").withStyle(net.minecraft.ChatFormatting.RED), true);
+            Say.line(a, t("not_your_fight").withStyle(net.minecraft.ChatFormatting.RED));
         } else if (Kins.ALL.stream().anyMatch(k -> k.bosses().contains(id(e.getEntity())))) {
             if (!tag.hasUUID(TAINT)) tag.putUUID(TAINT, a.getUUID());
             else if (!tag.getUUID(TAINT).equals(a.getUUID())) tag.putBoolean(SHARED, true);

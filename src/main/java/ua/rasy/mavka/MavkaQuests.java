@@ -164,7 +164,7 @@ public final class MavkaQuests {
     static void noMetal(LivingIncomingDamageEvent e) {
         if (!(e.getSource().getEntity() instanceof ServerPlayer p) || !on(p, SEASONS) || !bosses().contains(Quests.id(e.getEntity())) || !SeasonTrial.metal(p)) return;
         e.setCanceled(true);
-        p.displayClientMessage(Rasy.t("season.metal").withStyle(ChatFormatting.RED), true);
+        Say.line(p, Rasy.t("season.metal").withStyle(ChatFormatting.RED));
     }
 
     private MavkaQuests() {}

@@ -23,7 +23,7 @@ final class Guise extends Act {
     private static final Map<String, Body2> ALL = new HashMap<>();
     private static final String[] KIN = {"upyr", "mavka", "molfar", "vovkulaka", "chuhaister", "moroznyk", "chort", "avtomat", "hremlin", "domovyk", "koval", "parovyk", "korsar", "hryfon", "hromovyk", "levitan", "zorianyn", "selenit", "porozhniak", "magmar"};
     /** Ролі, які дає сервер: rasy_guise на істоті. */
-    static final String[] ROLE = {"", "cutter", "ember", "chief", "acolyte", "guard", "sleeper", "hound", "netter", "priest", "catcher"};
+    static final String[] ROLE = {"", "cutter", "ember", "chief", "acolyte", "guard", "sleeper", "hound", "netter", "priest", "catcher", "otaman"};
 
     private static void man(String key, String skin, String coat, String sleeve, String legs, String boots, String trim, String eye, String tool, String wear, double size, double hunch) {
         Fit f = new Fit(skin, coat, sleeve, legs, boots, trim, eye, tool, wear, size, hunch);
@@ -54,10 +54,6 @@ final class Guise extends Act {
         ALL.put("vex", (p, m, x, pt) -> imp(m, x, pt));
         ALL.put("creeper", (p, m, x, pt) -> bomb(m, x, pt));
         // ті самі моби, але свої для кожної раси
-        man("chuhaister:zombie", "log", "moss", "log", "log", "dirt", "red_mushroom_block", "#b4ff5a", "", "roots mushroom", 1.05, .34);
-        man("chuhaister:husk", "skin#8a5a3a", "#a83a2a", "skin#8a5a3a", "#6a4a2a", "skin#8a5a3a", "hay", "#ffd84a", "spear", "totem straps", .92, .12);
-        man("chuhaister:vindicator", "skin#c89878", "#8a2a22", "#8a2a22", "#3a4a6a", "dark", "#e8d8b8", "#3a2a1a", "axe", "beard cap straps", 1.08, .05);
-        man("chuhaister:pillager", "skin#c89878", "#4a6a3a", "#4a6a3a", "#5a4432", "dark", "#c8a050", "#3a2a1a", "crossbow", "cap quiver pack", 1, .05);
         man("moroznyk:pillager", "skin#c8b0a8", "#4a5a6a", "wool", "#3a4654", "dark", "wool", "#8ad8ff", "crossbow", "hood cloak pack", 1.02, .1);
         ALL.put("moroznyk:blaze", (p, m, x, pt) -> blaze(m, x, pt, "copper", "#ff8a4a", "#ff4a2a"));
         man("chort:piglin_brute", "skin#8a3a34", "#241c22", "skin#8a3a34", "#3a2420", "black", "gold", "#ffd84a", "axe", "tusks horns belt shoulders", 1.16, .18);
@@ -84,7 +80,7 @@ final class Guise extends Act {
         ALL.put("selenit:silverfish", (p, m, x, pt) -> crawler(m, x, pt, "moon", "calcite", "#c8dcff", 1.4));
         man("porozhniak:enderman", "#0a0810", "#1a1024", "#0a0810", "#0a0810", "#0a0810", "obsidian", "#ff6af0", "claws", "shards cloak", 1.3, .2);
         // намальовані моделі (tools/rigs)
-        rig("chuhaister:zombie", "rotwood"); rig("chuhaister:spider", "moss_spider"); rig("vovkulaka:pillager", "hunter"); rig("vovkulaka:vindicator", "hunter"); rig("vovkulaka:wolf", "packwolf"); rig("hound", "hound"); rig("netter", "netter"); rig("priest", "priest"); rig("catcher", "catcher"); rig("parovyk:vindicator", "bandit"); rig("parovyk:pillager", "bandit");
+        rig("chuhaister:zombie", "rotwood"); rig("chuhaister:spider", "moss_spider"); rig("chuhaister:vindicator", "opryshok"); rig("chuhaister:pillager", "opryshok_bow"); rig("chuhaister:husk", "crooked"); rig("otaman", "otaman"); rig("vovkulaka:pillager", "hunter"); rig("vovkulaka:vindicator", "hunter"); rig("vovkulaka:wolf", "packwolf"); rig("hound", "hound"); rig("netter", "netter"); rig("priest", "priest"); rig("catcher", "catcher"); rig("parovyk:vindicator", "bandit"); rig("parovyk:pillager", "bandit");
         rig("domovyk:creeper", "keg"); rig("domovyk:zombie", "zlyden"); rig("guard", "crypt_guard"); rig("cutter", "cutter"); rig("ember", "ember"); rig("chief", "chief"); rig("upyr:pillager", "hunter"); rig("upyr:vindicator", "hunter");
         ALL.put("hryfon:phantom", (p, m, x, pt) -> flyer(m, x, pt, "membrane#6a3a3a", "#3a1e22", "#ffb03a", 1.25));
     }

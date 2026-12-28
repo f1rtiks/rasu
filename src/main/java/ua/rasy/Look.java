@@ -33,8 +33,12 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     /** Вовкулака. STUMP n скільки кілець згасло. GHOST n розмір 0..2. SCENT n перший біт: 1 рівний слід, 0 рваний, далі вид сліду. ALPHA a чи ліг, n 1 вовк зі зграї. HUNTER n біт 1 смолоскип, 2 прапор. THREAD n кого лікує.
      *  WERE гравець у подобі звіра. TRAP капкан, a чи зімкнувся, b кров на снігу. WHITE білий олень, a вільний, b наскільки розтиснуто. SNARED гравець у сітці. PACK зграя довкола двобою, a альфа ліг. */
     public static final int STUMP = 100, GHOST = 101, SCENT = 102, ALPHA = 103, HUNTER = 104, THREAD = 105, WERE = 106, TRAP = 107, WHITE = 108, SNARED = 109, PACK = 119;
-    /** Чугайстер. TRACK a чи прокинувся, yaw куди далі, n номер. BELL — дзвін на плечах. DANCE n номер танцю й період від четвертого біта, a поступ. BELT n пояс гори, a сила вітру чи задухи. */
+    /** Чугайстер. TRACK a чи прокинувся, yaw куди далі, n номер. BELL — дзвін на плечах. DANCE n номер танцю, з 4 біта період, з 12 рух (0 присісти, 1 стрибнути, 2 плита), з 14 плита, з 16 наступний рух; a поступ, b перерва. BELT n пояс гори, a сила вітру чи задухи. */
     public static final int TRACK = 110, BELL = 111, DANCE = 112, BELT = 113;
+    /** Чугайстер далі. SISTER кам'яна сестра, n 0 вітається, 1 прокидається на вершині. BELFRY n скільки дзвонів висить, a дзвонять. CAMP n 0 намет, 1 вогнище, 2 дзвін на козлах. RIVAL n скільки щитів ціле. MENHIR a розбитий. */
+    public static final int SISTER = 114, BELFRY = 115, CAMP = 116, RIVAL = 117, MENHIR = 118;
+    /** Разові Чугайстра. THUMPED — гупання. TIMBER дерево падає: n блок колоди, a висота, b блок листя, yaw куди. HUNG дзвін від at на a, yaw, b. BARTKA топірець летить туди й назад, n такти в один бік. SHOCK a до скількох блоків котиться хвиля. HURLED брила, n такти. SPLIT на супернику: злетів щит n. TOPPLED менгір, yaw куди. */
+    public static final int THUMPED = 1240, TIMBER = 1241, HUNG = 1242, BARTKA = 1243, SHOCK = 1244, HURLED = 1245, SPLIT = 1246, TOPPLED = 1247;
     /** Морозник. FROST a чи замерзло. HEART a запас холоду. SNOW a сила хурделиці. EYES2 — очі боса крізь сніг. GEYSER n черговість, a крига, yaw і b — де наступне джерело. */
     public static final int FROST = 120, HEART = 121, SNOW = 122, GLARE = 123, GEYSER = 124;
     /** Чорт. CLOUD n предмет, a 1 хитрун. SAY n слова й кого стосуються, a чи нахилилась свічка. POTS yaw бік, n де вогник від одиниці. CROWN на п'єдесталі. CROWNED на голові, a близькість погоні. GAZER n 0 спить, 1 шукає, 2 бачить. SLAB n обрані прокляття. BRANDS те саме на тілі. */

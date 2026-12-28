@@ -249,7 +249,7 @@ public final class Domovyk extends Folk {
             if (!c.contains("rasy_guest") || c.getInt("rasy_mood") > 0) return true;
             int want = c.getInt("rasy_guest");
             if (!held.is(MEALS.get(want))) {
-                r.p.sendSystemMessage(r.text("says", e.getDisplayName(), r.text("want" + want)).withStyle(net.minecraft.ChatFormatting.AQUA));
+                Say.talk(r.p, e.getDisplayName(), r.text("want" + want));
                 if (!meal(held)) return true;
                 c.putInt("rasy_mood", c.getInt("rasy_mood") - 1);
                 r.sound(SoundEvents.VILLAGER_NO, 1);

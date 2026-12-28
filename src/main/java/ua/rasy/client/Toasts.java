@@ -30,9 +30,12 @@ public final class Toasts {
     static void layer(RegisterGuiLayersEvent e) {
         e.registerAboveAll(Rasy.id("toasts"), (g, delta) -> { Minecraft mc = Minecraft.getInstance();
             // друге коло сердець, броня чи серця коня піднімають сповіщення над собою
-            if (mc.screen == null) render(g, Math.max(0, Math.max(mc.gui.leftHeight, mc.gui.rightHeight) - 49));
+            if (mc.screen == null && !mc.options.hideGui) render(g, Math.max(0, Math.max(mc.gui.leftHeight, mc.gui.rightHeight) - 49));
         });
     }
+
+    /** Чи займає сповіщення місце над хотбаром. */
+    static boolean busy() { return now != null; }
 
     /** Малює поточне сповіщення; дерево навичок викликає це саме, решта екранів ставлять чергу на паузу. */
     static void render(GuiGraphics g, int lift) {

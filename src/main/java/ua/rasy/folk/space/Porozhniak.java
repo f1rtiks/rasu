@@ -250,8 +250,11 @@ public final class Porozhniak extends Folk {
         static boolean fits(int words, int liar) { for (int k = 0; k < 3; k++) { int w = words >> 3 * k & 7; if (((w & 4) != 0 == ((w & 3) == liar)) != (k != liar)) return false; } return true; }
         static boolean single(int words) { int n = 0; for (int q = 0; q < 3; q++) if (fits(words, q)) n++; return n == 1; }
         private void deal(Run r) { int w = deal(r.p.getRandom()); r.s().putInt("w", w & 511); r.m.putInt("liar", w >> 9); show(r); tell(r); }
-        private static Component line(Run r, int k) { int w = r.s().getInt("w") >> 3 * k & 7; return Rasy.t("whisper." + ((w & 4) != 0 ? "lies" : "true"), Rasy.t("whisper." + k), Rasy.t("whisper." + (w & 3))); }
-        private void tell(Run r) { for (int k = 0; k < 3; k++) r.p.sendSystemMessage(Component.literal("  ").append(line(r, k)).withStyle(net.minecraft.ChatFormatting.LIGHT_PURPLE)); }
+        private void tell(Run r) {
+            List<Say.Voice> all = new ArrayList<>();
+            for (int k = 0; k < 3; k++) { int w = r.s().getInt("w") >> 3 * k & 7; all.add(new Say.Voice(Rasy.t("whisper." + k), Rasy.t("whisper.says." + ((w & 4) != 0 ? "lies" : "true"), Rasy.t("whisper." + (w & 3))))); }
+            Say.talk(r.p, all);
+        }
         private void show(Run r) { BlockPos c = Planet.hall(r, Planet.RIFTS); List<Look> all = new ArrayList<>(); for (int k = 0; k < 3; k++) all.add(Look.at(Look.MASK, mask(c, k)).n(k | (r.s().getInt("w") >> 3 * k & 7) << 4)); Look.show(r.p, all); }
         @Override protected void second(Run r) {
             if (!Planet.here(r, Planet.RIFTS)) { Planet.land(r, Planet.RIFTS, Masters.RADIUS); return; }

@@ -64,7 +64,7 @@ public final class Vovkulaka extends Folk {
     @Override
     public boolean allowed(ServerPlayer p, Skill s) {
         if (beast(p)) return true;
-        p.displayClientMessage(Rasy.t("vovkulaka.day").withStyle(net.minecraft.ChatFormatting.GRAY), true);
+        Say.line(p, Rasy.t("vovkulaka.day").withStyle(net.minecraft.ChatFormatting.GRAY));
         return false;
     }
 
@@ -88,7 +88,7 @@ public final class Vovkulaka extends Folk {
             if (!(a.getItem() instanceof ArmorItem)) continue;
             p.setItemSlot(s, ItemStack.EMPTY);
             if (!p.getInventory().add(a)) p.drop(a, false);
-            p.displayClientMessage(Rasy.t("vovkulaka.moon").withStyle(net.minecraft.ChatFormatting.GOLD), true);
+            Say.line(p, Rasy.t("vovkulaka.moon").withStyle(net.minecraft.ChatFormatting.GOLD));
         }
         WOLVES.removeIf(w -> { if (w.isRemoved()) return true; if (w.level().getGameTime() < w.getPersistentData().getLong("rasy_until")) return false; w.discard(); return true; });
     }

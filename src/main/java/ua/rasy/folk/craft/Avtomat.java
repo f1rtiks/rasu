@@ -192,7 +192,7 @@ public final class Avtomat extends Folk {
         }
         int m = (module(p, s) + 1) % 4;
         Quests.data(p).putInt("module_" + s.name, m);
-        p.displayClientMessage(Rasy.t("avtomat.module." + m).withStyle(net.minecraft.ChatFormatting.GOLD), true);
+        Say.line(p, Rasy.t("avtomat.module." + m).withStyle(net.minecraft.ChatFormatting.GOLD));
         l.playSound(null, p.blockPosition(), SoundEvents.COPPER_PLACE, SoundSource.PLAYERS, 1, .8f + m * .2f);
         return 1;
     }
@@ -216,7 +216,7 @@ public final class Avtomat extends Folk {
     @Override public boolean uses(ServerPlayer p, int tier, ItemStack s) {
         var c = s.get(DataComponents.POTION_CONTENTS);
         if (c == null) return true;
-        for (MobEffectInstance e : c.getAllEffects()) if (e.is(MobEffects.HEAL) || e.is(MobEffects.REGENERATION)) { p.displayClientMessage(Rasy.t("avtomat.potion").withStyle(net.minecraft.ChatFormatting.GRAY), true); return false; }
+        for (MobEffectInstance e : c.getAllEffects()) if (e.is(MobEffects.HEAL) || e.is(MobEffects.REGENERATION)) { Say.line(p, Rasy.t("avtomat.potion").withStyle(net.minecraft.ChatFormatting.GRAY)); return false; }
         return true;
     }
 

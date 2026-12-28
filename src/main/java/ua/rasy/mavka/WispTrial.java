@@ -138,7 +138,7 @@ final class WispTrial implements Trial {
     private static net.minecraft.network.chat.MutableComponent name(CompoundTag w) { return t("wisp." + w.getInt("who")); }
 
     /** Каже гравцеві щось від свого імені. */
-    private static void say(ServerPlayer p, CompoundTag w, Component what) { p.displayClientMessage(name(w).append(": ").withStyle(ChatFormatting.YELLOW).append(what.copy().withStyle(ChatFormatting.AQUA)), true); }
+    private static void say(ServerPlayer p, CompoundTag w, Component what) { Say.talk(p, name(w), what); }
 
     /** Місце біля стовбура якнайближче до точки, а без дерев просто суха земля. */
     private static BlockPos tree(ServerLevel l, int x, int z) {

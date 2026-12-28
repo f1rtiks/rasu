@@ -167,7 +167,7 @@ public final class UpyrQuests {
         int left = data(p).getInt("grace");
         if (left <= 0) return false;
         data(p).putInt("grace", left - 1);
-        p.displayClientMessage(t("grace", left).withStyle(ChatFormatting.GOLD), true);
+        Say.line(p, t("grace", left).withStyle(ChatFormatting.GOLD));
         return true;
     }
 
@@ -199,7 +199,7 @@ public final class UpyrQuests {
             p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.BELL_BLOCK, SoundSource.PLAYERS, 1.5f, .5f);
             firstStep(p, "sun");
         }
-        else p.displayClientMessage(t("first.gaze").withStyle(ChatFormatting.GOLD), true);
+        else Say.line(p, t("first.gaze").withStyle(ChatFormatting.GOLD));
     }
 
     /** Номер ночі: змінюється опівдні. */

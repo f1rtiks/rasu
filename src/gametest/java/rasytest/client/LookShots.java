@@ -285,6 +285,17 @@ public class LookShots {
       }
       add(1,()->{ still.run(); mc.options.hideGui=false; mc.options.gamma().set(.5); mc.options.fov().set(70); });
     }
+    // ── показ: слова в рамках ──
+    if(only.contains("words")){
+      add(40,()->{ srv(p->{ race(p,"chuhaister",2); time(p,5000); look(p,0,0,-8,0,1.4,20); }); mc.options.hideGui=false; }); add(120,()->mc.gui.getChat().clearMessages(true));
+      java.util.function.BiConsumer<String,net.minecraft.network.chat.Component> on=(r,c)->{ add(1,()->srv(p->race(p,r,2))); add(130,()->srv(p->Say.line(p,c))); };
+      on.accept("chuhaister",Rasy.t("not_your_fight").withStyle(net.minecraft.ChatFormatting.RED)); for(int i=0;i<16;i++){ int q=i; add(1,()->shot("look_ta"+(1000+q))); }
+      for(int i=0;i<50;i++){ int q=i; add(1,()->{ srv(p->Say.gauge(p,Rasy.t("chuhaister.q2.swing"),.5+.5*Math.sin(q*.16))); shot("look_tb"+(1000+q)); }); }
+      for(int i=0;i<66;i++){ int q=i; add(1,()->{ srv(p->Say.beat(p,Rasy.t("chuhaister.q3."+(q<33?"crouch":"jump")).withStyle(q<33?net.minecraft.ChatFormatting.AQUA:net.minecraft.ChatFormatting.GREEN),q%33/33.0)); shot("look_tc"+(1000+q)); }); }
+      on.accept("chort",Rasy.t("chort.q3.hold").withStyle(net.minecraft.ChatFormatting.RED)); add(1,()->srv(p->Say.talk(p,List.of(new Say.Voice(Rasy.t("chort.q2.man.0"),Rasy.t("chort.q2.cloud_lies",Rasy.t("chort.q2.man.1"))),new Say.Voice(Rasy.t("chort.q2.man.1"),Rasy.t("chort.q2.cloud_honest",Rasy.t("chort.q2.man.2"))),new Say.Voice(Rasy.t("chort.q2.man.2"),Rasy.t("chort.q2.cloud_lies",Rasy.t("chort.q2.man.0"))))))); for(int i=0;i<70;i++){ int q=i; add(1,()->shot("look_td"+(1000+q))); }
+      on.accept("selenit",Rasy.t("selenit.q1.wait")); add(1,()->srv(p->Say.ask(p,Rasy.t("selenit.q2.q_who"),Rasy.t("selenit.q2.q0"),List.of(Rasy.t("selenit.q2.q0.0"),Rasy.t("selenit.q2.q0.1"),Rasy.t("selenit.q2.q0.2")),List.of(0,1,2)))); for(int i=0;i<60;i++){ int q=i; add(1,()->{ if(q>34&&mc.screen!=null) org.lwjgl.glfw.GLFW.glfwSetCursorPos(mc.getWindow().getWindow(),640,mc.getWindow().getScreenHeight()/2.0+(q-34)*4); shot("look_te"+(1000+q)); }); } add(1,()->{ if(mc.screen!=null) mc.screen.onClose(); });
+      for(String r:List.of("upyr","mavka","moroznyk","koval","hromovyk","zorianyn")){ on.accept(r,Rasy.t("orb_off")); add(20,()->shot("look_tf"+r)); }
+    }
     // ── показ: рухи намальованих істот ──
     if(only.contains("moves")){
       Object[][] who={{4,EntityType.ZOMBIE},{4,EntityType.SPIDER},{3,EntityType.VINDICATOR},{11,EntityType.VINDICATOR},{9,EntityType.CREEPER},{9,EntityType.ZOMBIE}}; double[] X={4.6,2.4,.7,-.9,-2.6,-4.2};

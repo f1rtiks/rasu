@@ -13,7 +13,7 @@ import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
 /** Пакети дерева навичок і сповіщень: клієнт просить або тисне кнопку, сервер усе перевіряє й надсилає стан. */
 @EventBusSubscriber(modid = Rasy.ID, bus = EventBusSubscriber.Bus.MOD)
 public final class RasyNet {
-    public static final int OPEN = 0, START = 1, CANCEL = 2, EVOLVE = 3, LEVEL = 4, WHEEL = 5, GUIDE = 6;
+    public static final int OPEN = 0, START = 1, CANCEL = 2, EVOLVE = 3, LEVEL = 4, WHEEL = 5, GUIDE = 6, ANSWER = 7;
     public static final int IDLE = 0, ACTIVE = 1, DONE = 2;
     /** Види сповіщень; NOTE — дрібна підказка без власного звуку. */
     public static final int TAKEN = 0, STEP = 1, FINISHED = 2, FAIL = 3, TIER = 4, NOTE = 5;
@@ -47,6 +47,22 @@ public final class RasyNet {
                 ByteBufCodecs.VAR_INT, Toast::race, ByteBufCodecs.VAR_INT, Toast::event, ByteBufCodecs.VAR_INT, Toast::tier,
                 ComponentSerialization.STREAM_CODEC, Toast::head, ComponentSerialization.STREAM_CODEC, Toast::text, Toast::new);
         @Override public Type<Toast> type() { return TYPE; }
+    }
+
+    /** Рядок над хотбаром; kind — як у {@link Say}, value — поступ шкали. */
+    public record Line(Component text, int kind, float value) implements CustomPacketPayload {
+        public static final Type<Line> TYPE = new Type<>(Rasy.id("line"));
+        static final StreamCodec<RegistryFriendlyByteBuf, Line> CODEC = StreamCodec.composite(ComponentSerialization.STREAM_CODEC, Line::text, ByteBufCodecs.VAR_INT, Line::kind, ByteBufCodecs.FLOAT, Line::value, Line::new);
+        @Override public Type<Line> type() { return TYPE; }
+    }
+
+    /** Чиїсь слова на картці; з options це питання, а ids — що відповісти серверу за кожну кнопку. */
+    public record Talk(List<Say.Voice> all, List<Component> options, List<Integer> ids) implements CustomPacketPayload {
+        public static final Type<Talk> TYPE = new Type<>(Rasy.id("talk"));
+        private static final StreamCodec<RegistryFriendlyByteBuf, Say.Voice> VOICE = StreamCodec.composite(ComponentSerialization.STREAM_CODEC, Say.Voice::who, ComponentSerialization.STREAM_CODEC, Say.Voice::text, Say.Voice::new);
+        static final StreamCodec<RegistryFriendlyByteBuf, Talk> CODEC = StreamCodec.composite(VOICE.apply(ByteBufCodecs.list(8)), Talk::all, ComponentSerialization.STREAM_CODEC.apply(ByteBufCodecs.list(9)), Talk::options,
+                ByteBufCodecs.VAR_INT.<RegistryFriendlyByteBuf>cast().apply(ByteBufCodecs.list(9)), Talk::ids, Talk::new);
+        @Override public Type<Talk> type() { return TYPE; }
     }
 
     /** Стан для оверлея, якого клієнт сам не знає. Невмирущий у тактах: скільки лишилося та яка вся перезарядка, all 0 — навички немає; bat — форма кажана. */
@@ -130,10 +146,11 @@ public final class RasyNet {
 
     @SubscribeEvent
     static void register(RegisterPayloadHandlersEvent e) {
-        var r = e.registrar("13");
+        var r = e.registrar("14");
         r.playToServer(Action.TYPE, Action.CODEC, (a, ctx) -> {
             if (!(ctx.player() instanceof ServerPlayer p)) return;
             if (a.what == WHEEL) { Wheel.set(p, a.arg != 0); return; }
+            if (a.what == ANSWER) { ua.rasy.folk.Folks.answer(p, a.arg); return; }
             switch (a.what) {
                 case START -> Quests.start(p);
                 case CANCEL -> Quests.cancel(p);
@@ -151,6 +168,8 @@ public final class RasyNet {
         r.playToClient(Scene.TYPE, Scene.CODEC, (s, ctx) -> ua.rasy.client.scene.Props.receive(s.owner, s.all));
         r.playToClient(State.TYPE, State.CODEC, (s, ctx) -> ua.rasy.client.EvoScreen.show(s));
         r.playToClient(Toast.TYPE, Toast.CODEC, (t, ctx) -> ua.rasy.client.Toasts.add(t));
+        r.playToClient(Line.TYPE, Line.CODEC, (l, ctx) -> ua.rasy.client.Speech.line(l));
+        r.playToClient(Talk.TYPE, Talk.CODEC, (t, ctx) -> ua.rasy.client.Speech.talk(t));
         r.playToClient(Quest.TYPE, Quest.CODEC, (q, ctx) -> ua.rasy.client.QuestOverlay.show(q));
         r.playToClient(Cool.TYPE, Cool.CODEC, (c, ctx) -> ua.rasy.client.Overlay.cool(c));
         r.playToClient(Innate.TYPE, Innate.CODEC, (i, ctx) -> ua.rasy.client.Overlay.innate(i.list));

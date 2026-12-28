@@ -20,10 +20,13 @@ public final class Poses {
     private static final java.util.Set<PlayerModel<?>> BENT = java.util.Collections.newSetFromMap(new java.util.WeakHashMap<>());
     static void bent(PlayerModel<?> m) { BENT.add(m); }
 
+    private static float[] arms(PlayerModel<?> m) { return new float[]{m.leftArm.xRot, m.leftArm.yRot, m.leftArm.zRot, m.rightArm.xRot, m.rightArm.yRot, m.rightArm.zRot}; }
+
     /** Після звичайної анімації гри. */
     public static void apply(PlayerModel<?> m, LivingEntity e) {
         if (BENT.remove(m)) { m.head.z = 0; m.body.zRot = 0; m.hat.copyFrom(m.head); m.jacket.copyFrom(m.body); }
         if (Props.ALL.isEmpty() && Props.CUES.isEmpty()) return;
+        float[] had = arms(m);
         float pt = Minecraft.getInstance().getTimer().getGameTimeDeltaPartialTick(false);
         Prop gaze = Props.on(GAZE, e), carry = Props.on(CARRY, e);
         if (gaze != null) {
@@ -53,6 +56,7 @@ public final class Poses {
             m.leftArm.xRot += (-1.3f - m.leftArm.xRot) * k; m.rightArm.xRot += (-1.3f - m.rightArm.xRot) * k;
             m.leftArm.yRot += .3f * k; m.rightArm.yRot -= .3f * k;
         }
+        if (!java.util.Arrays.equals(had, arms(m))) Clear.player(m);
         m.leftPants.copyFrom(m.leftLeg); m.rightPants.copyFrom(m.rightLeg);
         m.leftSleeve.copyFrom(m.leftArm); m.rightSleeve.copyFrom(m.rightArm);
         m.jacket.copyFrom(m.body); m.hat.copyFrom(m.head);

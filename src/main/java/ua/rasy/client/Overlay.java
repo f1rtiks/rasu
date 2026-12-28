@@ -153,7 +153,7 @@ public final class Overlay {
             boolean down = key != null && key.isDown();
             if (down && !held[i] && !wheel) deny(s);
             if (down && !held[i] && cast != null && !key.getKey().equals(cast.getKey()))
-                mc.gui.setOverlayMessage(Rasy.t("wheel.keys", ironKey("spell_wheel"), ironKey("spellbook_cast")), false);
+                Speech.line(new RasyNet.Line(Rasy.t("wheel.keys", ironKey("spell_wheel"), ironKey("spellbook_cast")), Say.PLAIN, 0));
             held[i] = down;
             if (s.picked && cast != null && cast.isDown() && !heldCast) deny(s);
         }

@@ -41,7 +41,9 @@ public final class Run {
     public void say(String k, Object... a) { Quests.toast(p, RasyNet.STEP, "rasy." + kin.id + ".quest." + trail.q, text(k, a)); }
     public void note(String k, Object... a) { Quests.note(p, k, a); }
     public void sound(SoundEvent s, float pitch) { p.playNotifySound(s, SoundSource.PLAYERS, 1, pitch); }
-    public void bar(Component c) { p.displayClientMessage(c, true); }
+    public void bar(Component c) { Say.line(p, c); }
+    /** Рядок зі шкалою 0..1. */
+    public void gauge(Component c, double v) { Say.gauge(p, c, v); }
 
     // ── хід ────────────────────────────────────────────────────────────────
 

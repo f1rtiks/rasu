@@ -84,7 +84,7 @@ public final class RacialSpells {
             if (Wheel.on(p) && s.kin instanceof ua.rasy.folk.Folk f && !f.allowed(p, s)) e.setCanceled(true);     // раса сама каже чому
         } else {
             e.setCanceled(true);
-            p.displayClientMessage(Rasy.t("spell.locked").withStyle(ChatFormatting.RED), true);
+            Say.line(p, Rasy.t("spell.locked").withStyle(ChatFormatting.RED));
         }
     }
 
@@ -92,7 +92,7 @@ public final class RacialSpells {
     static void noInscribe(InscribeSpellEvent e) {
         if (isRacial(e.getSpellData().getSpell().getSpellId())) {
             e.setCanceled(true);
-            e.getEntity().displayClientMessage(Rasy.t("spell.locked").withStyle(ChatFormatting.RED), true);
+            Say.line(e.getEntity(), Rasy.t("spell.locked").withStyle(ChatFormatting.RED));
         }
     }
 

@@ -166,7 +166,7 @@ public abstract class Folk extends Kin {
             int level = Quests.level(p, s);
             if (level == 0 || !p.isAlive() || p.isSpectator()) return;
             if (!allowed(p, s)) return;
-            if (cooling(p, s) > 0) { p.displayClientMessage(Rasy.t("cooling", (cooling(p, s) + 19) / 20).withStyle(net.minecraft.ChatFormatting.GRAY), true); return; }
+            if (cooling(p, s) > 0) { Say.line(p, Rasy.t("cooling", (cooling(p, s) + 19) / 20).withStyle(net.minecraft.ChatFormatting.GRAY)); return; }
             int cd = act(p, s, level);
             if (cd > 0) cool(p, s, cd); else tell(p, s);
             body(p, tier(p));

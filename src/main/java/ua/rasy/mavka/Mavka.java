@@ -78,7 +78,7 @@ public final class Mavka extends Kin {
         if (aura > 0) aura(p, second, aura);
         if (p.level().dimension() == Level.NETHER && !p.isCreative() && second % 3 == 0) {
             p.hurt(new DamageSource(p.registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(Rasy.WITHERING)), RasyConfig.NETHER_DAMAGE.get().floatValue());
-            p.displayClientMessage(Rasy.t("mavka.nether").withStyle(net.minecraft.ChatFormatting.RED), true);
+            Say.line(p, Rasy.t("mavka.nether").withStyle(net.minecraft.ChatFormatting.RED));
         }
     }
 

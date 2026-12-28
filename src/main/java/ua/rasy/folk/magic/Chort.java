@@ -76,7 +76,7 @@ public final class Chort extends Folk {
     public void live(ServerPlayer p, int tier) {
         if (!p.isAlive() || p.isSpectator()) return;
         if (p.isInWaterRainOrBubble() && !p.isCreative()) {
-            if (tier < MAX_TIER) { p.hurt(p.damageSources().source(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR), 1); p.displayClientMessage(Rasy.t("chort.water").withStyle(net.minecraft.ChatFormatting.RED), true); }
+            if (tier < MAX_TIER) { p.hurt(p.damageSources().source(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR), 1); Say.line(p, Rasy.t("chort.water").withStyle(net.minecraft.ChatFormatting.RED)); }
             else p.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 40, 0, false, false, true));
         }
         int tongue = Quests.level(p, TONGUE);
@@ -157,7 +157,7 @@ public final class Chort extends Folk {
         eyes(r);
     }
 
-    /** V. Кам'яна плита з п'ятьма знаками: торкнувся знака — узяв прокляття. Написи в чаті лишаються як підказка. */
+    /** V. Кам'яна плита з п'ятьма знаками: торкнувся знака — узяв прокляття. Те саме можна обрати на картці договору. */
     private static final class Deal extends Quiz {
         Deal() { super("deal", 3, 5); }
 
@@ -224,7 +224,7 @@ public final class Chort extends Folk {
             if (want == 3) back.set(DataComponents.LORE, new ItemLore(List.of(Rasy.t("fake"))));
             if (!ok) {          // показує, що дасть натомість: підробку видно з опису
                 r.note(fake(held) ? "fake_item" : "wrong_item");
-                r.p.sendSystemMessage(r.text("offers", e.getDisplayName(), back.getDisplayName()).withStyle(net.minecraft.ChatFormatting.AQUA));
+                Say.talk(r.p, e.getDisplayName(), r.text("offers", back.getHoverName()));
                 r.sound(SoundEvents.VILLAGER_NO, 1);
                 return true;
             }
@@ -287,7 +287,7 @@ public final class Chort extends Folk {
             int i = e.getPersistentData().getInt("rasy_man");
             if (r.s().getBoolean("ok" + i)) { clue(r, i); return true; }
             Item w = WANT[r.s().getInt("w" + i)];
-            if (!held.is(w)) { r.p.sendSystemMessage(r.text("asks", e.getDisplayName(), new ItemStack(w).getHoverName()).withStyle(net.minecraft.ChatFormatting.AQUA)); return true; }
+            if (!held.is(w)) { Say.talk(r.p, e.getDisplayName(), r.text("wants", new ItemStack(w).getHoverName())); return true; }
             held.shrink(1);
             r.s().putBoolean("ok" + i, true);
             r.sound(SoundEvents.VILLAGER_YES, 1);
@@ -297,10 +297,11 @@ public final class Chort extends Folk {
         }
 
         /** Правдомовець каже правду про сусіда, брехун навпаки; брехун один, тож підказок вистачає. */
-        static void clue(Run r, int i) {
+        static void clue(Run r, int i) { Say.talk(r.p, List.of(voice(r, i))); }
+        static Say.Voice voice(Run r, int i) {
             int about = word(r, i) & 3;
             boolean lies = (word(r, i) & 4) != 0;
-            r.p.sendSystemMessage(r.text(lies ? "says_lies" : "says_honest", r.text("man." + i), r.text("man." + about)).withStyle(net.minecraft.ChatFormatting.GOLD));
+            return new Say.Voice(r.text("man." + i), r.text(lies ? "cloud_lies" : "cloud_honest", r.text("man." + about)));
         }
 
         @Override protected BlockPos goal(Run r) { return BlockPos.of(r.s().getLong("c")); }
@@ -311,12 +312,7 @@ public final class Chort extends Folk {
     private static final class Liar extends Stage {
         @Override
         protected void begin(Run r) {
-            for (int i = 0; i < 3; i++) {
-                int n = i;
-                Errands.clue(r, i);
-                r.p.sendSystemMessage(Component.literal("  ▶ ").append(r.text("accuse", r.text("man." + i))).withStyle(s -> s.withColor(net.minecraft.ChatFormatting.RED)
-                        .withClickEvent(new net.minecraft.network.chat.ClickEvent(net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, "/rasa answer " + n))));
-            }
+            Say.talk(r.p, List.of(Errands.voice(r, 0), Errands.voice(r, 1), Errands.voice(r, 2)));
         }
 
         @Override protected void second(Run r) {

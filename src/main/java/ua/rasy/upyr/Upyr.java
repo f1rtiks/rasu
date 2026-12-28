@@ -120,7 +120,7 @@ public final class Upyr extends Kin {
         p.igniteForSeconds(2);
         p.hurt(sunlight(l), RasyConfig.SUN_DAMAGE.get().floatValue());
         l.sendParticles(ParticleTypes.FLAME, p.getX(), p.getY(1), p.getZ(), 12, .3, .3, .3, .02);
-        p.displayClientMessage(Rasy.t("sun").withStyle(ChatFormatting.RED), true);
+        Say.line(p, Rasy.t("sun").withStyle(ChatFormatting.RED));
     }
 
     // Сонце не можна скасувати чи послабити предметом: слухаємо останніми й повертаємо повну шкоду.
@@ -226,7 +226,7 @@ public final class Upyr extends Kin {
         if (p.tickCount % new int[]{60, 80, 120}[Quests.level(p, BAT) - 1] == 0) food.setFoodLevel(Math.max(0, food.getFoodLevel() - 1));
         if (food.getFoodLevel() > 0) return;
         flip(p);
-        p.displayClientMessage(Rasy.t("bat.hungry").withStyle(ChatFormatting.RED), true);
+        Say.line(p, Rasy.t("bat.hungry").withStyle(ChatFormatting.RED));
     }
 
     private static final java.util.Set<java.util.UUID> BATS = new java.util.HashSet<>();
@@ -254,7 +254,7 @@ public final class Upyr extends Kin {
     static void batCannotAttack(AttackEntityEvent e) {
         if (e.getEntity() instanceof ServerPlayer p && isBat(p)) {
             e.setCanceled(true);
-            p.displayClientMessage(Rasy.t("bat.no_attack").withStyle(ChatFormatting.GRAY), true);
+            Say.line(p, Rasy.t("bat.no_attack").withStyle(ChatFormatting.GRAY));
         }
     }
 }
