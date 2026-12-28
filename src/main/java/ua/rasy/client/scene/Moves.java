@@ -69,6 +69,9 @@ final class Moves {
 
         /** Перші n чисел {@link #in} рушають до цих; rate — як швидко. */
         void feed(double rate, double... to) { for (int i = 0; i < to.length; i++) in[i] += (to[i] - in[i]) * (met ? Math.min(1, dt * rate) : 1); met = true; }
+        private State[] kids;
+        /** Менші речі тієї ж сцени: у кожної свій рух. */
+        State[] kids(int n) { if (kids == null) { kids = new State[n]; for (int i = 0; i < n; i++) kids[i] = new State(id + i + 1); } return kids; }
         /** Час речі, що не істота. */
         void clock(double now) { dt = last < 0 ? 0 : Mth.clamp(now - last, 0, .1); last = now; t = now + id * .73; }
 
