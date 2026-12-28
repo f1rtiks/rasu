@@ -39,9 +39,14 @@ public final class UpyrQuests {
     private static final String RAY = "irons_spellbooks:ray_of_siphoning";
     private static final String DIRTY = "rasy_dirty";
     static final List<String> ATTEMPT = java.util.stream.Stream.concat(Crypt.KEYS.stream(), java.util.stream.Stream.of("running", "bites", "boss", "bossSeen", "tx", "tz", "ambush",
-            "px", "pz", "len", "lost", "kills", "end", "begin", "placed", "ray", "prey", "night", "sun", "gaze", "bitten", "scene", "at", "face", "knock")).distinct().toList();
+            "px", "pz", "len", "lost", "kills", "end", "begin", "placed", "ray", "prey", "night", "sun", "gaze", "bitten", "scene", "vil", "own", "folk", "at", "face", "knock")).distinct().toList();
     /** Кого треба висушити Променем за одну ніч. */
     private static final int PREY = 3;
+    /** Скількох жителів одного села треба вкусити за ніч, скільки їх там має бути і як далеко село ще те саме. */
+    public static final int GUESTS = 5;
+    private static final int FOLK = 9, VILLAGE = 80;
+    /** Пошук місця під власний хутір, коли села поблизу нема. */
+    private static final Map<UUID, java.util.concurrent.CompletableFuture<BlockPos>> LAND = new HashMap<>();
 
     private static boolean active(ServerPlayer p, int quest) { return Quests.active(p, Upyr.KIN, quest); }
 
@@ -111,13 +116,15 @@ public final class UpyrQuests {
             }
             case GUEST -> {
                 boolean run = d.getBoolean("running");
-                steps.add(new RasyNet.Step(t("step.guest"), d.getList("bites", Tag.TAG_LONG).size(), 3, false));
+                steps.add(new RasyNet.Step(t("step.guest"), d.getList("bites", Tag.TAG_LONG).size(), GUESTS, false));
                 time = t(run ? "time.dawn" : "time.dusk");
                 left = (int) (run ? DAWN - clock : Math.floorMod(DUSK - clock, 24000L)) / 20;
                 hint = t(run ? "hint.guest" : "hint.dusk");
-                int gap = RasyConfig.VILLAGE_GAP.get();
-                tale.leads.add(Guide.village(at -> d.getList("bites", Tag.TAG_LONG).stream().map(b -> BlockPos.of(((LongTag) b).getAsLong()))
-                        .allMatch(b -> Math.hypot(b.getX() - at.getX(), b.getZ() - at.getZ()) > gap)));
+                if (d.contains("vil") && p.level().dimension() == Level.OVERWORLD) {
+                    BlockPos v = BlockPos.of(d.getLong("vil"));
+                    x = v.getX(); z = v.getZ();
+                    goal = Math.hypot(x - p.getX(), z - p.getZ()) > 32;
+                } else hint = t(p.level().dimension() == Level.OVERWORLD ? "hint.seeking" : "hint.guest.home");
             }
             case DUEL -> {
                 boolean found = d.hasUUID("boss");
@@ -251,6 +258,7 @@ public final class UpyrQuests {
     private static void guestSecond(ServerPlayer p, CompoundTag d) {
         ServerLevel ow = p.server.overworld();
         boolean night = night(ow);
+        village(p, d);
         marked(p, d);
         if (!d.getBoolean("running")) {
             // Почати можна на заході; посеред ночі чекаємо наступної, щоб часу було повна ніч.
@@ -264,6 +272,39 @@ public final class UpyrQuests {
         heartbeat(p, d);
         int n = d.getList("bites", Tag.TAG_LONG).size();
         bar(p, t("bar.guest", n), (DAWN - ow.getDayTime() % 24000) / (float) (DAWN - DUSK));
+    }
+
+    /** Одне село на весь квест, не далі ніж за {@link ua.rasy.folk.Site#HIKE} блоків. Нема його — мод ставить власний хутір. Жителів і голема доставляє, коли бракує. */
+    private static void village(ServerPlayer p, CompoundTag d) {
+        ServerLevel l = p.serverLevel();
+        if (l.dimension() != Level.OVERWORLD) return;
+        if (!d.contains("vil")) {
+            var land = LAND.get(p.getUUID());
+            if (land == null) {
+                BlockPos at = ua.rasy.folk.Site.structure(l, p.blockPosition(), List.of("#minecraft:village"), ua.rasy.folk.Site.HIKE, b -> true);
+                if (at != null) { d.putLong("vil", at.asLong()); return; }
+                LAND.put(p.getUUID(), ua.rasy.folk.Site.land(l, p.blockPosition(), 280, 400, 12, p.getRandom().nextLong()));
+            } else if (land.isDone()) {
+                LAND.remove(p.getUUID());
+                if (land.isCompletedExceptionally()) return;
+                d.putLong("vil", land.join().asLong());
+                d.putBoolean("own", true);
+            }
+            return;
+        }
+        BlockPos at = BlockPos.of(d.getLong("vil"));
+        if (d.getBoolean("folk") || Math.hypot(p.getX() - at.getX(), p.getZ() - at.getZ()) > 64) return;
+        if (d.getBoolean("own")) {
+            ua.rasy.folk.Hamlet.build(p, at, FOLK, true);
+            if (ua.rasy.folk.Hamlet.stands(p)) d.putBoolean("folk", true);
+            return;
+        }
+        for (int x = -48; x <= 48; x += 16) for (int z = -48; z <= 48; z += 16) if (!ua.rasy.folk.Site.loaded(l, at.getX() + x, at.getZ() + z)) return;
+        d.putBoolean("folk", true);
+        Vec3 c = ua.rasy.folk.Site.top(l, at.getX(), at.getZ()).getCenter();
+        int live = ua.rasy.folk.Hamlet.around(l, Villager.class, c, VILLAGE).size();
+        if (live < FOLK) ua.rasy.folk.Hamlet.people(p, at, FOLK - live);
+        if (ua.rasy.folk.Hamlet.around(l, IronGolem.class, c, 64).isEmpty()) ua.rasy.folk.Hamlet.guard(p, at);
     }
 
     /** Дві цятки на шиї кожного вкушеного: їх видно всім поруч. */
@@ -298,13 +339,18 @@ public final class UpyrQuests {
         ServerLevel l = p.serverLevel();
         BlockPos here = v.blockPosition();
         ListTag bites = d.getList("bites", Tag.TAG_LONG);
-        int gap = RasyConfig.VILLAGE_GAP.get();
-        for (Tag b : bites)
-            if (BlockPos.of(((LongTag) b).getAsLong()).distSqr(here) < (double) gap * gap) { note(p, "guest.same"); return; }
+        if (!d.contains("vil") || l.dimension() != Level.OVERWORLD) { note(p, "guest.far"); return; }
+        BlockPos home = BlockPos.of(d.getLong("vil"));
+        if (Math.hypot(here.getX() - home.getX(), here.getZ() - home.getZ()) > VILLAGE + 16) { note(p, "guest.far"); return; }
+        Set<UUID> dazed = new HashSet<>();                                     // уже вкушені нічого не тямлять, свідки з них ніякі
+        for (Tag u : d.getList("bitten", Tag.TAG_INT_ARRAY)) dazed.add(NbtUtils.loadUUID(u));
+        if (dazed.contains(v.getUUID())) { note(p, "guest.same"); return; }
         List<IronGolem> golems = l.getEntitiesOfClass(IronGolem.class, v.getBoundingBox().inflate(64));
         if (golems.isEmpty()) { note(p, "guest.no_guard"); return; }
         for (IronGolem g : golems)
             if (sees(g, p)) { g.setTarget(p); fail(p, "golem"); return; }
+        for (Villager w : l.getEntitiesOfClass(Villager.class, v.getBoundingBox().inflate(16)))
+            if (w != v && !dazed.contains(w.getUUID()) && sees(w, p)) { w.playSound(SoundEvents.VILLAGER_NO, 1.4f, 1.2f); fail(p, "witness"); return; }
         v.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, 1200, 1));
         v.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 200, 1));
         ListTag bitten = d.getList("bitten", Tag.TAG_INT_ARRAY);
@@ -316,7 +362,7 @@ public final class UpyrQuests {
         l.playSound(null, here, SoundEvents.VILLAGER_AMBIENT, SoundSource.NEUTRAL, .4f, .5f);
         bites.add(LongTag.valueOf(here.asLong()));
         d.put("bites", bites);
-        if (bites.size() >= 3) complete(p);
+        if (bites.size() >= GUESTS) complete(p);
         else step(p, "guest.bite", bites.size());
     }
 
@@ -327,6 +373,14 @@ public final class UpyrQuests {
         if (dist < 4) return true;
         Vec3 to = p.position().subtract(g.position()).normalize();
         return Vec3.directionFromRotation(0, g.getYHeadRot()).dot(to) > .3;
+    }
+
+    /** Житель, що не спить, помічає за 16 блоків те, що перед ним, і впритул будь-що. */
+    public static boolean sees(Villager w, ServerPlayer p) {
+        double dist = w.distanceTo(p);
+        if (w.isSleeping() || !w.isAlive() || dist > 16 || !w.hasLineOfSight(p)) return false;
+        if (dist < 3) return true;
+        return Vec3.directionFromRotation(0, w.getYHeadRot()).dot(p.position().subtract(w.position()).normalize()) > .3;
     }
 
     // ── III. Суд крові ─────────────────────────────────────────────────────

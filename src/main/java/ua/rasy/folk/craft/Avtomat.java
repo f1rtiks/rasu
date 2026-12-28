@@ -43,9 +43,9 @@ public final class Avtomat extends Folk {
                 .add(2, new CogTrials.Mill())
                 .add(3, new Signal("COPPER", 1).start(r -> r.give(new ItemStack(Items.COPPER_INGOT))).each(r -> { wind(r, 600); CogTrials.heel(r, CogTrials.GLAD); }));
         trail(2).from(Level.OVERWORLD)
-                .add(0, CogTrials.way(0, "@#minecraft:village")).add(0, new CogTrials.Chimes())
-                .add(0, CogTrials.way(1, "@minecraft:ruined_portal")).add(0, new CogTrials.Mites())
-                .add(0, CogTrials.way(2, "@minecraft:pillager_outpost")).add(0, new CogTrials.Sentry())
+                .add(0, CogTrials.way(0)).add(0, new CogTrials.Chimes())
+                .add(0, CogTrials.way(1)).add(0, new CogTrials.Mites())
+                .add(0, CogTrials.way(2)).add(0, new CogTrials.Sentry())
                 .add(1, new Dial(Look.PRESS, 6, 50, .42, .58).misses(3).hit((r, ok) -> { if (ok) Look.show(r.p, Look.on(Look.CLICK, r.p).n(3)); }));
         trail(3).add(0, new CogTrials.Gears()).add(1, new CogTrials.Dzyhar());
         trail(4).from(Level.OVERWORLD).add(0, new CogTrials.Boiler());

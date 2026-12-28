@@ -34,6 +34,9 @@ public class Carry extends Stage {
     public Carry biome(String... names) { biomes = java.util.List.of(names); return this; }
     /** Щосекунди дороги. */
     public Carry each(java.util.function.Consumer<Run> f) { each = f; return this; }
+    private boolean land;
+    /** Кінець дороги: суха рівна місцина на заданій відстані. */
+    public Carry land() { land = true; return this; }
     public int left(Run r) { return melt == 0 ? 100 : r.s().getInt("hp") * 100 / melt; }
     /** Скільки блоків за секунду ще не телепорт. */
     public Carry leg(int blocks) { leg = blocks; return this; }
@@ -45,7 +48,8 @@ public class Carry extends Stage {
         mark(r);
         if (!r.holds(relic)) r.give(r.relic(relic));
         SEEK.remove(r.p.getUUID());
-        if (biomes.isEmpty()) lead(r, to == null ? null : to.apply(r));
+        if (land && r.l().dimension() == net.minecraft.world.level.Level.OVERWORLD) SEEK.put(r.p.getUUID(), Site.land(r.l(), r.p.blockPosition(), distance * .9, distance, 5, r.p.getRandom().nextLong()).thenApply(java.util.Optional::ofNullable));
+        else if (biomes.isEmpty()) lead(r, to == null ? null : to.apply(r));
         else SEEK.put(r.p.getUUID(), Site.biome(r.l(), r.p.blockPosition(), RasyConfig.SEARCH.get(), biomes));
     }
 
@@ -101,4 +105,11 @@ public class Carry extends Stage {
     @Override protected int need(Run r) { return Math.max(1, r.s().getInt("len")); }
     @Override protected BlockPos goal(Run r) { return r.s().contains("to") ? BlockPos.of(r.s().getLong("to")) : null; }
     @Override protected Component hint(Run r) { return melt == 0 ? super.hint(r) : Rasy.t("hint.relic", Math.max(0, r.s().getInt("hp") * 100 / melt)).append(super.hint(r)); }
+    /** Реліквія чекає там, де гравець упав, а не в кінці дороги. */
+    @Override protected BlockPos place(Run r) { return null; }
+    @Override protected void back(Run r) {
+        mark(r);
+        if (!r.holds(relic)) r.give(r.relic(relic));
+        r.s().putInt("hp", Math.max(r.s().getInt("hp"), melt / 2));
+    }
 }

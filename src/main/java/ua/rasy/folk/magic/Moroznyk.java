@@ -35,7 +35,7 @@ public final class Moroznyk extends Folk {
 
         trail(1).from(Level.OVERWORLD).night().add(0, new FrostTrials.Fires(ICICLE.spell).soft());
         trail(2).from(Level.OVERWORLD)
-                .add(0, new Reach(16, 200, "#c:is_snowy", "minecraft:snowy_plains", "minecraft:snowy_taiga", "minecraft:frozen_river"))
+                .add(0, new Reach(16, 200, "#c:is_snowy", "minecraft:snowy_plains", "minecraft:snowy_taiga", "minecraft:frozen_river").hike())
                 .add(0, new FrostTrials.Meet(0, 8)).add(1, new FrostTrials.Lullaby(Moroznyk::chill)).add(1, new FrostTrials.Meet(1, 12));
         trail(3).add(0, new FrostTrials.Storm(FROSTMAW).deadly().rules(Rule.fatal("no_fire", p -> !fiery(p.getMainHandItem()) && !fiery(p.getOffhandItem()))));
         trail(4).from(Level.NETHER)

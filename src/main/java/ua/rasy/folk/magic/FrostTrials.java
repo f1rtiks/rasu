@@ -151,21 +151,31 @@ final class FrostTrials {
         @Override protected int need(Run r) { return seconds; }
     }
 
-    /** Нести Сніжинку до пустелі. Без холоду вона тане; жаринки, що вискакують дорогою, хочуть її розтопити. */
+    /** Нести Сніжинку до гарячого джерела. Без холоду вона тане; жаринки, що вискакують дорогою, хочуть її розтопити. */
     static final class Lullaby extends Carry {
-        private static final int LIFE = 300, BITE = 24;
+        private static final int LIFE = 110, BITE = 9;
 
         Lullaby(Predicate<ServerPlayer> chill) {
-            super("ice", 2000);
-            biome("terralith:ancient_sands", "terralith:desert_canyon", "minecraft:desert");
+            super("ice", 400);
+            land();
             melts(LIFE, r -> chill.test(r.p));
-            ambush(320, (r, n) -> { r.say("embers"); for (int i = 0; i < Math.min(4, 2 + n / 2); i++) ember(r); });
+            ambush(80, (r, n) -> { r.say("embers"); for (int i = 0; i < Math.min(4, 2 + n / 2); i++) ember(r); });
             each(r -> {
                 int left = left(r), said = r.s().getInt("said");
                 Look.show(r.p, Look.on(Look.HEART, r.p).v(left / 100.0, chill.test(r.p) ? 0 : 1));
                 if (said < 3 && left < 75 - 25 * said) { r.s().putInt("said", said + 1); r.say("melt" + said); }
                 if (left > 80) r.s().putInt("said", 0);
+                spring(r);
             });
+        }
+
+        /** Гаряче джерело видно здалеку: стовп пари над рівним місцем. */
+        private void spring(Run r) {
+            BlockPos to = goal(r);
+            if (to == null || Run.far(r.p, to) > 110 || !Site.loaded(r.l(), to.getX(), to.getZ())) return;
+            BlockPos at = Site.top(r.l(), to.getX(), to.getZ());
+            r.m.putLong("spring", at.asLong());
+            Look.show(r.p, Look.at(Look.GEYSER, at).n(9));
         }
 
         static void ember(Run r) {

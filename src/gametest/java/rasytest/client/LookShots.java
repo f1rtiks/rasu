@@ -286,6 +286,15 @@ public class LookShots {
       }
       java.util.function.BiConsumer<ServerPlayer,String> to=(p,n)->{ var r=R.apply(p); for(int i=0;i<12&&r!=null&&!r.stage().getClass().getSimpleName().equals(n);i++){ r.next(); r=R.apply(p); } System.out.println("[UI] сходинка "+(r==null?null:r.stage())); };
       Runnable quit=()->srv(p->{ Quests.cancel(p); foes.apply(p).forEach(Entity::discard); p.removeAllEffects(); p.getInventory().clearContent(); });
+      if(only.contains("med6")){
+        // мідна вежа, галявина духа, гаряче джерело, хутір
+        add(100,()->srv(p->race(p,"molfar",1))); add(100,()->{});
+        add(1,()->{ hold(p->Look.show(p,Look.at(Look.TOWER,o(0,12)).n(0))); side.accept(new double[]{-9,4,-6,0,4.5,12}); }); add(30,camOn); film.accept(5,"pa0"); add(20,()->{}); film.accept(3,"pa1");
+        add(1,()->{ hold(p->Look.show(p,Look.at(Look.GLADE,o(0,4)).n(0),Look.at(Look.GLADE,o(8,6)).n(1))); side.accept(new double[]{-3,3,-2.5,2,.4,5}); }); add(70,()->{}); film.accept(3,"pb0");
+        add(1,()->{ hold(p->Look.show(p,Look.at(Look.GEYSER,o(0,8)).n(9))); side.accept(new double[]{-6,3,-3,0,2.5,8}); }); add(60,()->{}); film.accept(3,"pc0");
+        add(1,()->{ hold(p->{}); srv(p->{ System.out.println("[UI] спроба "+Quests.start(p)); ua.rasy.folk.Hamlet.build(p,o(0,40),9,true); System.out.println("[UI] хутір "+ua.rasy.folk.Hamlet.stands(p)); }); side.accept(new double[]{-17,7,21,0,1,42}); }); add(60,()->{}); film.accept(3,"pd0");
+        add(1,()->side.accept(new double[]{2,2.6,29,0,1.6,40})); add(40,()->{}); film.accept(3,"pd1"); add(1,()->srv(Quests::cancel)); film.accept(14,"pd2"); add(1,camOff);
+      }
       if(only.contains("chuh1")){
         add(100,()->srv(p->race(p,"chuhaister",1))); add(120,()->{});
         // слід, тупіт, сестра

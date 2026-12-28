@@ -37,10 +37,12 @@ final class HillTrials extends Play {
     // ── спільне ────────────────────────────────────────────────────────────
 
     /** Трухляки лізуть із землі; капелюшок гриба не дає їм згоріти вдень. */
-    static void rotten(Run r, int n) {
+    static void rotten(Run r, int n) { rotten(r, n, 0); }
+    /** health 0 — як у зомбі. */
+    static void rotten(Run r, int n, double health) {
         for (int i = 0; i < n; i++) {
-            Mob m = r.foe("minecraft:zombie", 10, 16, 0, 0, null);
-            if (m != null) m.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.STONE_BUTTON));
+            Mob m = r.foe("minecraft:zombie", 10, 16, health, 0, null);
+            if (m != null) { m.setItemSlot(EquipmentSlot.HEAD, new ItemStack(Items.STONE_BUTTON)); if (health > 0) Run.set(m, Attributes.ARMOR, 0); }
         }
     }
 
@@ -101,7 +103,7 @@ final class HillTrials extends Play {
 
     /** Дорога до табору. Порожня дзвіниця стоїть там, де квест почався: туди й нести дзвони. */
     static final class Way extends Reach {
-        Way() { super(24, 230); }
+        Way() { super(24, 120); }
         @Override protected void begin(Run r) {
             if (!r.m.contains("belfry")) r.m.putLong("belfry", near(r, 6, 11).asLong());
             super.begin(r);
@@ -202,8 +204,8 @@ final class HillTrials extends Play {
     /** Нести дзвін на плечах. Він гойдається від поворотів і стрибків; розгойдався — дзенькне, і з землі вилізуть трухляки. */
     static final class Haul extends Carry {
         Haul() {
-            super("bell", 230);
-            heavy().to(HillTrials::belfry).ambush(70, (r, n) -> { r.sound(SoundEvents.RAID_HORN.value(), 1.3f); for (int i = 0; i < 1 + n; i++) brigand(r, near(r, 10, 15), i == 1); })
+            super("bell", 120);
+            heavy().to(HillTrials::belfry).ambush(40, (r, n) -> { r.sound(SoundEvents.RAID_HORN.value(), 1.3f); for (int i = 0; i < 1 + n; i++) brigand(r, near(r, 10, 15), i == 1); })
                     .each(r -> { Look.show(r.p, Look.on(Look.BELL, r.p).v(Math.min(1, Math.abs(r.s().getDouble("swing"))), 0)); belfry(r, false); if (r.s().getInt("quiet") > 0) r.s().putInt("quiet", r.s().getInt("quiet") - 1); });
         }
 
@@ -249,6 +251,7 @@ final class HillTrials extends Play {
      * Посеред другого й третього танцю в коло вдираються криві маски, і музика чекає, поки їх виженуть.
      */
     static final class Dance extends Stage {
+        @Override protected int wake() { return 6; }
         static final int CROUCH = 0, JUMP = 1, TILE = 2;
         private static final int SLACK = 4;
         private static final String[] CALL = {"crouch", "jump", "tile"};

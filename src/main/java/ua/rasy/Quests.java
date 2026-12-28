@@ -135,6 +135,7 @@ public final class Quests {
         CompoundTag d = data(p);
         if (k != null) {
             k.clear(p, d);
+            ua.rasy.folk.Hamlet.clear(p);
             for (String s : k.attempt()) d.remove(s);
         }
         if (d.contains("try")) {
@@ -488,7 +489,7 @@ public final class Quests {
         if (dead instanceof ServerPlayer p) {
             Kin k = Kins.of(p);
             CompoundTag d = data(p);
-            if (k != null && d.getBoolean("active") && k.mortal(d, quest(p))) fail(p, "death");
+            if (k != null && d.getBoolean("active") && k.mortal(p, d, quest(p))) fail(p, "death");
             return;
         }
         if (!(dead.level() instanceof ServerLevel l)) return;

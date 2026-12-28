@@ -686,6 +686,7 @@ final class DealTrials {
 
     /** Сувій із п'ятьма печатками: торкнувся печатки — узяв прокляття. Те саме можна обрати на картці договору. */
     static final class Deal extends Quiz {
+        @Override protected boolean roams(Run r) { return false; }
         Deal() { super("deal", 3, 5); }
 
         static int mask(Run r) { int n = 0; for (int i = 0; i < 5; i++) if (r.m.getBoolean("curse" + i)) n |= 1 << i; return n; }

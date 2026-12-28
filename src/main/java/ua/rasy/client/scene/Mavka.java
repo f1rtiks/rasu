@@ -60,6 +60,7 @@ final class Mavka {
             case SPROUT -> sprout(p, x, pt);
             case EYES -> { if (p.entity() instanceof LivingEntity e && e.isAlive() && !Props.ownBody(e)) eyes(x, e, pt, "#9dff5a", p.shown(pt)); }
             case SONG -> song(p, x, pt);
+            case GLADE -> glade(p, x, pt);
             case DEER -> grass(p, x, pt);
             case OAK -> oak(p, x, pt);
             case LURE -> lure(p, x, pt);
@@ -343,6 +344,31 @@ final class Mavka {
     private static void smash(Prop p, Pix x, float pt) {
         double s = p.s(pt);
         switch (p.now.n()) { case 4 -> roots(p, x, s); case 1 -> ring(p, x, s); default -> whip(p, x, s, p.now.n() == 2 ? -1 : 1); }
+    }
+
+    private static final String[][] GLADES = {{"#ff9ac8", "#ffd8ec", "#e0559a"}, {"#8fd45a", "#e8ffb0", "#c8503a"}, {"#9fd0ff", "#f0faff", "#7a8cf0"}};
+
+    /** Чарівне коло довкола духа: квіти й гриби розпускаються одне за одним, над травою пливуть вогники. */
+    private static void glade(Prop p, Pix x, float pt) {
+        String[] c = GLADES[Math.floorMod(p.now.n(), 3)];
+        double s = x.melt == null && p.gone < 0 ? p.s(pt) : 9, k = p.shown(pt);
+        for (int i = 0; i < 18; i++) {
+            double a = i * .349 + rnd(i, 3) * .16, r = 40 + rnd(i, 4) * 13, q = ez(cl(s * 1.6 - i * .09)) * k, gx = Math.sin(a) * r, gz = Math.cos(a) * r, y = Kit.ground(p.now.at(), gx, gz);
+            if (q < .02 || Double.isNaN(y) || Math.abs(y) > 40) continue;
+            x.in(gx, y, gz).ry(rnd(i, 5) * 6.28).rz(x.sn(1.3, .05, i)).size(q * (.8 + rnd(i, 6) * .5));
+            if (i % 3 == 0) {                                          // гриб із цятками
+                x.box("#f0e6d0", 0, 0, 0, 2, 5, 2); x.box(c[2], 0, 5, 0, 7, 3, 7); x.box(c[2], 0, 8, 0, 5, 1, 5);
+                x.box("#fff4e4", 1, 8.1, -1, 1, 1.1, 1); x.box("#fff4e4", -3, 6, 1, 1.1, 1, 1); x.box("#fff4e4", 1, 6, 3, 1, 1, 1.1);
+            } else {                                                   // квітка: стебло, листок, чотири пелюстки
+                double h = 6 + rnd(i, 7) * 5;
+                x.box("#5f9a3e", 0, 0, 0, 1, h, 1); x.box("#7cc84a", 1.5, h * .4, 0, 2, 1, 1);
+                x.box(c[0], 2, h, 0, 2, 1, 2); x.box(c[0], -2, h, 0, 2, 1, 2); x.box(c[0], 0, h, 2, 2, 1, 2); x.box(c[0], 0, h, -2, 2, 1, 2); x.box(lit("#ffe07a"), 0, h, 0, 2, 1.6, 2);
+            }
+            x.out();
+        }
+        if (x.melt != null) return;
+        for (int i = 0; i < 14; i++) { double q = x.loop(i, .22), a = rnd(i, 8) * 6.28 + q * 1.4, r = 14 + rnd(i, 9) * 40; x.spark(c[i % 2], Math.sin(a) * r, 4 + q * 34, Math.cos(a) * r, 2.2 * Math.sin(q * 3.14) * k); }
+        x.glow(c[0], 0, 8, 0, 120, .28 * k);
     }
 
     /** Де стоїть дерево, що б'є, відносно місця удару. */

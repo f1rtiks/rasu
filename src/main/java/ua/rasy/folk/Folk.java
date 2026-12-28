@@ -272,7 +272,7 @@ public abstract class Folk extends Kin {
     @Override public final void describe(ServerPlayer p, CompoundTag d, int q, Quests.Tale t) { trails[q - 1].describe(p, d, t); }
     @Override public final List<String> attempt() { return List.of(Trail.KEY); }
     @Override public final void clear(ServerPlayer p, CompoundTag d) { int q = d.getCompound(Trail.KEY).getInt("q"); if (q > 0) trails[q - 1].clear(p, d); }
-    @Override public final boolean mortal(CompoundTag d, int q) { return trails[q - 1].mortal(d); }
+    @Override public final boolean mortal(ServerPlayer p, CompoundTag d, int q) { return trails[q - 1].mortal(p, d); }
     @Override public final void died(ServerPlayer p, CompoundTag d, int q, LivingEntity dead, Entity killer) { trails[q - 1].died(p, d, dead, killer); }
 
     private List<String> bosses;

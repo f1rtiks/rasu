@@ -38,7 +38,7 @@ public final class Zorianyn extends Folk {
         gift(LINES, "irons_spellbooks:spell_power", PART, .2, .25, .3);
 
         trail(1).from(Level.OVERWORLD).add(0, new Gazing())
-                .add(1, new Reach(7, 500) { @Override protected void second(Run r) { if (dawn(r)) return; super.second(r); } }.soft())
+                .add(1, new Reach(7, 300) { @Override protected void second(Run r) { if (dawn(r)) return; super.second(r); } }.soft())
                 .add(1, new Marks(1, Marks.How.CLICK, "", () -> Rasy.MARK.get().defaultBlockState(), () -> Blocks.AIR.defaultBlockState()).spread(3, 9).glow(ParticleTypes.END_ROD)
                         .shown((r, i) -> Look.show(r.p, Look.at(Look.METEOR, BlockPos.of(Marks.all(r).get(0).getLong("p")))))
                         .drawn(r -> { if (!dawn(r)) for (CompoundTag c : Marks.all(r)) Look.show(r.p, Look.at(Look.PIT, BlockPos.of(c.getLong("p"))).v(Mth.clamp((23200 - r.l().getDayTime() % 24000) / 9000.0, .1, 1), 0)); }));
@@ -56,6 +56,7 @@ public final class Zorianyn extends Folk {
 
     /** П'ять зір на небі. Утримай приціл на кожній дві секунди. */
     private static final class Gazing extends Stage {
+        @Override protected boolean roams(Run r) { return true; }
         static final int HOLD = 40;
         /** Куди дивитися на зорю i; клієнт малює за тією ж формулою. */
         static Vec3 star(double yaw, int i) { double a = Math.toRadians(yaw + (i - 2) * 19), e = Math.toRadians(34 + new int[]{0, 17, 5, 22, 3}[i]); return new Vec3(-Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); }

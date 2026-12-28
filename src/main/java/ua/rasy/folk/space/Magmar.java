@@ -52,6 +52,7 @@ public final class Magmar extends Folk {
 
     /** Три блоки магми в стінах печери. Серце стукає частіше, що ближче; вода збиває слід на хвилину. */
     private static final class Heat extends Stage {
+        @Override protected boolean roams(Run r) { return true; }
         static final double FAR = 44;
         @Override protected void begin(Run r) { seek(r); }
         /** Ховає по одному: камінь, який хоч одним боком виходить у печеру. */

@@ -65,4 +65,10 @@ public class Slay extends Stage {
     @Override protected int have(Run r) { return kills(r).size(); }
     @Override protected int need(Run r) { return (int) bosses().stream().distinct().count(); }
     @Override protected Component hint(Run r) { String n = next(r); return Component.empty().append(super.hint(r)).append(n == null ? Component.empty() : Rasy.t("hint.next_boss", Quests.name(n))); }
+    @Override protected boolean roams(Run r) { return true; }
+    @Override protected int fights(Run r) { return need(r); }
+    /** Боса, від якого загинув гравець, доведеться бити спочатку; переможені лишаються переможеними. */
+    @Override protected void fell(Run r) {
+        for (LivingEntity e : r.l().getEntitiesOfClass(LivingEntity.class, r.p.getBoundingBox().inflate(96), e -> e.isAlive() && bosses().contains(Quests.id(e)) && !slain(r, Quests.id(e)))) e.setHealth(e.getMaxHealth());
+    }
 }

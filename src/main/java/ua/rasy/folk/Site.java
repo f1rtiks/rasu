@@ -90,6 +90,28 @@ public final class Site {
         return true;
     }
 
+    /** Рівне місце просто неба під річ завбільшки 5 на 7 блоків: ні печери, ні схилу. Нема зовсім рівного — найрівніше з того, що трапилось; null — неба тут нема. */
+    public static BlockPos plain(ServerLevel l, BlockPos c, double min, double max, RandomSource r) {
+        BlockPos best = null;
+        int cost = 99;
+        if (l.dimensionType().hasCeiling()) return null;
+        for (int i = 0; i < 90 && cost > 0; i++) {
+            double a = r.nextDouble() * Mth.TWO_PI, d = min + r.nextDouble() * (max - min);
+            int x = c.getX() + (int) Math.round(Math.cos(a) * d), z = c.getZ() + (int) Math.round(Math.sin(a) * d), off = 0;
+            if (!loaded(l, x, z)) continue;
+            BlockPos at = top(l, x, z);
+            if (!stand(l, at)) continue;
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) {
+                if (dx * dx + dz * dz > 13) continue;
+                BlockPos b = top(l, x + dx, z + dz);
+                off += Math.min(4, Math.abs(b.getY() - at.getY())) + (l.getFluidState(b.below()).isEmpty() ? 0 : 3);
+            }
+            if (off == 0 && seen(l, at) && i < 45) off = 1;                   // краще поза очима
+            if (off < cost) { cost = off; best = at; }
+        }
+        return best;
+    }
+
     private static boolean outside(ServerLevel l, BlockPos at) { return at.getY() >= top(l, at.getX(), at.getZ()).getY(); }
 
     /** Чи гравець зараз у біомі з цією назвою; «#тег» теж можна. */
@@ -98,17 +120,19 @@ public final class Site {
         return biome.startsWith("#") ? b.is(TagKey.create(Registries.BIOME, ResourceLocation.parse(biome.substring(1)))) : b.is(ResourceLocation.parse(biome));
     }
 
-    /** Шукає у фоні перший знайдений біом зі списку: на великій відстані це триває секунди й спинило б сервер. */
+    /** Шукає у фоні найближчий біом зі списку: на великій відстані це триває секунди й спинило б сервер. */
     public static CompletableFuture<Optional<BlockPos>> biome(ServerLevel l, BlockPos from, int range, List<String> names) {
         var src = l.getChunkSource().getGenerator().getBiomeSource();
         var sampler = l.getChunkSource().randomState().sampler();
         return CompletableFuture.supplyAsync(() -> {
+            List<Predicate<Holder<Biome>>> any = new ArrayList<>();
             for (String n : names) {
-                Pair<BlockPos, Holder<Biome>> at = src.findClosestBiome3d(from, range, 64, 64, b -> n.startsWith("#")
-                        ? b.is(TagKey.create(Registries.BIOME, ResourceLocation.parse(n.substring(1)))) : b.is(ResourceLocation.parse(n)), sampler, l);
-                if (at != null) return Optional.of(at.getFirst());
+                if (n.startsWith("#")) { TagKey<Biome> k = TagKey.create(Registries.BIOME, ResourceLocation.parse(n.substring(1))); any.add(b -> b.is(k)); }
+                else { ResourceLocation k = ResourceLocation.parse(n); any.add(b -> b.is(k)); }
             }
-            return Optional.empty();
+            Pair<BlockPos, Holder<Biome>> at = src.findClosestBiome3d(from, range, range <= HIKE ? 32 : 64, 64, b -> any.stream().anyMatch(f -> f.test(b)), sampler, l);
+            // пошук іде квадратами, тож у кутку місце буває дальшим за межу
+            return at == null || range <= HIKE && Math.hypot(at.getFirst().getX() - from.getX(), at.getFirst().getZ() - from.getZ()) > range ? Optional.<BlockPos>empty() : Optional.of(at.getFirst());
         }, Util.backgroundExecutor());
     }
 
@@ -119,7 +143,45 @@ public final class Site {
     public static CompletableFuture<BlockPos> flat(ServerLevel l, BlockPos from, double min, double max, double turn, int r, long seed) {
         var gen = l.getChunkSource().getGenerator();
         var state = l.getChunkSource().randomState();
+        return CompletableFuture.supplyAsync(() -> flat(gen, state, l, from, min, max, turn, r, seed).getFirst(), Util.backgroundExecutor());
+    }
+
+    /** Те саме, але в будь-який бік: де суша й рівніше. */
+    public static CompletableFuture<BlockPos> land(ServerLevel l, BlockPos from, double min, double max, int r, long seed) {
+        var gen = l.getChunkSource().getGenerator();
+        var state = l.getChunkSource().randomState();
         return CompletableFuture.supplyAsync(() -> {
+            double turn = RandomSource.create(seed).nextDouble() * Mth.TWO_PI;
+            Pair<BlockPos, Double> best = null;
+            for (int i = 0; i < 4 && (best == null || best.getSecond() > 4); i++) {
+                Pair<BlockPos, Double> at = flat(gen, state, l, from, min, max, turn + i * Mth.HALF_PI, r, seed + i);
+                if (best == null || at.getSecond() < best.getSecond()) best = at;
+            }
+            return best.getFirst();
+        }, Util.backgroundExecutor());
+    }
+
+    /** Найвище місце не далі ніж за range блоків. */
+    public static CompletableFuture<BlockPos> highest(ServerLevel l, BlockPos from, int range) {
+        var gen = l.getChunkSource().getGenerator();
+        var state = l.getChunkSource().randomState();
+        return CompletableFuture.supplyAsync(() -> {
+            BlockPos best = from.atY(gen.getBaseHeight(from.getX(), from.getZ(), Heightmap.Types.WORLD_SURFACE_WG, l, state));
+            for (int step : new int[]{48, 16, 6}) {
+                BlockPos c = step == 48 ? from : best;
+                int n = step == 48 ? range / step : 3;
+                for (int i = -n; i <= n; i++) for (int j = -n; j <= n; j++) {
+                    int x = c.getX() + i * step, z = c.getZ() + j * step;
+                    if (Math.hypot(x - from.getX(), z - from.getZ()) > range) continue;
+                    int y = gen.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, l, state);
+                    if (y > best.getY()) best = new BlockPos(x, y, z);
+                }
+            }
+            return best;
+        }, Util.backgroundExecutor());
+    }
+
+    private static Pair<BlockPos, Double> flat(net.minecraft.world.level.chunk.ChunkGenerator gen, net.minecraft.world.level.levelgen.RandomState state, ServerLevel l, BlockPos from, double min, double max, double turn, int r, long seed) {
             RandomSource rnd = RandomSource.create(seed);
             BlockPos best = null;
             double cost = Double.MAX_VALUE;
@@ -134,8 +196,7 @@ public final class Site {
                 double c = hi - lo + wet * 12;
                 if (c < cost) { cost = c; best = new BlockPos(x, (lo + hi) / 2, z); }
             }
-            return best;
-        }, Util.backgroundExecutor());
+            return Pair.of(best, cost);
     }
 
     /** Чи є в цьому світі така споруда взагалі: мод міг її прибрати, а сервер міг вимкнути. */
@@ -144,7 +205,8 @@ public final class Site {
     }
 
     /** Як далеко шукаємо споруди, блоків; споруди за правилами мода перевіряються почанково, тож ближче. */
-    private static final int FAR = 10000, OWN = 2500;
+    static final int FAR = 10000;
+    private static final int OWN = 2500;
 
     private record Spot(double far, ChunkPos at, Holder<Structure> what, StructurePlacement by) {}
 
@@ -153,7 +215,13 @@ public final class Site {
      * Пошук самої гри тут не годиться: він бере першу-ліпшу споруду в кільці, інколи втричі дальшу за найближчу, а в Сутінковому лісі спиняє сервер.
      * Тож спершу лише за зерном світу рахуємо можливі місця, а перевіряємо їх від найближчого.
      */
-    public static BlockPos structure(ServerLevel l, BlockPos from, List<String> names, Predicate<BlockPos> fits) {
+    public static BlockPos structure(ServerLevel l, BlockPos from, List<String> names, Predicate<BlockPos> fits) { return structure(l, from, names, FAR, fits); }
+
+    /** Далі за стільки блоків у квестах I і II рівня не посилаємо. */
+    public static final int HIKE = 500;
+
+    /** Те саме, але не далі ніж за most блоків. */
+    public static BlockPos structure(ServerLevel l, BlockPos from, List<String> names, int most, Predicate<BlockPos> fits) {
         if (!l.structureManager().shouldGenerateStructures()) return null;
         var reg = l.registryAccess().registryOrThrow(Registries.STRUCTURE);
         for (String n : names) {
@@ -161,7 +229,7 @@ public final class Site {
                     : reg.getHolder(ResourceLocation.parse(n)).map(h -> (HolderSet<Structure>) HolderSet.direct(h)).orElse(null);
             if (set == null || set.size() == 0) continue;
             double done = -1;
-            for (int range = FAR / 8; range <= FAR; range *= 2) {
+            for (int range = Math.min(most, FAR / 8); range <= most; range *= 2) {
                 List<Spot> spots = new ArrayList<>();
                 for (Holder<Structure> h : set) for (StructurePlacement w : l.getChunkSource().getGeneratorState().getPlacementsForStructure(h)) spots(l, h, w, from, done, range, spots);
                 spots.sort(Comparator.comparingDouble(Spot::far));

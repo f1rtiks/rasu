@@ -235,4 +235,7 @@ public class Ride extends Stage {
     }
     @Override protected int have(Run r) { return (int) gone(r); }
     @Override protected int need(Run r) { return length; }
+    @Override protected BlockPos place(Run r) { return stop(r); }
+    @Override protected int wake() { return 12; }
+    @Override protected void back(Run r) { r.s().putDouble("v", 0); r.s().putInt("still", -20); r.s().putInt("off", 20); }
 }

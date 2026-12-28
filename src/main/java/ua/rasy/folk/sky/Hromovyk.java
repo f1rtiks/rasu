@@ -102,6 +102,7 @@ public final class Hromovyk extends Folk {
 
     /** Дев'ять ударів по звичайних, десятий по тому, що світиться. Тричі. */
     private static final class Tenth extends Stage {
+        @Override protected boolean roams(Run r) { return true; }
         @Override protected void begin(Run r) { for (int i = 0; i < 3; i++) call(r, i); mark(r); }
         private static Mob call(Run r, int i) {
             Mob m = r.foe("minecraft:zombie", 7, 13, 100, 2, null);

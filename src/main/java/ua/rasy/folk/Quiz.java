@@ -48,4 +48,5 @@ public class Quiz extends Stage {
 
     @Override protected int have(Run r) { return r.s().getInt("i"); }
     @Override protected int need(Run r) { return n; }
+    @Override protected boolean roams(Run r) { return true; }
 }

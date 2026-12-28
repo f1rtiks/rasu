@@ -20,7 +20,7 @@ public abstract class Stage {
     String timeKey = "time.left";
     final List<Rule> rules = new ArrayList<>();
 
-    /** Смерть провалює квест; інакше сходинка починається знову. */
+    /** Смерть на першому ж і єдиному босі провалює квест; якщо щось уже пройдено, знову починається лише ця сходинка. */
     public Stage deadly() { deadly = true; return this; }
     /** Секунд на сходинку. */
     public Stage within(int seconds) { limit = seconds; return this; }
@@ -61,6 +61,29 @@ public abstract class Stage {
     /** Чи може гравець зараз лікуватися. */
     protected boolean heals(Run r) { return true; }
     protected void end(Run r) {}
+
+    // ── після смерті гравця: місце сходинки чекає там, де було ─────────────
+
+    /** Сходинка не прив'язана до місця: після смерті триває, де б гравець не був. */
+    protected boolean roams(Run r) { return false; }
+    /** Після смерті не триває, а починається знову, на тому ж місці: двобій зі свіжим ворогом. */
+    protected boolean fresh() { return deadly; }
+    /** Куди вертатися після смерті; null — туди, де гравець загинув. */
+    protected BlockPos place(Run r) {
+        BlockPos g = goal(r);
+        if (g != null) return g;
+        for (String k : List.of("mid", "c")) if (r.s().contains(k, net.minecraft.nbt.Tag.TAG_LONG)) return BlockPos.of(r.s().getLong(k));
+        return null;
+    }
+    /** З якої відстані сходинка прокидається. */
+    protected int wake() { return 32; }
+    /** Гравець повернувся. */
+    protected void back(Run r) {}
+    /** Гравець щойно загинув. */
+    protected void fell(Run r) {}
+    /** Скільки босів у сходинці. */
+    protected int fights(Run r) { return 0; }
+
     /** Чи стосуються умови сходинки цієї істоти. */
     protected boolean target(Run r, Entity e) { return Quests.mine(e, r.p) || bosses().contains(Quests.id(e)); }
     protected List<String> bosses() { return List.of(); }
