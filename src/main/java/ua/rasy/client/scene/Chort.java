@@ -27,7 +27,7 @@ final class Chort extends Act {
         switch (p.now.kind()) {
             case HORNS -> { Kit.sound(at, p.now.n() > 0 ? SoundEvents.WITCH_CELEBRATE : SoundEvents.CANDLE_EXTINGUISH, 2, p.now.n() > 0 ? .6 : .8); if (p.now.n() == 0) Edge.glow(0x000000, 1); }
             case OPEN -> Edge.glow(p.now.a() > 0 ? 0xff5ab0 : 0x401020, 1);
-            case ALARM -> { Edge.shake(.5); Edge.flash(0xc01020, .6); Kit.sound(at, SoundEvents.RAID_HORN.value(), 3, .7); }
+            case ALARM -> { for (Prop o : Props.ALL.values()) if (o.now.kind() == CROWN && o.now.at().distanceTo(at) < 1.5) o.leave(Melt.WON, 6); Edge.shake(.5); Edge.flash(0xc01020, .6); Kit.sound(at, SoundEvents.RAID_HORN.value(), 3, .7); }
             case BRAND -> Kit.sound(at, SoundEvents.FIRE_EXTINGUISH, 1, .7);
             case SIGN -> { Props.cut(SLAB, at, 1); Edge.glow(0xff5a2a, 1); Edge.shake(.5); Kit.sound(at, SoundEvents.FIRECHARGE_USE, 2, .5); Kit.sound(at, SoundEvents.LIGHTNING_BOLT_THUNDER, .6, .5); }
             case SPLASHED -> { if (p.now.b() > 0) Kit.sound(at, SoundEvents.BREWING_STAND_BREW, 1.6, 1.2); }
@@ -142,7 +142,8 @@ final class Chort extends Act {
         Entity e = p.entity();
         if (e == null) return;
         boolean sly = p.now.a() > 0;
-        x.in(0, e.getBbHeight() * 16 + 16 + x.sn(2, 1.2), 0).ry(Kit.face(p.at(pt))).size(Math.max(.01, p.shown(pt)) * .8);
+        double up = e instanceof net.minecraft.world.entity.Mob m && m.isNoAi() ? 34 : 16;                         // над дашком ятки
+        x.in(0, e.getBbHeight() * 16 + up + x.sn(2, 1.2), 0).ry(Kit.face(p.at(pt))).size(Math.max(.01, p.shown(pt)) * .8);
         x.box("wool", 0, -9, 0, 24, 18, 2); x.box("wool", 0, -11, 0, 18, 22, 2); x.box("wool", -7, -15, 0, 5, 4, 2); x.box("wool", -10, -19, 0, 3, 3, 2);
         x.item(item(p.now.n()), 0, 0, 1.8, 15, null);
         double q = x.t * .6 % 2.4;
@@ -159,7 +160,7 @@ final class Chort extends Act {
         double k = p.shown(pt), body = e instanceof LivingEntity m ? Kit.body(m, pt) : 0;
         x.in(0, 0, 0).ry(body);                                  // столик зі свічкою
         double lean = p.a(pt) * .35;
-        x.in(0, 0, 15).size(Math.max(.01, k)); Rig.of("talktable").still(x, new Moves.Pose().r("candle", -lean, 0, 0));
+        x.in(0, 0, 17).size(.8 * Math.max(.01, k)); Rig.of("talktable").still(x, new Moves.Pose().r("candle", -lean, 0, 0));
         x.in(0, 13, 0).rx(-lean); x.fire(0, 8, 0, (.34 + .3 * p.a(pt)) * k); x.glow("#ffb85a", 0, 11, 0, 46, .5 * k); x.out(); x.out();
         x.out();
         int w = p.now.n();
@@ -174,7 +175,8 @@ final class Chort extends Act {
         if (p.now.n() == 0) { for (int i = 0; i < 20; i++) { double q = x.loop(i, .5); x.spark("#5a5458", x.sn(2, 3, i), 22 + q * 40, 14, 4 * (1 - q) * cl(4 - s)); } return; }
         x.ry(-Math.toRadians(p.now.yaw())).in(0, 0, -14).size(1 + .35 * k);
         Mat sh = m("#0a0508").fade(.86 * k);
-        x.box(sh, 0, 0, 0, 26, 34, 1); x.box(sh, 0, 34, 0, 18, 16, 1);
+        for (int e = -1; e <= 1; e += 2) { x.box(sh, 5 * e, 0, 0, 7, 14, 1); x.in(11 * e, 31, 0).rz(.35 * e + x.sn(3, .06)); x.box(sh, 0, -20, 0, 6, 21, 1); for (int i = -1; i <= 1; i++) { x.in(2 * i, -20, 0).rz(.25 * i); x.box(sh, 0, -7, 0, 1.6, 7, 1); x.out(); } x.out(); }
+        x.box(sh, 0, 13, 0, 17, 8, 1); x.box(sh, 0, 20, 0, 21, 12, 1); x.box(sh, 0, 32, 0, 8, 3, 1); x.box(sh, 0, 34, 0, 16, 14, 1);
         for (int e = -1; e <= 1; e += 2) { x.in(e * 7, 48, 0).rz(-e * .35); x.box(sh, 0, 0, 0, 4, 16 * k, 1); x.out(); x.box(lit("#ff3a4a").fade(k), e * 4, 41, .8, 4, 2.4, .5); }
         x.box(lit("#ff3a4a").fade(k), 0, 36.5, .8, 9, 1.4, .5);
         x.out();
@@ -213,7 +215,7 @@ final class Chort extends Act {
             Moves.State one = o.kids(3)[i];
             one.clock(x.t); one.in[0] = run; one.in[1] = lid; one.in[2] = p.now.b() > 0 && open == null ? 1 : 0;
             x.in(px, 0, pz).ry(Math.PI).size(Math.max(.01, k)); Rig.of("potling").still(x, Moves.of("potling", one)); x.out();
-            if (lit || open != null && open.now.n() == i && sad) { double hop = lit ? 6 * lid + x.sn(5, 1) : 20 * ez(open.s(pt) / .6); x.fire(px, 15 + hop, pz, .7 * Math.max(.2, lid)); x.glow("#ff5ab0", px, 24 + hop, pz, 60, .8 * lid); }
+            if (lit || open != null && open.now.n() == i && sad) { double hop = lit ? 6 * lid + x.sn(5, 1) : 20 * ez(open.s(pt) / .6); x.fire(px, 15 * k + hop, pz, .7 * Math.max(.2, lid) * k); x.glow("#ff5ab0", px, 24 * k + hop, pz, 60 * k, .8 * lid * k); }
             if (run > 0) for (int e = 0; e < 5; e++) { double q = x.loop(e + i * 9, 2.4); x.spark("#8a7a80", px + (rnd(e, i) - .5) * 14, q * 6, pz + (rnd(e, i + 3) - .5) * 14, 3 * (1 - q)); }
         }
         Moves.State o = HAZARD.computeIfAbsent(p, z -> new Moves.State(7));
@@ -297,11 +299,11 @@ final class Chort extends Act {
         for (int i = 0; i < 12; i++) { double q = x.loop(i, .4), a = i * 2.4; x.spark(i % 3 == 0 ? "#ffb05a" : "#6a2a3a", Math.cos(a) * 12, q * 40, Math.sin(a) * 12, 2.4 * (1 - q) * rise); }
         if (!end || burn >= 1 || s < 1) return;
         double h = 20 * (1 - burn) * cl((s - 1) * 2);
-        x.in(0, 48 + x.sn(1.6, 1), 24).rx(.12);                   // договір висить перед ним
+        x.in(5, 40 + x.sn(1.6, 1), 24).rx(.12).size(.85);                   // договір висить перед ним
         x.box("#d8b88a", 0, -h, 0, 16, h, .8); x.box("#6a4a2a", 0, -.6, 0, 19, 2, 2);
         for (int i = 0; i < 4 && h > 5 + i * 3; i++) x.box("#8a5a3a", i % 2 - .5, -4 - i * 2.6, .5, 11, .8, .4);
         if (h > 17) x.box("#a8243a", 4, -18, .7, 4, 4, .6);
-        if (burn > 0) { for (int i = 0; i < 6; i++) Mavka.flame(x, (i - 2.5) * 3, -h - 1, 0, 1.1, i); x.glow("#ff9a3a", 0, -h, 0, 60, .8); }
+        if (burn > 0) { for (int i = 0; i < 6; i++) Mavka.flame(x, (i - 2.5) * 3, -h - 1, 0, .55, i); x.glow("#ff9a3a", 0, -h, 0, 40, .6); }
         x.out();
     }
 
@@ -373,7 +375,7 @@ final class Chort extends Act {
             x.hurt = false;
             if (x.melt == null && (p.now.n() & 8) != 0) shadow(p, x);
             x.out();
-            if (x.melt == null) Kit.label(x, Rasy.t("chort.q2.man." + (who - 1) % 3), 42, 1, 0xffffff);
+            if (x.melt == null) if (!x.far) Kit.label(x, Rasy.t("chort.q2.man." + (who - 1) % 3), 42, 1, 0xffffff);
             return;
         }
         x.in(0, 0, 0).size(1.2 * k); Rig.of("kutsyi").draw(m, x, pt, move, u); x.out();

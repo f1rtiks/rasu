@@ -431,7 +431,7 @@ final class DealTrials {
             CompoundTag c = new CompoundTag();
             c.putDouble("x", at.x); c.putDouble("y", at.y); c.putDouble("z", at.z); c.putInt("n", FLY);
             r.s().getList("coals", Tag.TAG_COMPOUND).add(c);
-            Look.show(r.p, Look.from(Look.SPEWED, from.position().add(0, 1.5, 0), at).n(FLY));
+            Look.show(r.p, Look.from(Look.SPEWED, from.position().add(0, 1.5, 0), at).n(FLY | 256));
         }
         private static void coals(Run r, Mob m) {
             ListTag all = r.s().getList("coals", Tag.TAG_COMPOUND);
@@ -671,7 +671,11 @@ final class DealTrials {
                 if (i.getItem().isEmpty()) i.discard();
                 Look.show(r.p, Look.at(Look.COINED, m.position()).n(1));
                 noise(r, m.position(), SoundEvents.PIGLIN_CELEBRATE, 1.3, .8);
-                for (Mob o : all) if (o.distanceTo(m) < 5) { o.getPersistentData().putInt("busy", BUSY); act(r, o, 1); o.getNavigation().stop(); }
+                for (Mob o : all) if (o.distanceTo(m) < 5) {
+                    o.getPersistentData().putInt("busy", BUSY); act(r, o, 1); o.getNavigation().stop();
+                    Vec3 out = o == m ? Vec3.ZERO : HillTrials.to(m, o.position()).scale(.45);            // обступають золото колом
+                    o.setDeltaMovement(out.x, .15, out.z); o.hasImpulse = true; if (o != m) face(o, out.scale(-1));
+                }
             }
         }
 
