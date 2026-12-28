@@ -27,6 +27,8 @@ import static ua.rasy.folk.magic.HillTrials.*;
 
 /** Випробування Чорта: юшка й пекельний ярмарок, троє при свічках і Куций, гра в казани, корона піглінів і договір із Писарем пекла. */
 final class DealTrials {
+    /** Будь-яка юшка: Farmer's Delight або звичайна. */
+    private static final TagKey<Item> SOUP = TagKey.create(Registries.ITEM, Rasy.id("soup"));
     /** Ролі для {@link Quests#GUISE}: чотири покупці, за ними троє при свічках. */
     static final int BUYER = 12, MAN = 16;
     /** Жести покупців і трьох. */
@@ -67,8 +69,6 @@ final class DealTrials {
                 s -> s.is(Tags.Items.MUSHROOMS) || s.is(Items.CRIMSON_FUNGUS) || s.is(Items.WARPED_FUNGUS),
                 s -> s.is(Tags.Items.FOODS_VEGETABLE) || s.is(Tags.Items.CROPS_CARROT) || s.is(Tags.Items.CROPS_POTATO) || s.is(Tags.Items.CROPS_BEETROOT),
                 s -> s.is(Tags.Items.FOODS_RAW_MEAT) || s.is(Tags.Items.FOODS_COOKED_MEAT) || s.is(Tags.Items.FOODS_RAW_FISH) || s.is(Tags.Items.FOODS_COOKED_FISH));
-        private final TagKey<Item> soup;
-        Brew(TagKey<Item> soup) { this.soup = soup; }
 
         @Override protected void begin(Run r) { r.place(kettle(r), mark()); show(r); }
 
@@ -90,7 +90,7 @@ final class DealTrials {
         protected boolean click(Run r, BlockPos at, ItemStack held) {
             if (!at.equals(kettle(r))) return false;
             int n = r.s().getInt("n");
-            if (held.is(soup)) { done(r, false); return true; }
+            if (held.is(SOUP)) { done(r, false); return true; }
             if (n < 3) {
                 if (!WANT.get(n).test(held)) { r.note("wrong_item"); r.bar(r.text("add" + n)); return true; }
                 Look.show(r.p, Look.from(Look.DROPPED, r.p.getEyePosition().add(0, -.4, 0), at.getCenter().add(0, .7, 0)).n(id(held.getItem())));
@@ -128,8 +128,6 @@ final class DealTrials {
     static final class Traders extends Stage {
         private static final Item[] GIVES = {Items.STONE_PICKAXE, Items.BOOK, Items.EMERALD};
         private static final int FLEE = 25, HITS = 3;
-        private final TagKey<Item> soup;
-        Traders(TagKey<Item> soup) { this.soup = soup; }
 
         @Override
         protected void begin(Run r) {
@@ -210,7 +208,7 @@ final class DealTrials {
             if (!(e instanceof Mob m) || !e.getPersistentData().contains("rasy_want")) return false;
             if (r.s().contains("flee")) return true;
             int want = e.getPersistentData().getInt("rasy_want"), n = r.s().getInt("n");
-            boolean ok = want == 0 ? held.is(soup) : held.is(GIVES[Math.min(want, 2) - 1]) && !fake(held);
+            boolean ok = want == 0 ? held.is(SOUP) : held.is(GIVES[Math.min(want, 2) - 1]) && !fake(held);
             ItemStack back = new ItemStack(GIVES[Math.min(want, 2)]);
             if (!ok) {
                 r.note(fake(held) ? "fake_item" : "wrong_item");

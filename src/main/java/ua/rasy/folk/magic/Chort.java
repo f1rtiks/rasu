@@ -31,15 +31,13 @@ public final class Chort extends Folk {
     public static final Chort KIN = new Chort();
     public final Skill BOLT = spell("BOLT", 1, "firebolt"), TONGUE = skill("TONGUE", 2, 3), OWN = skill("OWN", 2, 1), DASH = spell("DASH", 3, "burning_dash"), PROOF = skill("PROOF", 3, 1),
             SLOW = spell("SLOW", 4, "slow"), USURER = skill("USURER", 4, 3), DEAL = action("DEAL", 5, 3), GATE = action("GATE", 5, 3);
-    /** Будь-яка юшка: Farmer's Delight або звичайна. */
-    static final TagKey<Item> SOUP = TagKey.create(Registries.ITEM, Rasy.id("soup"));
 
     private Chort() {
         super(6, "chort");
         flaw("deal", "generic.max_health", ADD, p -> on(p, DEAL), -10);
         flaw("curse", "generic.max_health", AttributeCurse.OP, p -> curse(p, 0), -.5);
 
-        trail(1).add(0, DealTrials.fire(BOLT.spell)).add(1, new DealTrials.Brew(SOUP)).add(2, new DealTrials.Traders(SOUP));
+        trail(1).add(0, DealTrials.fire(BOLT.spell)).add(1, new DealTrials.Brew()).add(2, new DealTrials.Traders());
         trail(2).from(Level.OVERWORLD).add(0, new DealTrials.Errands()).add(1, new DealTrials.Liar()).add(2, new DealTrials.Kutsyi());
         trail(3).add(0, new DealTrials.Shells());
         trail(4).from(Level.NETHER)
