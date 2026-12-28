@@ -79,7 +79,7 @@ public final class Molfar extends Folk {
         return t.getString("staff").equals(id);
     }
 
-    static void thunder(Run r) { if (!r.l().isThundering()) r.l().setWeatherParameters(0, 2400, true, true); }
+    private static void thunder(Run r) { if (!r.l().isThundering()) r.l().setWeatherParameters(0, 2400, true, true); }
 
     /** Громовідвід ловить блискавку тієї ж миті, як гравець добіг. */
     private static void strike(Run r, int i) {

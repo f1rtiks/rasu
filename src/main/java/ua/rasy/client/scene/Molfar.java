@@ -12,12 +12,12 @@ import static ua.rasy.client.scene.Pix.*;
 
 /** Сцени Мольфара: живий громовідвід, дуги між стрижнями, вівтарі чотирьох стихій та їхні випробування. */
 final class Molfar {
-    private static final String[] COLOR = {"#ff7a2a", "#8fdcff", "#e8f4ff", "#c98aff"};
+    private static final String[] COLOR = {"#ff7a2a", "#7ad4ff", "#a8f5dc", "#c98aff"};
 
     static void cue(Prop p) {
         if (p.now.kind() == FLASH) { Edge.flash(0xb9a0ff, .9); Edge.shake(.6); }
         if (p.now.kind() == WAVE) { Edge.flash(0xc02020, .4); Edge.shake(.4); }
-        if (p.now.kind() == FLY) { Edge.flash(0xffffff, .35); Edge.shake(.7); }
+        if (p.now.kind() == FLY) { Edge.flash(0xffffff, .35); Edge.shake(.7); for (Prop o : Props.ALL.values()) if (o.now.kind() == RITE && o.now.at().distanceTo(p.now.at()) < 16) o.leave(Melt.WON, 2); }
     }
 
     static void tick(Prop p) {
@@ -130,11 +130,11 @@ final class Molfar {
     /** Промінь у небо: його видно з будь-якої відстані, а чим далі, тим він товщий. */
     private static void pillar(Prop p, Pix x, float pt, double d) {
         int i = p.now.n();
-        double on = p.a(pt), woke = p.b(pt), k = p.shown(pt) * (.35 + .65 * Math.max(on, woke * .6)), w = 5 * cl(d / 60 + .3) * (1 + d / 90), h = 4200, y = d < 40 ? 70 : 20;
+        double on = p.a(pt), woke = p.b(pt), k = p.shown(pt) * (.45 + .55 * Math.max(on, woke * .6)), w = 5 * cl(d / 60 + .3) * (1 + d / 55), h = 4200, y = 52;
         x.in(0, 0, 0).ry(x.t * .4);
         x.box(lit("#ffffff").fade(.55 * k), 0, y, 0, w * .4, h, w * .4);
-        x.box(lit(COLOR[i]).fade(.42 * k), 0, y, 0, w, h, w);
-        x.box(lit(COLOR[i]).fade(.16 * k), 0, y, 0, w * 2, h, w * 2);
+        x.box(lit(COLOR[i]).fade(.6 * k), 0, y, 0, w, h, w);
+        x.box(lit(COLOR[i]).fade(.24 * k), 0, y, 0, w * 2, h, w * 2);
         x.out();
         for (int j = 0; j < 7; j++) {                                      // кільця біжать угору
             double q = x.loop(j, .12), r = w * (1.6 + q * 2);

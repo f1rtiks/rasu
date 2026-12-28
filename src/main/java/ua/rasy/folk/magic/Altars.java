@@ -78,6 +78,7 @@ final class Altars extends Stage {
                 SEEK.remove(id);
                 BlockPos to = f.isCompletedExceptionally() ? null : f.join();
                 r.s().putLong("a" + i, (to != null ? to : from.offset((int) (Math.cos(turn) * MIN), 0, (int) (Math.sin(turn) * MIN))).asLong());
+                continue;
             }
             return;
         }
@@ -127,7 +128,7 @@ final class Altars extends Stage {
         List<BlockPos> yard = new ArrayList<>();
         for (int x = -7; x <= 7; x++) for (int z = -7; z <= 7; z++) if (x * x + z * z <= YARD * YARD) { yard.add(new BlockPos(x, 0, z)); tall.add(Site.top(l, c.getX() + x, c.getZ() + z).getY()); }
         Collections.sort(tall);
-        c = c.atY(Mth.clamp(tall.get(tall.size() / 2), l.getMinBuildHeight() + 12, l.getMaxBuildHeight() - 24));
+        c = c.atY(Mth.clamp(tall.get(tall.size() / 2), l.getMinBuildHeight() + 2, l.getMaxBuildHeight() - 24));
         r.s().putLong("a" + i, c.asLong());
         r.s().putBoolean("b" + i, true);
         for (BlockPos o : yard) {
@@ -135,7 +136,7 @@ final class Altars extends Stage {
             double d = Math.hypot(o.getX(), o.getZ());
             for (int y = 0; y < 14; y++) { BlockState b = l.getBlockState(at.above(y)); if (!b.isAir() && l.getBlockEntity(at.above(y)) == null) r.place(at.above(y), Blocks.AIR.defaultBlockState()); }
             if (l.getBlockEntity(at.below()) == null) r.place(at.below(), floor(r, i, d));
-            for (int y = 2; y < 24; y++) {
+            for (int y = 2; y < 24 && at.getY() - y >= l.getMinBuildHeight(); y++) {
                 BlockState b = l.getBlockState(at.below(y));
                 if (!b.isAir() && !b.canBeReplaced() && b.getFluidState().isEmpty() && b.isFaceSturdy(l, at.below(y), net.minecraft.core.Direction.UP)) break;
                 r.place(at.below(y), (r.p.getRandom().nextInt(4) == 0 ? Blocks.COBBLESTONE : Blocks.STONE_BRICKS).defaultBlockState());
@@ -227,15 +228,20 @@ final class Altars extends Stage {
         int i = on(r);
         stop(r);
         r.s().putBoolean("c" + i, true);
-        Molfar.thunder(r);
         Vec3 up = at(r, i).getCenter();
+        var bolt = net.minecraft.world.entity.EntityType.LIGHTNING_BOLT.create(r.l());
+        bolt.setVisualOnly(true);
+        bolt.moveTo(up.add(0, 2, 0));
+        r.l().addFreshEntity(bolt);
         r.puff(SIGN[i], up, 60, .5, .1);
         r.sound(SoundEvents.NOTE_BLOCK_BELL.value(), NOTE[i]);
         r.l().playSound(null, at(r, i), SoundEvents.TRIDENT_THUNDER.value(), SoundSource.BLOCKS, 1.4f, 1.1f);
         Look.show(r.p, Look.at(Look.FLY, at(r, i)).n(i));
         nearest(r);
         look(r);
-        if (go(r) < 0) r.next();
+        if (go(r) >= 0) return;
+        r.next();
+        Look.show(r.p, Look.on(Look.GONE, r.p).v(1, 0).n(r.kin.index));
     }
 
     // ── вогонь ─────────────────────────────────────────────────────────────
