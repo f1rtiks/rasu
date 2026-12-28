@@ -69,6 +69,9 @@ final class Moves {
 
         /** Перші n чисел {@link #in} рушають до цих; rate — як швидко. */
         void feed(double rate, double... to) { for (int i = 0; i < to.length; i++) in[i] += (to[i] - in[i]) * (met ? Math.min(1, dt * rate) : 1); met = true; }
+        private State[] kids;
+        /** Менші речі тієї ж сцени: у кожної свій рух. */
+        State[] kids(int n) { if (kids == null) { kids = new State[n]; for (int i = 0; i < n; i++) kids[i] = new State(id + i + 1); } return kids; }
         /** Час речі, що не істота. */
         void clock(double now) { dt = last < 0 ? 0 : Mth.clamp(now - last, 0, .1); last = now; t = now + id * .73; }
 
@@ -177,6 +180,9 @@ final class Moves {
             case "whitedeer" -> deer(p, o); case "ghost_grey", "ghost_black", "ghost_horn", "alpha", "packwolf", "hound" -> wolf(p, o); case "werewolf" -> werewolf(p, o); case "netter" -> netter(p, o); case "priest" -> priest(p, o); case "catcher" -> catcher(p, o);
             case "opryshok" -> bandit(p, o); case "opryshok_bow" -> HillMoves.archer(p, o); case "otaman" -> HillMoves.otaman(p, o); case "crooked" -> HillMoves.crooked(p, o); case "dancer" -> HillMoves.dancer(p, o); case "rival" -> HillMoves.rival(p, o); case "sister" -> HillMoves.sister(p, o);
             case "stoker" -> FrostMoves.stoker(p, o); case "wraith" -> FrostMoves.wraith(p, o); case "zharyna" -> FrostMoves.zharyna(p, o); case "snizhka" -> FrostMoves.snizhka(p, o); case "zharovar" -> FrostMoves.zharovar(p, o);
+            case "buyer_cook" -> DealMoves.cook(p, o); case "buyer_mason" -> DealMoves.mason(p, o); case "buyer_scribe" -> DealMoves.scribe(p, o, false); case "buyer_rogue" -> DealMoves.scribe(p, o, true); case "man_hnat", "man_panas", "man_kyrylo" -> DealMoves.man(p, o, name.substring(4));
+            case "kutsyi" -> DealMoves.kutsyi(p, o); case "hazard" -> DealMoves.hazard(p, o); case "potling" -> DealMoves.pot(p, o); case "crown_guard" -> DealMoves.guard(p, o); case "hellclerk" -> DealMoves.clerk(p, o);
+            case "cog_pup" -> CogMoves.pup(p, o); case "jackbox" -> CogMoves.jack(p, o); case "rustmite" -> CogMoves.mite(p, o); case "sentry" -> CogMoves.sentry(p, o); case "dzyhar" -> CogMoves.dzyhar(p, o); case "rustman" -> CogMoves.rustman(p, o); case "riveter" -> CogMoves.riveter(p, o); case "popkettle" -> CogMoves.pop(p, o);
             default -> { stride(p, o, 12, 6, 3, 0, 0); common(p, o, 1); fall(p, o, 5); } }
         cloth(p, o);
         if (tidy) Clear.of(name).fix(p, o);

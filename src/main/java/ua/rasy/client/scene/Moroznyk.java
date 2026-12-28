@@ -363,18 +363,18 @@ final class Moroznyk extends Act {
 
     /** Жар летить дугою, під ногами видно коло, куди впаде; де впав, ще трохи горить. */
     private static void spewed(Prop p, Pix x, double s) {
-        double fly = p.now.n() / 20.0, q = s / fly, X = p.now.a() * 16, Z = p.now.b() * 16, Y = floor(p, X, p.now.yaw() * 16, Z);
+        double fly = (p.now.n() & 255) / 20.0, small = p.now.n() > 255 ? .55 : 1, q = s / fly, X = p.now.a() * 16, Z = p.now.b() * 16, Y = floor(p, X, p.now.yaw() * 16, Z);
         if (q < 1) {
             double bx = X * q, by = Y * q + Math.sin(q * 3.14) * 46, bz = Z * q;
-            x.in(X, Y + .6, Z); Kit.ring(x, lit("#ff5a2a").fade(.5 + .4 * q), 35, 26, 4, .1); Kit.ring(x, lit("#ffd45a").fade(.8), 35 * (1 - q), 16, 4, .3); x.glow("#ff6a2a", 0, 3, 0, 90, .35 * q); x.out();
-            x.in(bx, by, bz).ry(s * 7).rx(s * 9); x.box(lit("magma"), 0, -5, 0, 10, 10, 10); x.box(lit("#ffb03a"), 0, -3, 0, 12, 6, 6); x.box(lit("#ff7a22"), 0, -6, 0, 6, 12, 6); x.out();
-            for (int i = 0; i < 5; i++) { double b = Math.max(0, q - .03 * (i + 1)); Mavka.flame(x, X * b, Y * b + Math.sin(b * 3.14) * 46 - 5, Z * b, .9 - .14 * i, i); }
+            x.in(X, Y + .6, Z).size(small > .9 ? 1 : .82); Kit.ring(x, lit("#ff5a2a").fade(.5 + .4 * q), 35, 26, 4, .1); Kit.ring(x, lit("#ffd45a").fade(.8), 35 * (1 - q), 16, 4, .3); x.glow("#ff6a2a", 0, 3, 0, 90, .35 * q); x.out();
+            x.in(bx, by, bz).ry(s * 7).rx(s * 9).size(small); x.box(lit("magma"), 0, -5, 0, 10, 10, 10); x.box(lit("#ffb03a"), 0, -3, 0, 12, 6, 6); x.box(lit("#ff7a22"), 0, -6, 0, 6, 12, 6); x.out();
+            for (int i = 0; i < 5; i++) { double b = Math.max(0, q - .03 * (i + 1)); Mavka.flame(x, X * b, Y * b + Math.sin(b * 3.14) * 46 - 5, Z * b, (.9 - .14 * i) * small, i); }
             x.glow("#ff8a2a", bx, by, bz, 70, .8);
             return;
         }
         if (p.life == 0) { p.life = 1; near(p.now.at().add(p.now.a(), p.now.yaw(), p.now.b()), 10, .4); }
         double u = s - fly, left = 1 - ez((u - .7) / .8);
-        x.in(X, Y, Z);
+        x.in(X, Y, Z).size(small);
         Kit.burst(x, "#ffb03a", 34, 46, cl(u / .8), 6, 5);
         x.box(lit("magma").fade(left), 0, .1, 0, 44 * left, .8, 30 * left); x.box(lit("magma").fade(left), 0, .1, 0, 30 * left, .9, 44 * left);
         for (int i = 0; i < 8; i++) { double a = i * .785 + .3, r = 8 + 16 * rnd(i, 1); Mavka.flame(x, Math.cos(a) * r, 0, Math.sin(a) * r, (1 + .7 * rnd(i, 2)) * left * ez(u * 7), i); }

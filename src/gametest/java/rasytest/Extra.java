@@ -30,8 +30,7 @@ final class Extra {
   }
   static void turn(ServerPlayer p,Run r,Stage s,String n){
     Folk k=r.kin;
-    if(s instanceof Need){ if(k==Molfar.KIN){ var at=new BlockPos(p.getBlockX(),150,p.getBlockZ()); plate(p,Blocks.STONE); p.setPos(at.above().getBottomCenter()); p.setOnGround(true); FolkTest.sec(p,3); return; }
-      if(k==Chort.KIN){ p.getInventory().add(new ItemStack(Items.MUSHROOM_STEW)); FolkTest.sec(p,1); return; } }
+    if(s instanceof Need){ if(k==Molfar.KIN){ var at=new BlockPos(p.getBlockX(),150,p.getBlockZ()); plate(p,Blocks.STONE); p.setPos(at.above().getBottomCenter()); p.setOnGround(true); FolkTest.sec(p,3); return; } }
     throw new GameTestAssertException("не вмію: "+k.id+" "+n);
   }
   static void skill(ServerPlayer p,Folk k,Skill s){
