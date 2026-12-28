@@ -561,31 +561,32 @@ final class Moves {
     // in[0] міць стовбура, in[1] тривога, in[2] радість, in[3] чи тягнеться рукою, in[4..11] скільки листя на гілках; yaw — куди дивиться; move 1 б'є корінням, s; n стан гілок
 
     private static void oak(Pose p, State o) {
-        double t = o.t, hurt = 1 - o.in[0], bad = o.in[1], joy = o.in[2], rise = o.pitch, br = sin(t * .9), sw = sin(t * .55), u = o.s, hit = o.move == 1 && u < 1.9 ? 1 : 0;
-        double wind = hit * key(u, 0, 0, .55, 1, .8, 1, .95, 0), slam = hit * key(u, .8, 0, .98, 1, 1.35, 1, 1.9, 0), dance = joy * sin(t * 4.4);
+        double t = o.t, hurt = 1 - o.in[0], bad = o.in[1], joy = o.in[2], rise = o.pitch, br = sin(t * .9), sw = sin(t * .55), u = o.s, hit = o.move > 0 && u < 2 ? 1 : 0;
+        // б'є саме коріння з-під землі; дерево лише впирається, тягне його й реве
+        double wind = hit * key(u, 0, 0, .3, 1, .6, 1, .95, 0), pull = hit * key(u, .15, 0, .5, 1, 1.4, 1, 1.9, 0), heave = pull * sin(u * 24), burst = hit * key(u, .85, 0, .98, 1, 1.2, .4, 1.9, 0), dance = joy * sin(t * 4.4);
         // виростає: спершу коріння й стовбур, тоді гілки
         double tr = Pix.ez(rise * 1.7), pop;
         if (rise < 1) { p.s("root", .35 + .65 * tr, Math.max(.02, tr) * (1 + .06 * sin(rise * 40) * (1 - rise)), .35 + .65 * tr).r("root", 0, (1 - tr) * 2.2, 0); }
-        p.r("trunk", .02 * br + dance * .02, 0, .025 * sw + dance * .06 + hurt * .05).r("waist", .03 * br - .1 * wind + .22 * slam + .05 * bad, o.yaw, .03 * sin(t * .55 - .6) + dance * .07 + sin(t * 31) * .012 * bad).s("waist", 1 + .008 * br, 1 + .012 * br, 1 + .01 * br);
-        p.r("top", -.03 * br + .06 * wind, -o.yaw, .03 * sin(t * .55 - 1.2));
-        for (int i = 0; i < 7; i++) { double s = sin(t * .8 + i * 2.1); p.r("rootlet" + i, .03 * s - .5 * wind * (i % 2) + .1 * slam, .06 * sin(t * .5 + i), 0).r("rootlet" + i + "t", .08 * s - .3 * wind, 0, 0); }
+        p.r("trunk", .02 * br + dance * .02, 0, .025 * sw + dance * .06 + hurt * .05).r("waist", .03 * br - .12 * wind + .14 * burst + .02 * heave + .05 * bad, o.yaw, .03 * sin(t * .55 - .6) + .02 * heave + dance * .07 + sin(t * 31) * .012 * bad).s("waist", 1 + .008 * br, 1 + .012 * br, 1 + .01 * br);
+        p.r("top", -.03 * br + .06 * wind - .08 * burst, -o.yaw, .03 * sin(t * .55 - 1.2));
+        for (int i = 0; i < 7; i++) { double s = sin(t * .8 + i * 2.1); p.r("rootlet" + i, .03 * s + pull * (.3 + .14 * sin(u * 24 + i * 2)), .06 * sin(t * .5 + i) + .12 * pull * sin(u * 19 + i), 0).r("rootlet" + i + "t", .08 * s - .3 * wind, 0, 0); }
         // обличчя
-        double blink = t * .21 % 1 < .025 ? 1 : 0, sleepy = (1 - bad) * (1 - joy) * .35 + .25 * hurt * (1 - bad), mouth = .1 + .05 * br + bad * (.35 + .2 * Math.abs(sin(t * 3))) + joy * (.45 + .2 * sin(t * 8)) + wind * .9 + slam * .6;
+        double blink = t * .21 % 1 < .025 ? 1 : 0, sleepy = (1 - bad) * (1 - joy) * .35 + .25 * hurt * (1 - bad), mouth = .1 + .05 * br + bad * (.35 + .2 * Math.abs(sin(t * 3))) + joy * (.45 + .2 * sin(t * 8)) + wind * .45 + burst * .9;
         p.r("jaw", mouth, 0, 0).r("sway_front", -mouth * .7, 0, .04 * sw);
         for (int e = -1; e <= 1; e += 2) {
             p.t("lid" + e, 0, -3.6 * Math.max(blink, sleepy) + .8 * bad + 1.2 * joy, 0).r("lid" + e, 0, 0, e * (-.3 * Math.max(bad, wind) + .2 * joy + .22 * hurt));
             p.t("eye" + e, glance(o, 2.2, 5) * .5, glance(o, 2.9, 9) * .3, 0).s("eye" + e, 1 + .25 * bad, 1 + .25 * bad - .4 * joy, 1);
         }
-        // руки: у спокої звисають, у тривозі тягнуться до вогню, перед ударом здіймаються
+        // руки: у спокої звисають, у тривозі тягнуться до вогню, під час удару лише напружуються
         for (int e = -1; e <= 1; e += 2) {
             String n = e < 0 ? "r" : "l"; double help = bad * (1 - hit) * (e < 0 ? 1 : .55);
-            p.r("arm_" + n, .08 * sin(t * .9 + e) - 1.5 * help - .3 * help * sin(t * 2.4 + e) - 2.5 * wind - 1.0 * slam - 2.2 * joy, 0, e * (.42 + .06 * sin(t * .55 + e) + .25 * help + .3 * wind + .3 * joy) + dance * .2).r("fore_" + n, -.22 - .1 * sin(t * .9 + e - .7) - .6 * help - .5 * wind - .1 * slam - .4 * joy, 0, -e * .22 + dance * .15);
-            for (int i = 0; i < 4; i++) p.r("twig_" + n + i, (i == 3 ? 1 : -1) * (.1 * sin(t * 1.7 + i) + .3 * wind - .25 * help), 0, .06 * sin(t * 1.3 + i * 2));
+            p.r("arm_" + n, .08 * sin(t * .9 + e) - 1.5 * help - .3 * help * sin(t * 2.4 + e) + .18 * pull - 2.2 * joy + .03 * heave, 0, e * (.42 + .06 * sin(t * .55 + e) + .25 * help + .16 * pull + .3 * joy) + dance * .2).r("fore_" + n, -.22 - .1 * sin(t * .9 + e - .7) - .6 * help - .25 * pull - .4 * joy, 0, -e * .22 + dance * .15);
+            for (int i = 0; i < 4; i++) p.r("twig_" + n + i, (i == 3 ? 1 : -1) * (.1 * sin(t * 1.7 + i) - .35 * pull - .25 * help), 0, .06 * sin(t * 1.3 + i * 2));
         }
         // гілки: гойдаються, від вогню здригаються, згорілі стають вугіллям
         for (int i = 0; i < 8; i++) {
             int s = o.n >> i * 2 & 3; double full = o.in[4 + i], fire = s == 2 ? 1 : s == 1 ? .35 : 0; pop = rise < 1 ? Pix.ez((rise - .45 - i * .045) / .16) * (1 + .25 * sin(cl((rise - .45 - i * .045) / .2) * Math.PI)) : 1;
-            double a = .035 * sin(t * .8 + i * 1.3) + .06 * fire * sin(t * 9 + i) - .1 * slam + .12 * wind + .1 * joy * sin(t * 4.4 + i), k = Math.max(.02, pop);
+            double a = .035 * sin(t * .8 + i * 1.3) + .06 * fire * sin(t * 9 + i) - .1 * burst + .08 * wind + .03 * heave + .1 * joy * sin(t * 4.4 + i), k = Math.max(.02, pop);
             p.r("bough" + i, a, 0, .03 * sin(t * .6 + i)).s("bough" + i, k, k, k).r("char" + i, a, 0, 0).r("leaf" + i, .04 * sin(t * 1.1 + i), 0, .05 * sin(t * .9 + i * 2)).s("leaf" + i, .25 + .75 * full, .25 + .75 * full, .25 + .75 * full).r("sway_vine" + i, .16 * sin(t * 1.4 + i) - a * 2, 0, .14 * sin(t * 1.1 + i * 1.7));
             if (s == 3) p.hide("bough" + i); else p.hide("char" + i);
         }

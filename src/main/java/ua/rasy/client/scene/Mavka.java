@@ -308,14 +308,14 @@ final class Mavka {
         Moves.State o = state(p, x);
         double rise = cl(p.s(pt) / 5), k = Grove.SIZE;
         Prop hit = null;
-        for (Prop c : Props.CUES) if (c.now.kind() == SMASH && c.now.at().distanceToSqr(p.now.at()) < 144) hit = c;
+        for (Prop c : Props.CUES) if (c.now.kind() == SMASH && c.now.at().distanceToSqr(p.now.at()) < 484 && c.age < 40) hit = c;
         int n = p.now.n();
         double[] in = new double[12];
         in[0] = p.a(pt); in[1] = p.now.b() > .5 ? 1 : 0; in[2] = p.now.b() < -.5 ? 1 : 0;
         for (int i = 0; i < 8; i++) in[4 + i] = switch (n >> i * 2 & 3) { case 0 -> 1; case 1 -> .92; case 2 -> .72; default -> 0; };
         if (x.melt == null) {
-            o.feed(2.6, in); o.n = n; o.pitch = rise; o.move = hit == null ? 0 : 1; o.s = hit == null ? 0 : hit.s(pt);
-            double to = Math.toRadians(-(hit != null && o.s < 1.6 ? hit.now.yaw() : p.yaw(pt))); o.yaw += Mth.wrapDegrees((float) Math.toDegrees(to - o.yaw)) * Math.PI / 180 * Math.min(1, o.dt * (hit == null ? 2 : 7));
+            o.feed(2.6, in); o.n = n; o.pitch = rise; o.move = hit == null ? 0 : hit.now.n(); o.s = hit == null ? 0 : hit.s(pt);
+            double to = Math.toRadians(-(hit != null && o.s < 1.6 ? hit.now.yaw() : p.yaw(pt))); o.yaw += Mth.wrapDegrees((float) Math.toDegrees(to - o.yaw)) * Math.PI / 180 * Math.min(1, o.dt * (hit == null ? 3 : 9));
         }
         x.in(0, 0, 0).size(k * Math.max(.02, x.melt == null && p.gone >= 0 ? p.shown(pt) : 1));
         Rig.of("oak").still(x, Moves.of("oak", o));
@@ -339,16 +339,105 @@ final class Mavka {
         else for (int i = 0; i < 12; i++) { double q = x.loop(i, .12), a = rnd(i, 1) * 6.283 + Math.sin(x.t * .7 + i); x.in(Math.cos(a) * (20 + 30 * rnd(i, 2)), 96 * (1 - q), Math.sin(a) * (20 + 30 * rnd(i, 2))).ry(x.t + i).rx(Math.sin(x.t * 2 + i)); x.box(i % 4 == 0 ? "#ffb0dc" : "#8fbf4a", 0, 0, 0, 1.8, .4, 2.4); x.out(); }
     }
 
-    /** Коріння вистромлюється під ворогом, стискається й ховається. */
+    /** Удар дерева; усе робить коріння з-під землі. n — який: 1 кільце довкола стовбура, 2 і 3 батіг, 4 хватка під далеким ворогом. */
     private static void smash(Prop p, Pix x, float pt) {
-        double s = p.s(pt), up = s < .7 ? .12 * cl(s / .5) : s < 1.5 ? .12 + .88 * ez((s - .75) / .18) : 1 - ez((s - 1.5) / .6), grip = ez((s - .9) / .3);
-        for (int i = 0; i < 7; i++) {
-            double a = i * .8976 + rnd(i, 1) * .4, r = 13 + 3 * rnd(i, 2), in = .5 * grip + .1 * Math.sin(x.t * 9 + i);
-            Moves.Pose q = new Moves.Pose();
-            for (int j = 0; j < 4; j++) q.r("s" + j, j == 0 ? -.25 : in * (.5 + .22 * j), 0, .08 * Math.sin(x.t * 6 + i + j));
-            x.in(Math.sin(a) * r, -40 * (1 - up), Math.cos(a) * r).ry(a + 3.14).size(1.15 + .3 * rnd(i, 3)); Rig.of("spike").still(x, q); x.out();
+        double s = p.s(pt);
+        switch (p.now.n()) { case 4 -> roots(p, x, s); case 1 -> ring(p, x, s); default -> whip(p, x, s, p.now.n() == 2 ? -1 : 1); }
+    }
+
+    /** Де стоїть дерево, що б'є, відносно місця удару. */
+    private static Vec3 oakFrom(Prop p) {
+        Vec3 best = null;
+        for (Prop o : Props.ALL.values()) if (o.now.kind() == OAK && (best == null || o.now.at().distanceToSqr(p.now.at()) < best.lengthSqr())) best = o.now.at().subtract(p.now.at());
+        return best == null ? new Vec3(0, 0, -4) : best;
+    }
+
+    /** Коріння йде під землею від дерева горбом, а під ворогом вистромлюється, стискається й ховається. */
+    private static void roots(Prop p, Pix x, double s) {
+        Vec3 from = oakFrom(p).scale(16);
+        double far = Math.hypot(from.x, from.z), turn = Math.atan2(-from.x, -from.z), run = cl((s - .45) / .5);
+        int all = (int) Mth.clamp(far / 13, 3, 24);
+        for (int i = 0; i < all; i++) {
+            double q = (i + 1.0) / (all + 1), t = (run - q) * 5, up = Math.sin(cl(t * .5) * 3.14) * .75 + .25 * cl(t) * cl((1.75 - s) / .4);
+            if (t <= 0 || s > 2) continue;
+            double X = from.x * (1 - q) + (rnd(i, 1) - .5) * 12, Z = from.z * (1 - q) + (rnd(i, 2) - .5) * 12;
+            for (int j = 0; j < 3; j++) { x.in(X + (rnd(i, 3 + j) - .5) * 14, -7 + 8 * up, Z + (rnd(i, 6 + j) - .5) * 14).ry(i * 2 + j).rz((rnd(i, j) - .5) * 1.1); x.box(j == 0 ? "moss" : j == 1 ? "dirt" : "#4a3626", 0, 0, 0, 9 - j * 2, 7, 8 - j); x.out(); }
+            // спина кореня показується дугою
+            Moves.Pose q2 = new Moves.Pose();
+            q2.r("s0", 1.0, 0, 0).r("s1", .55, 0, 0).r("s2", .5, 0, 0).r("s3", .4, 0, 0);
+            x.in(X, -9 + 12 * up, Z).ry(turn + (rnd(i, 9) - .5) * .7).size(1.1); Rig.of("spike").still(x, q2); x.out();
+            for (int j = 0; j < 4; j++) { double e = cl(t * .6 - rnd(i, j) * .3); if (e > 0 && e < 1) x.spark(j % 2 == 0 ? "#79553a" : "#6f8a36", X + (rnd(i, j + 20) - .5) * 26, 34 * e - 38 * e * e, Z + (rnd(i, j + 25) - .5) * 26, 3.4 * (1 - e)); }
         }
-        for (int i = 0; i < 40; i++) { double q = s < .75 ? x.loop(i, 1.6) : cl((s - .75) / .9), a = rnd(i, 1) * 6.283, d = 8 + 26 * rnd(i, 2) * (s < .75 ? .6 : q), h = s < .75 ? 5 * q : 46 * q * rnd(i, 3) - 40 * q * q; x.spark(i % 3 == 0 ? "#6f8a36" : i % 3 == 1 ? "#79553a" : "#4a3626", Math.cos(a) * d, 1 + h, Math.sin(a) * d, 3.4 * (1 - q)); }
+        double up = s < .9 ? 0 : s < 1.6 ? 1.12 * ez((s - .9) / .12) - .12 * ez((s - 1.02) / .15) : 1 - ez((s - 1.6) / .5), grip = ez((s - 1.02) / .25);
+        if (up > .01) for (int i = 0; i < 11; i++) {
+            boolean mid = i > 7;
+            double a = i * (mid ? 2.094 : .7854) + rnd(i, 1) * .4, r = mid ? 5 : 19 + 5 * rnd(i, 2), in = (mid ? .1 : .42) * grip + .07 * Math.sin(x.t * 9 + i);
+            Moves.Pose q = new Moves.Pose();
+            for (int j = 0; j < 4; j++) q.r("s" + j, j == 0 ? mid ? .1 : -.32 : in * (.5 + .22 * j), 0, .08 * Math.sin(x.t * 6 + i + j));
+            x.in(Math.sin(a) * r, -58 * (1 - up), Math.cos(a) * r).ry(a + 3.14).size((mid ? 1.75 : 1.3) + .35 * rnd(i, 3)); Rig.of("spike").still(x, q); x.out();
+        }
+        if (s > .88) burst(x, s - .88, 60, 1.5);
+        else for (int i = 0; i < 24 * run; i++) { double q = x.loop(i, 1.8), a = rnd(i, 1) * 6.283; x.spark(i % 2 == 0 ? "#79553a" : "#6f8a36", Math.cos(a) * 20 * rnd(i, 2), 1 + 8 * q, Math.sin(a) * 20 * rnd(i, 2), 3 * (1 - q)); }
+    }
+
+    /** Земля летить з-під удару: грудки кільцем і пил. */
+    private static void burst(Pix x, double s, int n, double k) {
+        double q = cl(s / .85);
+        if (q >= 1) return;
+        for (int i = 0; i < n; i++) {
+            double a = rnd(i, 1) * 6.283, d = (12 + 52 * rnd(i, 2) * Math.sqrt(q)) * k, h = (70 * q - 82 * q * q) * (.4 + rnd(i, 3));
+            if (h < -2) continue;
+            x.in(Math.cos(a) * d, 2 + h, Math.sin(a) * d).ry(i + s * 6).rx(s * 9 + i);
+            double w = (2.5 + 3.5 * rnd(i, 4)) * (1 - q * .6); x.box(i % 4 == 0 ? "moss" : i % 4 == 1 ? "#4a3626" : "dirt", 0, 0, 0, w, w, w); x.out();
+        }
+    }
+
+    /** Земля довкола стовбура здіймається трьома хвилями коріння: від дерева назовні. */
+    private static void ring(Prop p, Pix x, double s) {
+        Vec3 o = oakFrom(p).scale(16);
+        x.in(o.x, o.y, o.z);
+        for (int w = 0; w < 3; w++) {
+            double born = .84 + .13 * w, R = 48 + 24 * w, up = s < born ? 0 : 1.15 * ez((s - born) / .11) - .15 * ez((s - born - .11) / .14), down = ez((s - born - .55) / .4);
+            int n = 9 + 4 * w;
+            for (int i = 0; i < n; i++) {
+                double a = (i + rnd(i + w * 20, 1) * .5) * 6.283 / n, X = Math.sin(a) * R, Z = Math.cos(a) * R, warn = cl((s - .25 - w * .1) / .4) * (1 - down);
+                if (up < .05 && warn > 0) { x.in(X, -6 + 5 * warn + Math.sin(x.t * 34 + i) * .7, Z).ry(a + i).rz(.2); x.box(i % 2 == 0 ? "moss" : "dirt", 0, 0, 0, 10, 7, 9); x.out(); continue; }
+                double k = up * (1 - down);
+                if (k < .02) continue;
+                Moves.Pose q = new Moves.Pose();
+                for (int j = 0; j < 4; j++) q.r("s" + j, j == 0 ? .5 : -.16 * j + .1 * Math.sin(x.t * 8 + i + j), 0, .1 * Math.sin(x.t * 5 + i * 2 + j));
+                x.in(X, -62 * (1 - k), Z).ry(a).size(1.35 + .3 * w + .4 * rnd(i, 3)); Rig.of("spike").still(x, q); x.out();
+                x.in(X * 1.08, -2, Z * 1.08).ry(a).rx(-.5); x.box(i % 2 == 0 ? "moss" : "dirt", 0, 0, 0, 11 * k, 8, 7); x.out();
+            }
+        }
+        if (s > .84) burst(x, s - .84, 70, 1.9);
+        x.out();
+    }
+
+    /** Чотири товсті корені вириваються перед стовбуром і хльоскають низько над землею; ґрунт за ними летить дугою. */
+    private static void whip(Prop p, Pix x, double s, int side) {
+        Vec3 o = oakFrom(p).scale(16);
+        double face = Math.atan2(-o.x, -o.z);
+        x.in(o.x, o.y, o.z);
+        for (int i = 0; i < 4; i++) {
+            double u = s - i * .06, up = ez((u - .28) / .22), away = ez((u - 1.4) / .35), k = up * (1 - away), go = ez((u - .74) / .36);
+            double at = face + side * (.95 - .34 * i), bx = Math.sin(at) * 62, bz = Math.cos(at) * 62;
+            double dig = cl((u - .05) / .25) * (1 - away);
+            for (int j = 0; j < 5; j++) { double a = j * 1.257 + i; x.in(bx + Math.cos(a) * 12, -8 + 8 * dig, bz + Math.sin(a) * 12).ry(-a).rz(.5); x.box(j % 2 == 0 ? "moss" : "dirt", 0, 0, 0, 10, 9, 11); x.out(); }
+            if (k < .02) continue;
+            Moves.Pose q = new Moves.Pose();
+            double lag = Math.sin(go * 3.14) * side;       // кінчик відстає, як у батога
+            for (int j = 0; j < 4; j++) q.r("s" + j, j == 0 ? -.25 + 1.45 * go : -.3 * (1 - go) + .06 * go, 0, .5 * lag * (j == 0 ? 0 : 1) + .06 * Math.sin(x.t * 7 + j + i));
+            x.in(bx, -112 * (1 - k), bz).ry(face + side * (1.35 - 2.75 * go)).size(3 - .25 * i); Rig.of("spike").still(x, q); x.out();
+        }
+        for (int i = 0; i < 90; i++) {                                     // земля й трава з-під коренів
+            double born = .8 + .3 * i / 90, t = (s - born) / (.4 + .4 * rnd(i, 1));
+            if (t < 0 || t > 1) continue;
+            double a = face + side * (1.2 - 2.5 * i / 90 - t * .35), r = 78 + 62 * rnd(i, 2) + 16 * t, y = 3 + 34 * t * (.5 + rnd(i, 3)) - 38 * t * t, w = (2 + 4 * rnd(i, 4)) * (1 - t * .6);
+            if (y < 0) continue;
+            x.in(Math.sin(a) * r, y, Math.cos(a) * r).ry(a + i).rx(t * 8 + i); x.box(i % 3 == 0 ? "moss" : i % 3 == 1 ? "dirt" : "#4a3626", 0, 0, 0, w, w, w); x.out();
+        }
+        x.out();
     }
 
     /** Струмінь води з відра. */

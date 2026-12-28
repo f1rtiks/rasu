@@ -23,7 +23,7 @@ import static ua.rasy.Rasy.t;
 
 /**
  * IV. Серце пущі: живе дерево боронять від лісорубів, паліїв і Жаровика. Дерево — модель: стовбур має міць, а кожна з восьми
- * гілок сама тліє, горить і чорніє. Воно й саме б'ється: раз на якийсь час корені хапають найближчого ворога.
+ * гілок сама тліє, горить і чорніє. Воно й саме б'ється корінням з-під землі: і тих, хто коло стовбура, і далеких.
  */
 final class HeartTrial implements Trial {
     static final int BOUGHS = 8;
@@ -33,9 +33,12 @@ final class HeartTrial implements Trial {
     private static final int SMOULDER = 6, BURN = 20, CHARRED = 99;
     /** Скільки гілок має згоріти, щоб дерево загинуло. */
     private static final int LOST = 5;
-    /** Раз на скільки секунд дерево б'є корінням і як далеко дістає. */
-    private static final int SMASH = 16;
-    private static final double REACH = 7;
+    /** Раз на скільки секунд дерево б'є, хто для нього вже близько і як далеко дістає коріння. */
+    private static final int EVERY = 4;
+    private static final double NEAR = 6.5, ROOTS = 20;
+    /** Удари коріння: кільце довкола стовбура, батіг справа, батіг зліва, хватка під далеким. */
+    static final int RING = 1, WHIP_R = 2, WHIP_L = 3, DIG = 4;
+    private static final int[] TURN = {WHIP_R, DIG, RING, WHIP_L, DIG};
     /** Ролі для {@link Quests#GUISE}. */
     private static final int CUTTER = 1, EMBER = 2, CHIEF = 3;
     /** Прийоми Жаровика; кидок палія теж перший. */
@@ -209,7 +212,7 @@ final class HeartTrial implements Trial {
             if (heat[i] > SMOULDER + BURN) {
                 heat[i] = CHARRED;
                 Look.show(p, Look.at(Look.FALL, bough(at, i)));
-                l.playSound(null, at.above(5), SoundEvents.WOOD_BREAK, SoundSource.BLOCKS, 1.5f, .6f);
+                l.playSound(null, at.above(5), SoundEvents.ROOTS_BREAK, SoundSource.BLOCKS, 1.5f, .6f);
                 step(p, "heart.bough", LOST - count(heat, 3));
             } else if (heat[i] > SMOULDER && l.random.nextFloat() < .03f) { int k = (i + (l.random.nextBoolean() ? 1 : BOUGHS - 1)) % BOUGHS; if (heat[k] == 0) heat[k] = 1; }
         }
@@ -391,22 +394,47 @@ final class HeartTrial implements Trial {
         e.setNoAi(false);
     }
 
-    /** Дерево саме хапає корінням найближчого: секунду тримає, тоді б'є. */
+    /** Дерево замахується, а за секунду влучає: кільцем чи батогом по тих, хто біля стовбура, хваткою по тих, хто далі. Мавку не зачепить. */
     private static void smash(ServerPlayer p, CompoundTag m, ServerLevel l, BlockPos at, List<Mob> foes, int time) {
-        if (m.hasUUID("grip")) {
-            Entity e = l.getEntity(m.getUUID("grip"));
-            m.remove("grip");
-            if (e instanceof Mob q && q.isAlive()) { q.hurt(l.damageSources().magic(), role(q) == CHIEF ? 10 : 60); l.playSound(null, q.blockPosition(), SoundEvents.ROOTED_DIRT_BREAK, SoundSource.BLOCKS, 2, .5f); }
+        if (m.contains("blow")) { land(m, l, at, foes); m.remove("blow"); }
+        if (time % EVERY != 0) return;
+        List<Mob> all = foes.stream().filter(e -> e.isAlive() && far(e, at) < ROOTS && Math.abs(e.getY() - at.getY()) < 6).sorted(Comparator.comparingDouble(e -> far(e, at))).toList();
+        if (all.isEmpty()) return;
+        int n = m.getInt("blows"), move = TURN[n % TURN.length];
+        m.putInt("blows", n + 1);
+        Mob e = move == DIG ? all.stream().filter(q -> far(q, at) > NEAR).findFirst().orElse(all.getFirst()) : all.getFirst();
+        if (far(e, at) > NEAR) move = DIG;
+        if (move == DIG) { e.getNavigation().stop(); e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 9, false, false)); }
+        CompoundTag b = new CompoundTag();
+        b.putInt("n", move); b.putDouble("x", e.getX()); b.putDouble("y", e.getY()); b.putDouble("z", e.getZ());
+        m.put("blow", b);
+        Vec3 d = e.position().subtract(at.getBottomCenter());
+        Look.show(p, Look.at(Look.SMASH, e.position()).n(move).yaw(Math.toDegrees(Math.atan2(-d.x, d.z))));
+        l.playSound(null, at, SoundEvents.ELDER_GUARDIAN_AMBIENT_LAND, SoundSource.BLOCKS, 1.6f, .55f);
+        l.playSound(null, at, move == DIG ? SoundEvents.ROOTED_DIRT_BREAK : SoundEvents.ROOTS_BREAK, SoundSource.BLOCKS, 2, .5f);
+    }
+
+    /** Замах минулої секунди долетів. */
+    private static void land(CompoundTag m, ServerLevel l, BlockPos at, List<Mob> foes) {
+        CompoundTag b = m.getCompound("blow");
+        int move = b.getInt("n");
+        Vec3 c = at.getBottomCenter(), to = new Vec3(b.getDouble("x"), b.getDouble("y"), b.getDouble("z")), way = to.subtract(c).multiply(1, 0, 1).normalize();
+        Vec3 side = new Vec3(-way.z, 0, way.x).scale(move == WHIP_R ? -1 : 1);                  // куди хльоскає корінь
+        for (Mob e : foes) {
+            if (!e.isAlive()) continue;
+            Vec3 d = e.position().subtract(c).multiply(1, 0, 1);
+            boolean hit = switch (move) { case WHIP_R, WHIP_L -> d.length() < NEAR + .8 && d.normalize().dot(way) > .1; case RING -> d.length() < NEAR + .5; default -> e.position().distanceTo(to) < 2.6; };
+            if (!hit) continue;
+            boolean chief = role(e) == CHIEF;
+            e.hurt(l.damageSources().magic(), (float) (switch (move) { case RING -> 10; case DIG -> 11; default -> 9; } * (chief ? .5 : 1)));
+            if (chief) continue;
+            Vec3 v = switch (move) { case WHIP_R, WHIP_L -> side.scale(.95).add(way.scale(.45)).add(0, .42, 0); case RING -> d.normalize().scale(.6).add(0, .6, 0); default -> way.scale(.12).add(0, .95, 0); };
+            e.setDeltaMovement(v);
+            e.hurtMarked = true;
         }
-        if (time % SMASH != 0) return;
-        foes.stream().filter(e -> e.isAlive() && far(e, at) < REACH).min(Comparator.comparingDouble(e -> far(e, at))).ifPresent(e -> {
-            m.putUUID("grip", e.getUUID());
-            e.getNavigation().stop();
-            e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 30, 9, false, false));
-            Vec3 d = e.position().subtract(at.getBottomCenter());
-            Look.show(p, Look.at(Look.SMASH, e.position()).yaw(Math.toDegrees(Math.atan2(-d.x, d.z))));
-            l.playSound(null, at, SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.BLOCKS, 1.5f, .6f);
-        });
+        BlockPos on = BlockPos.containing(to);
+        l.playSound(null, on, move == DIG ? SoundEvents.ROOTED_DIRT_BREAK : move == RING ? SoundEvents.MACE_SMASH_GROUND_HEAVY : SoundEvents.PLAYER_ATTACK_SWEEP, SoundSource.BLOCKS, 2, move == DIG ? .5f : .6f);
+        if (move != DIG) l.playSound(null, on, SoundEvents.WARDEN_ATTACK_IMPACT, SoundSource.BLOCKS, 1.4f, .6f);
     }
 
     static boolean part(CompoundTag m, BlockPos at) {
@@ -418,7 +446,7 @@ final class HeartTrial implements Trial {
     public void died(ServerPlayer p, CompoundTag m, LivingEntity dead, Entity killer) {
         if (!mine(dead, p) || role(dead) != CHIEF || m.getInt("won") > 0) return;
         m.putInt("won", RENEW);
-        m.remove("grip");
+        m.remove("blow");
         bar(p, null, 0);
         Raid.near(p, pos(m), 48).stream().filter(e -> e != dead).forEach(e -> Quests.vanish(p, e));
         step(p, "heart.won");
