@@ -24,9 +24,10 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
      *  n цвіт, від'ємний — спить. OAK живе дерево: yaw куди дивиться, a цілість стовбура, b тривога, n по два біти на гілку: 0 жива, 1 тліє, 2 горить, 3 згоріла.
      *  GROW n частина дерева, b секунд. VEINS n скільки пір. LURE n те саме, що b в оленя. */
     public static final int SPROUT = 10, EYES = 11, SONG = 12, WISP = 13, DEER = 14, OAK = 15, GROW = 16, VEINS = 17, LURE = 18;
-    /** Мольфар. ROD a заряд, b як близько небесна блискавка. ALTAR n стихія, a чи розкрився. SIGNS n порядок по два біти й поступ від восьмого. */
-    public static final int ROD = 20, ALTAR = 21, SIGNS = 22;
-    /** Разові. BITE n номер Упиря. KNOCK yaw бік світу. SHAKE a сила. GIFT n дар, з восьмого біта хто з трьох. FALL — гілка. WAVE n порядок. FLY n стихія. */
+    /** Мольфар. ROD a заряд, b як близько небесна блискавка. ALTAR n стихія, a поступ випробування, 1 — вівтар прокинувся, b — воно триває. PILLAR — промінь у небо, n стихія, a 1 — туди веде лінія.
+     *  RITE — річ випробування: n стихія, з другого біта номер; жарівня a горить; дзеркало yaw куди дивиться, a світиться, b довжина променя; брила; перо a видно; кристал a звучить. */
+    public static final int ROD = 20, ALTAR = 21, PILLAR = 22, RITE = 23;
+    /** Разові. BITE n номер Упиря. KNOCK yaw бік світу. SHAKE a сила. GIFT n дар, з восьмого біта хто з трьох. FALL — гілка. WAVE n стихія: помилка. FLY n стихія. */
     public static final int SEAL = 40, BITE = 41, KNOCK = 42, KNEEL = 43, BATS = 44, PETAL = 45, GIFT = 46, FALL = 47, STEAM = 48, BLOOM = 50, FLASH = 51, WAVE = 52, FLY = 53, SHAKE = 54;
 
     /** Вовкулака. STUMP n скільки кілець згасло. GHOST n розмір 0..2. SCENT n 1 рівний слід, 0 рваний. ALPHA a чи ліг, n слід вибору. HUNTER n біт 1 смолоскип, 2 прапор. THREAD n кого лікує. */
@@ -91,6 +92,9 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
 
     /** ACTED на істоті: n — прийом, далі рухає модель. POTTED летить від at на a, yaw, b по x, y, z за n тактів. SMASH — корені б'ють тут. SCATTER — паросток прощається, n 1 — стає деревом. JET — струмінь води на a, yaw, b. */
     public static final int ACTED = 1220, POTTED = 1221, SMASH = 1222, SCATTER = 1223, JET = 1224;
+
+    /** Разові вівтарів. HOP від at на a, yaw, b — вогонь перестрибнув, n такти. GUST a, b — куди дме, n — за скільки тактів. NOTED n — нота кристала. TURNS — дзеркало повернулося. */
+    public static final int HOP = 1230, GUST = 1231, NOTED = 1232, TURNS = 1233;
 
     private static final double RANGE = 96;
 

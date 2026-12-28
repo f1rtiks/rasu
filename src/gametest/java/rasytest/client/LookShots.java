@@ -31,6 +31,7 @@ public class LookShots {
   static Consumer<ServerPlayer> hold=p->{};
   static void add(int after,Runnable a){ LIST.add(new Do(after,a)); }
   static void pic(int after,String n){ add(after,()->shot("look_"+n)); add(3,()->{}); }
+  static boolean y0(int x,int z){ return (x*31+z*17&3)==0&&Math.hypot(x,z)>5; }
   static void hold(Consumer<ServerPlayer> f){ hold=f; srv(f); }
   static void look(ServerPlayer p,double x,double y,double z,double tx,double ty,double tz){ p.teleportTo(p.serverLevel(),O.getX()+x,O.getY()+y,O.getZ()+z,0,0); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,new Vec3(O.getX()+tx,O.getY()+ty,O.getZ()+tz)); }
   static void time(ServerPlayer p,long t){ p.serverLevel().setDayTime(t); }
@@ -62,9 +63,35 @@ public class LookShots {
     if(only.contains("molfar")){
       add(40,()->srv(p->{ race(p,"molfar",1); time(p,18000); look(p,0,0,-9,0,2,0); for(var x:new int[]{-5,0,5}) p.serverLevel().setBlockAndUpdate(o(x,x==0?3:0),Rasy.MARK.get().defaultBlockState()); }));
       add(5,()->hold(p->Look.show(p,Look.at(Look.ROD,o(-5,0)).v(1,0),Look.at(Look.ROD,o(0,3)).v(.5,0),Look.at(Look.ROD,o(5,0)).v(0,0)))); pic(60,"o1_rods"); add(1,()->hold(p->Look.show(p,Look.at(Look.ROD,o(-5,0)).v(1,0),Look.at(Look.ROD,o(0,3)).v(0,.9)))); pic(60,"o2_sky"); add(1,()->srv(p->Look.show(p,Look.at(Look.FLASH,O)))); pic(2,"o2_flash");
-      add(100,()->{ hold(p->{ for(int i=0;i<4;i++) Look.show(p,Look.at(Look.ALTAR,o(-6+i*4,0)).n(i).v(i==1?1:0,0)); Look.show(p,Look.at(Look.SIGNS,o(0,20)).n(2|0<<2|3<<4|1<<6|1<<8)); }); srv(p->look(p,0,0,-7,0,2,0)); }); pic(60,"o3_altars"); add(1,()->srv(p->look(p,0,0,-7,0,11,20))); pic(60,"o3_signs"); pic(50,"o3_signs2"); add(1,()->{ hold=p->{}; srv(p->Look.show(p,Look.at(Look.WAVE,o(0,14)).n(2|0<<2|3<<4|1<<6))); }); pic(9,"o4_wave");
+      add(100,()->{ hold(p->{ for(int i=0;i<4;i++) Look.show(p,Look.at(Look.ALTAR,o(-6+i*4,0)).n(i).v(i==1?1:0,0)); }); srv(p->look(p,0,0,-7,0,2,0)); }); pic(60,"o3_altars");  add(1,()->{ hold=p->{}; srv(p->Look.show(p,Look.at(Look.WAVE,o(0,14)).n(2))); }); pic(9,"o4_wave");
     }
     Runnable clean=()->{ hold=p->{}; srv(p->{ wipe(p); for(int i=-7;i<=7;i++) p.serverLevel().setBlockAndUpdate(o(i,0),net.minecraft.world.level.block.Blocks.AIR.defaultBlockState()); }); cam(CameraType.FIRST_PERSON); };
+    if(only.contains("vivtari")){
+      java.util.function.BiConsumer<Integer,String> film=(n,name)->{ for(int i=0;i<n;i++){ int q=i; add(1,()->shot("look_"+name+(1000+q))); } };
+      java.util.function.BiConsumer<ServerPlayer,String> cmd=(p,c)->p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack().withSuppressedOutput(),c);
+      java.util.function.Function<ServerPlayer,net.minecraft.nbt.CompoundTag> M=p->ua.rasy.folk.Trail.of(p).s(); BlockPos[] C={null}; var EYES=net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES;
+      Consumer<double[]> eye=v->srv(p->{ p.setNoGravity(true); p.connection.teleport(C[0].getX()+.5+v[0],C[0].getY()+v[1],C[0].getZ()+.5+v[2],0,0); p.lookAt(EYES,C[0].getBottomCenter().add(v[3],v[4],v[5])); });
+      Consumer<int[]> press=v->srv(p->{ var b=C[0].offset(v[0],v[1],v[2]); net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new net.neoforged.neoforge.event.entity.player.PlayerInteractEvent.RightClickBlock(p,InteractionHand.MAIN_HAND,b,new net.minecraft.world.phys.BlockHitResult(b.getCenter(),net.minecraft.core.Direction.UP,b,false))); p.swing(InteractionHand.MAIN_HAND,true); });
+      java.util.function.IntFunction<BlockPos> stone=k->{ double q=k*.75; return C[0].offset((int)Math.round(Math.cos(q)*4.6-.5),k,(int)Math.round(Math.sin(q)*4.6-.5)); };
+      add(40,()->{ srv(p->{ race(p,"molfar",3); cmd.accept(p,"gamerule doMobSpawning false"); cmd.accept(p,"gamerule doDaylightCycle false"); cmd.accept(p,"gamerule doWeatherCycle false"); cmd.accept(p,"kill @e[type=slime]"); p.setInvulnerable(true); p.getInventory().selected=8; p.connection.send(new net.minecraft.network.protocol.game.ClientboundSetCarriedItemPacket(8)); time(p,11600); p.removeAllEffects(); look(p,0,0,0,0,1.6,20);
+        for(int i=0;i<30;i++) cmd.accept(p,"place feature minecraft:"+new String[]{"oak","fancy_oak","birch"}[i%3]+" "+(O.getX()+(i*37%90)-45)+" "+O.getY()+" "+(O.getZ()+14+(i*53%70))); System.out.println("[UI] IV "+Quests.quest(p)+Quests.start(p)); }); mc.options.hideGui=false; mc.options.fov().set(62); });
+      // дорога: промінь і лінія
+      add(120,()->srv(p->{ var c=M.apply(p); int g=c.getInt("go"); System.out.println("[UI] веде до "+g); if(g<0) return; var a=BlockPos.of(c.getLong("a"+g)); p.setNoGravity(false); p.lookAt(EYES,new Vec3(a.getX(),O.getY()+9,a.getZ())); })); film.accept(120,"va");
+      for(int w=0;w<4;w++){ int i=w;
+        add(5,()->{ mc.options.hideGui=true; srv(p->{ C[0]=O.offset(-70+i*46,0,-60); p.setNoGravity(true); p.connection.teleport(C[0].getX()+1,C[0].getY()+9,C[0].getZ()-24,0,14); p.setDeltaMovement(Vec3.ZERO); }); });
+        add(50,()->srv(p->{ var l=p.serverLevel(); for(int x=-15;x<=15;x++) for(int z=-15;z<=15;z++){ double h=1.8*Math.sin(x*.3+i)+1.6*Math.cos(z*.26+i*2)+x*.14; for(int y=0;y<h+2;y++) l.setBlock(C[0].offset(x,y,z),(y+1<h+2?Blocks.DIRT:Blocks.GRASS_BLOCK).defaultBlockState(),2); if(y0(x,z)) l.setBlock(C[0].offset(x,Math.max(0,(int)Math.ceil(h+2)),z),(x*z%3==0?Blocks.OXEYE_DAISY:Blocks.SHORT_GRASS).defaultBlockState(),2); } }));
+        add(20,()->srv(p->{ var c=M.apply(p); c.putInt("go",i); c.putLong("a"+i,C[0].asLong()); })); film.accept(50,"vb"+i);
+        add(1,()->srv(p->{ C[0]=BlockPos.of(M.apply(p).getLong("a"+i)); System.out.println("[UI] майданчик "+i+" "+M.apply(p).getBoolean("b"+i)+C[0].subtract(O)); })); add(4,()->eye.accept(new double[]{2.5,.6,-7.6,0,1.9,0})); film.accept(60,"vc"+i); add(1,()->press.accept(new int[]{0,0,0}));
+        add(1,()->eye.accept(new double[]{i==2?4:3,i==2?6:5.2,i==2?-17:-12.5,0,i==2?5.5:1,0})); film.accept(i==2?110:60,"vd"+i);
+        if(i==0){ int[][] B={{6,0},{0,6},{-6,0},{0,-6}}; for(int k=0;k<4;k++){ int kk=k; film.accept(34,"ve"+k); add(1,()->srv(p->{ int f=M.apply(p).getCompound("rite").getInt("f"); press.accept(new int[]{B[f][0],0,B[f][1]}); })); } }
+        if(i==1){ int[][] G={{6,-2},{-2,-6},{-6,3},{3,6}}; for(int k=0;k<4;k++){ int kk=k; for(int z=0;z<6;z++){ int zz=z; add(1,()->srv(p->{ var c=M.apply(p); if(c.getInt("on")==1&&c.getCompound("rite").getIntArray("t")[kk]!=0) press.accept(new int[]{G[kk][0],0,G[kk][1]}); })); film.accept(7,"vf"+k+z); } film.accept(12,"vg"+k); } }
+        if(i==2){ add(1,()->{ cam(CameraType.THIRD_PERSON_BACK); srv(p->{ var b=stone.apply(0); p.connection.teleport(b.getX()+1,b.getY()+1.01,b.getZ()+1,0,20); }); }); add(8,()->{});
+          for(int k=0;k<8;k++) for(int z=0;z<13;z++){ int kk=k,zz=z; add(1,()->{ var b=stone.apply(kk); var e=stone.apply(kk+1); double q=Math.min(1,zz/10.0); var pl=mc.player; float yaw=(float)Math.toDegrees(Math.atan2(-(e.getX()-b.getX()),e.getZ()-b.getZ())); pl.setYRot(net.minecraft.util.Mth.rotLerp(.3f,pl.getYRot(),yaw)); pl.setXRot(16); pl.setDeltaMovement(Vec3.ZERO); pl.setPos(b.getX()+1+(e.getX()-b.getX())*q,b.getY()+1+q+Math.sin(q*3.14)*.9,b.getZ()+1+(e.getZ()-b.getZ())*q); shot("look_vh"+(1000+kk*13+zz)); }); }
+          film.accept(16,"vi"); add(1,()->{ cam(CameraType.FIRST_PERSON); var b=stone.apply(8); press.accept(new int[]{b.getX()-C[0].getX(),b.getY()+2-C[0].getY(),b.getZ()-C[0].getZ()}); eye.accept(new double[]{4,6,-17,0,5.5,0}); }); }
+        if(i==3){ int[][] H={{5,5},{5,-5},{-5,-5},{-5,5}}; for(int g=0;g<3;g++){ int gg=g; film.accept(new int[]{12,72,84}[g],"vj"+g); for(int k=0;k<3+g;k++){ int kk=k; add(1,()->srv(p->{ int[] u=M.apply(p).getCompound("rite").getIntArray("tune"); if(kk<u.length) press.accept(new int[]{H[u[kk]][0],0,H[u[kk]][1]}); })); film.accept(9,"vk"+g+k); } } }
+        film.accept(56,"vz"+i); }
+      add(1,()->srv(p->{ p.setNoGravity(false); Quests.cancel(p); }));
+    }
     if(only.contains("vovkulaka")){
       add(40,()->srv(p->{ race(p,"vovkulaka",3); time(p,18000); look(p,0,0,-5,0,1.4,0); })); add(4,()->hold(p->Look.show(p,Look.at(Look.STUMP,O)))); pic(60,"v1_stump");
       add(1,()->{ srv(p->{ look(p,0,0,-6,0,1,0); mob(p,EntityType.WOLF,"a",-3,0,200); mob(p,EntityType.WOLF,"b",0,1,170); mob(p,EntityType.WOLF,"c",3.5,0,150); }); }); add(4,()->hold(p->Look.show(p,Look.on(Look.GHOST,E.get("a")).n(0),Look.on(Look.GHOST,E.get("b")).n(1),Look.on(Look.GHOST,E.get("c")).n(2)))); pic(50,"v1_ghosts"); add(40,()->{ clean.run(); srv(p->{ look(p,0,0,-6,0,1.4,0); Look.show(p,Look.at(Look.PULL,O)); }); }); pic(18,"v1_pull");

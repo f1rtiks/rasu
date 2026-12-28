@@ -61,7 +61,7 @@ public final class Props {
         /** Небо, погляди, сліди й те, що на тілі гравця, на шматки не розпадаються. */
         private boolean melts() {
             if (now.entity() >= 0 && was == null) return false;
-            return switch (now.kind()) { case SKY, SONG, EYES, GAZE, BITTEN, SNOW, GLARE, SCENT, CONE, STARS, SKIES, ALOFT, PULLED, SIGNS, ISLE, WALLS, SPOT, THREAD, THERMAL, SPUN, LEVEL, RAY, VEINS -> false; default -> true; };
+            return switch (now.kind()) { case SKY, SONG, EYES, GAZE, BITTEN, SNOW, GLARE, SCENT, CONE, STARS, SKIES, ALOFT, PULLED, PILLAR, ISLE, WALLS, SPOT, THREAD, THERMAL, SPUN, LEVEL, RAY, VEINS -> false; default -> true; };
         }
         boolean mine() { return Minecraft.getInstance().player != null && now.entity() == Minecraft.getInstance().player.getId(); }
     }
@@ -108,7 +108,7 @@ public final class Props {
 
     private static int lasts(int kind) {
         return switch (kind) {
-            case SEAL -> 70; case BITE -> 100; case KNOCK, STEAM -> 24; case KNEEL -> 140; case BATS -> 34; case PETAL -> 40; case GIFT, SCATTER -> 90; case ACTED -> 80; case POTTED -> 20; case SMASH -> 46; case JET -> 12; case FALL -> 30; case BLOOM -> 30; case WAVE -> 60; case FLY -> 36; default -> Act.ALL.stream().mapToInt(a -> a.lasts(kind)).max().orElse(1);
+            case SEAL -> 70; case BITE -> 100; case KNOCK, STEAM -> 24; case KNEEL -> 140; case BATS -> 34; case PETAL -> 40; case GIFT, SCATTER -> 90; case ACTED -> 80; case POTTED -> 20; case SMASH -> 46; case JET -> 12; case FALL -> 30; case BLOOM -> 30; case WAVE -> 26; case FLY -> 36; case HOP -> 20; case GUST -> 44; case NOTED, TURNS -> 14; default -> Act.ALL.stream().mapToInt(a -> a.lasts(kind)).max().orElse(1);
         };
     }
 
@@ -155,8 +155,11 @@ public final class Props {
     private static void one(Minecraft mc, Prop p, float pt, Vec3 cam, PoseStack ps, MultiBufferSource buf) {
         Vec3 at = p.at(pt);
         double d = at.distanceTo(cam);
-        if (d > (p.now.kind() >= HOOP && p.now.kind() <= THERMAL ? 220 : RANGE) && p.now.kind() != SONG) return;
+        if (d > (p.now.kind() >= HOOP && p.now.kind() <= THERMAL ? 220 : RANGE) && p.now.kind() != SONG && p.now.kind() != PILLAR) return;
         ps.pushPose();
+        // далекий промінь малюється ближче й меншим: на око те саме, а межа видимості й туман його не ховають
+        double edge = Math.min(150, mc.options.getEffectiveRenderDistance() * 16 * .6);
+        if (p.now.kind() == PILLAR && d > edge) ps.scale((float) (edge / d), (float) (edge / d), (float) (edge / d));
         ps.translate(at.x - cam.x, at.y - cam.y, at.z - cam.z);
         ps.scale(1 / 16f, 1 / 16f, 1 / 16f);
         Pix x = new Pix(ps, buf, LevelRenderer.getLightColor(mc.level, BlockPos.containing(at.x, at.y + .6, at.z)), time(pt));

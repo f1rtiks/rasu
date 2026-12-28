@@ -60,8 +60,15 @@ public class FolkTest {
   static void turn(ServerPlayer p){
     Run r=Trail.of(p); Stage s=r.stage(); CompoundTag c=r.s(); ServerLevel l=p.serverLevel(); String n=s.getClass().getSimpleName();
     switch(n){
-      case "Altars"->{ long end=System.currentTimeMillis()+60000; while(!c.contains("a3")&&System.currentTimeMillis()<end){ sec(p,1); try{ Thread.sleep(3); }catch(InterruptedException e){} } for(int i=0;i<4;i++){ p.setPos(X+20*i+.5,p.getY(),Z+.5); c.putLong("a"+i,p.blockPosition().asLong()); sec(p,1); }
-        int[] o=c.getIntArray("order"); ok(click(p,BlockPos.of(c.getLong("a"+o[1])))&&c.getInt("n")==0,"не той вівтар гасить"); told(p); for(int i:o){ told(p); click(p,BlockPos.of(c.getLong("a"+i))); } return; }
+      case "Altars"->{ long end=System.currentTimeMillis()+60000; while(c.getInt("go")<0&&System.currentTimeMillis()<end){ sec(p,1); try{ Thread.sleep(3); }catch(InterruptedException e){} } told(p); var from=BlockPos.of(c.getLong("from")); int go=c.getInt("go");
+        for(int i=0;i<4;i++){ var a=BlockPos.of(c.getLong("a"+i)); double d=Math.hypot(a.getX()-from.getX(),a.getZ()-from.getZ()); ok(d<=350&&d>=100,"вівтар "+i+" за "+d+" блоків"); ok(Run.far(p,a)>=Run.far(p,BlockPos.of(c.getLong("a"+go)))-.01,"лінія веде до найближчого"); }
+        for(int k=0;k<4;k++){ int i=c.getInt("go"); ok(!c.getBoolean("c"+i),"цей ще спить"); var q=Quests.describe(p); ok(q.goal(),"мета для лінії"); c.putLong("a"+i,new BlockPos(X+30*(k%2),(int)p.getY(),Z+30*(k/2)).asLong()); p.setPos(X+30*(k%2)+4.5,p.getY(),Z+30*(k/2)+.5); for(int x=-1;x<2;x++) for(int z=-1;z<2;z++) l.getChunk((X+30*(k%2)>>4)+x,(Z+30*(k/2)>>4)+z); sec(p,1); ok(c.getBoolean("b"+i),"майданчик "+i); var at=BlockPos.of(c.getLong("a"+i)); told(p);
+          ok(l.getBlockState(at.below()).isFaceSturdy(l,at.below(),Direction.UP)&&l.getBlockState(at.offset(5,-1,3)).isFaceSturdy(l,at.offset(5,-1,3),Direction.UP),"вівтар стоїть на землі"); ok(click(p,at)&&c.getInt("on")==i,"випробування "+i); told(p);
+          if(i==0){ int[][] w=(int[][])astat("BOWLS"); var t=c.getCompound("rite"); int f=t.getInt("f"); click(p,at.offset(w[f][0],0,w[f][1])); ok(t.getInt("n")==1,"вогонь упіймано"); int f2=t.getInt("f"); ok(f2!=f,"вогонь перестрибнув"); int no=(f2+1)%4; click(p,at.offset(w[no][0],0,w[no][1])); ok(t.getInt("n")==0,"помилка забирає"); int was=t.getInt("f"); for(int z=0;z<90;z++) ticks(p); for(int z=0;z<4;z++){ f=t.getInt("f"); click(p,at.offset(w[f][0],0,w[f][1])); } }
+          if(i==1){ int[][] w=(int[][])astat("GLASS"); var t=c.getCompound("rite"); for(int g=0;g<4;g++) for(int z=0;z<8&&c.getInt("on")==1&&t.getIntArray("t")[g]!=0;z++) click(p,at.offset(w[g][0],0,w[g][1])); }
+          if(i==2){ for(int z=0;z<200;z++) ticks(p); p.setDeltaMovement(Vec3.ZERO); BlockPos pl=null; for(var b:BlockPos.betweenClosed(at.offset(-7,9,-7),at.offset(7,12,7))) if(l.getBlockState(b).is(Rasy.MARK.get())) pl=b.immutable(); ok(pl!=null,"перо нагорі"); click(p,pl); ok(l.getBlockState(pl).isAir(),"брили прибрано"); }
+          if(i==3){ int[][] w=(int[][])astat("CHIMES"); var t=c.getCompound("rite"); for(int g=0;g<3;g++){ for(int z=0;z<120;z++) ticks(p); int[] u=t.getIntArray("tune"); ok(u.length==3+g,"мелодія "+u.length); if(g==1){ int no=(u[0]+1)%4; click(p,at.offset(w[no][0],0,w[no][1])); ok(t.getInt("have")==0&&t.getInt("round")==1,"помилка: слухай знову"); for(int z=0;z<120;z++) ticks(p); } for(int x:u) click(p,at.offset(w[x][0],0,w[x][1])); } }
+          ok(c.getBoolean("c"+i)||Trail.of(p).stage()!=s,"вівтар прокинувся "+i); } return; }
       case "Stump"->{ var at=BlockPos.of(r.m.getLong("stump")); if(c.hasUUID("w")) slay(p,(LivingEntity)r.entity("w")); else click(p,at); return; }
       case "Clues"->{ if(c.getInt("n")==2) click(p,BlockPos.of(c.getLong("no"))); click(p,BlockPos.of(c.getLong("yes"))); return; }
       case "Traders"->{ var v=r.mine(32).stream().filter(e->e.getPersistentData().contains("rasy_want")).toList(); ok(v.size()==4,"четверо крамарів"); IntFunction<Entity> w=i->v.stream().filter(e->e.getPersistentData().getInt("rasy_want")==i).findFirst().get();
@@ -89,6 +96,7 @@ public class FolkTest {
         p.setPos(home); return; } return; }
     Extra.turn(p,r,s,n);
   }
+  static Object astat(String n){ try{ var f=Class.forName("ua.rasy.folk.magic.Altars").getDeclaredField(n); f.setAccessible(true); return f.get(null); }catch(Exception e){ throw new RuntimeException(e); } }
   static Object stat(Object o,String n){ try{ var f=o.getClass().getDeclaredField(n); f.setAccessible(true); return f.get(null); }catch(Exception e){ throw new RuntimeException(e); } }
   static Object call(Object o,String n,Object... a){ for(Class<?> c=o.getClass();c!=null;c=c.getSuperclass()) for(var m:c.getDeclaredMethods()) if(m.getName().equals(n)&&m.getParameterCount()==a.length) try{ m.setAccessible(true); return m.invoke(o,a); }catch(Exception e){ throw new RuntimeException(e); } return null; }
 

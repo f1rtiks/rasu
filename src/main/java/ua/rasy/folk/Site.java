@@ -112,6 +112,32 @@ public final class Site {
         }, Util.backgroundExecutor());
     }
 
+    /**
+     * Найрівніше сухе місце радіусом r у секторі навколо напрямку turn, за min..max блоків від точки. Рельєф рахується за зерном світу, чанки не вантажаться.
+     * Працює у фоні; висота в відповіді приблизна.
+     */
+    public static CompletableFuture<BlockPos> flat(ServerLevel l, BlockPos from, double min, double max, double turn, int r, long seed) {
+        var gen = l.getChunkSource().getGenerator();
+        var state = l.getChunkSource().randomState();
+        return CompletableFuture.supplyAsync(() -> {
+            RandomSource rnd = RandomSource.create(seed);
+            BlockPos best = null;
+            double cost = Double.MAX_VALUE;
+            for (int i = 0; i < 16 && cost > 1; i++) {
+                double a = turn + (rnd.nextDouble() - .5) * 1.1, d = min + rnd.nextDouble() * (max - min);
+                int x = from.getX() + (int) (Math.cos(a) * d), z = from.getZ() + (int) (Math.sin(a) * d), lo = 9999, hi = -9999, wet = 0;
+                for (int k = 0; k < 9; k++) {
+                    int X = x + (k % 3 - 1) * r, Z = z + (k / 3 - 1) * r, y = gen.getBaseHeight(X, Z, Heightmap.Types.WORLD_SURFACE_WG, l, state);
+                    if (gen.getBaseHeight(X, Z, Heightmap.Types.OCEAN_FLOOR_WG, l, state) < y) wet++;
+                    lo = Math.min(lo, y); hi = Math.max(hi, y);
+                }
+                double c = hi - lo + wet * 12;
+                if (c < cost) { cost = c; best = new BlockPos(x, (lo + hi) / 2, z); }
+            }
+            return best;
+        }, Util.backgroundExecutor());
+    }
+
     /** Чи є в цьому світі така споруда взагалі: мод міг її прибрати, а сервер міг вимкнути. */
     public static boolean known(ServerLevel l, String name) {
         return name.startsWith("#") || l.registryAccess().registryOrThrow(Registries.STRUCTURE).containsKey(ResourceLocation.parse(name));
