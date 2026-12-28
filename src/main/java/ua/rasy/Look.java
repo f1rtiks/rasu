@@ -89,7 +89,7 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     /** Разові склепу. ANCIENT на Предкові, n — прийом із {@link ua.rasy.upyr.Crypt}. BLED від істоти до чаші: a, b, yaw — зсув по x, z, y. SPIKED n — за скільки тактів удар. */
     public static final int ANCIENT = 1210, BLED = 1211, SPIKED = 1212, SIPPED = 1213, CREAK = 1214, ENTERED = 1215;
 
-    /** ACTED на істоті: n — прийом, далі рухає модель. POTTED летить від at на a, yaw, b по x, y, z за n тактів. SMASH — корені б'ють тут. SCATTER — паросток розсипався. JET — струмінь води на a, yaw, b. */
+    /** ACTED на істоті: n — прийом, далі рухає модель. POTTED летить від at на a, yaw, b по x, y, z за n тактів. SMASH — корені б'ють тут. SCATTER — паросток прощається, n 1 — стає деревом. JET — струмінь води на a, yaw, b. */
     public static final int ACTED = 1220, POTTED = 1221, SMASH = 1222, SCATTER = 1223, JET = 1224;
 
     private static final double RANGE = 96;

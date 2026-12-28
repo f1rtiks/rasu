@@ -60,7 +60,7 @@ final class HeartTrial implements Trial {
     public Component begin(ServerPlayer p, CompoundTag m) {
         ServerLevel l = p.serverLevel();
         BlockPos best = null;
-        double room = 0;
+        double room = 0, good = -1;
         for (int dx = -14; dx <= 14; dx++) for (int dz = -14; dz <= 14; dz++) {
             if (Math.hypot(dx, dz) < 6) continue;
             int x = p.getBlockX() + dx, z = p.getBlockZ() + dz;
@@ -68,7 +68,9 @@ final class HeartTrial implements Trial {
             BlockPos at = Raid.ground(l, x, z);
             if (Math.abs(at.getY() - p.getY()) > 6 || !l.getBlockState(at.below()).is(BlockTags.DIRT) || !Grove.free(l, at)) continue;
             double r = Grove.room(l, at, Grove.SPACE);
-            if (r > room) { room = r; best = at; }
+            // найпросторіше місце, а з рівних те, що перед очима за дев'ять кроків
+            double score = r * 20 - Math.abs(Math.hypot(dx, dz) - 9) * .2 + new Vec3(dx, 0, dz).normalize().dot(Vec3.directionFromRotation(0, p.getYRot()));
+            if (score > good) { good = score; room = r; best = at; }
         }
         if (best == null || room < .85) { note(p, "heart.glade"); return null; }
         m.putLong("pos", best.asLong());
@@ -233,7 +235,7 @@ final class HeartTrial implements Trial {
         p.getCooldowns().addCooldown(Items.WATER_BUCKET, 10);
         ServerLevel l = p.serverLevel();
         Vec3 a = p.getEyePosition(), b = p.pick(16, 1, false).getLocation();
-        Look.show(p, Look.from(Look.JET, a.add(0, -.4, 0), b));
+        Look.show(p, Look.from(Look.JET, a.add(p.getLookAngle().scale(.8)).add(0, -.35, 0), b));
         l.playSound(null, p.blockPosition(), SoundEvents.PLAYER_SPLASH, SoundSource.PLAYERS, .5f, 1.4f);
         for (int i = 0; i < BOUGHS; i++) if (off(a, b, bough(pos(m), i)) < 1.7) douse(p, m, i);
         for (Mob e : Raid.near(p, p.blockPosition(), 20)) {

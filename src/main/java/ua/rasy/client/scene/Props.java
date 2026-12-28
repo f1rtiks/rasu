@@ -90,6 +90,8 @@ public final class Props {
 
     /** Речі цього виду поряд зникають одразу, не чекаючи, доки сервер про них забуде. */
     static void drop(int kind, Vec3 at, double d) { for (Prop p : ALL.values()) if (p.now.kind() == kind && p.gone < 0 && p.now.at().distanceTo(at) < d) p.gone = 0; }
+    /** Те саме, але без прощання: замість речі вже грає інша сцена. */
+    static void cut(int kind, Vec3 at, double d) { ALL.values().removeIf(p -> p.now.kind() == kind && p.now.at().distanceTo(at) < d); }
     /** Річ цього виду на істоті. */
     static Prop on(int kind, Entity e) {
         for (Prop p : ALL.values()) if (p.now.kind() == kind && p.now.entity() == e.getId()) return p;

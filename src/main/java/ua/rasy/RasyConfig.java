@@ -22,6 +22,8 @@ public final class RasyConfig {
             .defineInRange("mavka.nether_damage", 1.0, 0.0, 100.0);
     public static final IntValue SPROUT_SECONDS = B.comment("Украдена насінина: скільки секунд росте паросток")
             .defineInRange("mavka.sprout_seconds", 180, 10, 3600);
+    public static final IntValue BLOSSOM = B.comment("Украдена насінина: скільки разів зі ста паросток одразу стає рожевим деревом")
+            .defineInRange("mavka.blossom_chance", 10, 0, 100);
     public static final IntValue SEARCH = B.comment("Зниклі вогники: як далеко шукати біоми духів, блоків")
             .defineInRange("mavka.spirit_search", 5000, 100, 20000);
     public static final IntValue ESCORT = B.comment("Проводи: довжина дороги, блоків")

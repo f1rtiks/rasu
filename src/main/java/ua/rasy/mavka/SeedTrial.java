@@ -22,8 +22,7 @@ import static ua.rasy.Rasy.t;
 /** I. Украдена насінина: спіймати лисицю Корінням, посадити насінину й уберегти паросток. */
 final class SeedTrial implements Trial {
     private static final int FOX = 0, SEED = 1, SPROUT = 2;
-    /** Як часто замість прощання виростає ціле дерево, і скільки секунд воно росте. */
-    private static final double GIFT = .1;
+    /** Скільки секунд росте рідкісне дерево. */
     private static final int RISE = 5;
     /** Секунд між хвилями, найбільше нечисті водночас, шкода паростку за секунду від кожного. */
     private static final int WAVE = 10, CROWD = 10, TRAMPLE = 2;
@@ -135,10 +134,11 @@ final class SeedTrial implements Trial {
         if (hp <= 0) { fail(p, "sprout"); return; }
         if (time >= all) {
             l.removeBlock(at, false);
-            Look.show(p, Look.at(Look.SCATTER, at));
+            boolean tree = p.getRandom().nextInt(100) < RasyConfig.BLOSSOM.get() && Grove.room(l, at, Grove.part(Grove.BLOSSOM)) > .85;
+            Look.show(p, Look.at(Look.SCATTER, at).n(tree ? 1 : 0));
             for (float f : new float[]{1, 1.26f, 1.5f}) l.playSound(null, at, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.BLOCKS, 1.5f, f);
             raiders.forEach(e -> Quests.vanish(p, e));
-            if (p.getRandom().nextDouble() < GIFT && Grove.room(l, at, Grove.part(Grove.BLOSSOM)) > .85) { m.putInt("rise", RISE); step(p, "seed.tree"); } else complete(p);
+            if (tree) { m.putInt("rise", RISE); step(p, "seed.tree"); } else complete(p);
             return;
         }
         if (time % WAVE == 5) wave(p, at, time * 3 / all, raiders.size());

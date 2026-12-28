@@ -24,7 +24,8 @@ final class Mavka {
 
     static void cue(Prop p) {
         if (p.now.kind() == BLOOM && near(p, 40)) Edge.shake(.12);
-        if (p.now.kind() == SCATTER) Props.drop(SPROUT, p.now.at(), 1);
+        if (p.now.kind() == SCATTER) Props.cut(SPROUT, p.now.at(), 1);
+        if (p.now.kind() == GIFT) { Props.cut(WISP, p.now.at(), 2); Props.cut(GUISE, p.now.at(), 2); }
     }
 
     private static boolean near(Prop p, double d) { return Minecraft.getInstance().player.distanceToSqr(p.now.at()) < d * d; }
@@ -120,13 +121,15 @@ final class Mavka {
     private static final Moves.State BYE = new Moves.State(4);
     /** Паросток вистояв: радіє, махає листками й розлітається пелюстками. */
     private static void scatter(Prop p, Pix x, float pt) {
-        double s = p.s(pt), gone = cl((s - 1.7) / .35);
+        boolean tree = p.now.n() == 1;
+        double s = p.s(pt), gone = tree ? cl((s - .8) / .3) : cl((s - 1.7) / .35);
         if (gone < 1) {
             BYE.t = x.t; BYE.n = 5; BYE.yaw = s > .9 ? (s - .9) * (s - .9) * 9 : 0; BYE.in[0] = 1; BYE.in[1] = 0; BYE.in[2] = cl(s * 3);
-            x.in(0, Math.abs(Math.sin(s * 9)) * 5 * cl(s * 4), 0).size(1.15 * (1 - gone), 1.15 * (1 + gone * .7), 1.15 * (1 - gone));
+            x.in(0, Math.abs(Math.sin(s * 9)) * 5 * cl(s * 4), 0).size(1.15 * (1 - gone), 1.15 * (1 + gone * (tree ? -1 : .7)), 1.15 * (1 - gone));
             Rig.of("sprout").still(x, Moves.of("sprout", BYE));
             x.out();
         }
+        if (tree) return;
         x.glow("#ffd0e8", 0, 24, 0, 60 + 120 * Math.sin(cl((s - 1.4) / 1.4) * 3.14), .9 * cl((4.4 - s) / 2));
         if (s < 1.55) return;
         double u = s - 1.55;
@@ -189,6 +192,9 @@ final class Mavka {
         aura(x, who, k, 0);
     }
 
+    /** Чарівне трохи світиться саме: у темряві його видно. */
+    private static int glowing(int light, int least) { return net.minecraft.client.renderer.LightTexture.pack(Math.max(least, net.minecraft.client.renderer.LightTexture.block(light)), net.minecraft.client.renderer.LightTexture.sky(light)); }
+
     /** Те, що сиплеться довкола: пилок, світлячки, вітер. */
     private static void aura(Pix x, int who, double k, double y) {
         x.glow(AURA[who], 0, 20 + y, 0, 70, .45 * k);
@@ -201,6 +207,7 @@ final class Mavka {
 
     /** Дар прийнято: бере його в руки, притискає до себе й вертається додому. */
     private static void home(Prop p, Pix x, float pt) {
+        x.light = glowing(x.light, 15);
         int who = (p.now.n() >> 8) % 3;
         double s = p.s(pt), go = cl((s - 3.2) / 1.1), k = 1 - go, up = who == 1 ? 0 : 1;
         Moves.State o = STATES.computeIfAbsent(p, q -> new Moves.State(2));
@@ -226,6 +233,7 @@ final class Mavka {
         Moves.State o = Rig.state(m);
         o.n = Math.abs(p.now.n());
         o.feed(3.2, p.now.n() < 0 ? 1 : 0, busy == 1 ? 1 : 0, busy == 2 ? 1 : 0, busy == 3 ? 1 : 0, busy == 4 ? 1 : 0);
+        x.light = glowing(x.light, 11);
         x.hurt = m.hurtTime > 0;
         x.in(0, 0, 0).ry(Math.toRadians(-body(m, pt))).size(1.12 * Math.max(.01, k));
         Rig.of("deer").draw(m, x, pt, a == null ? 0 : a.now.n(), a == null ? 0 : a.s(pt));
@@ -239,6 +247,7 @@ final class Mavka {
 
     /** Те, що помітив олень: нічна квітка, метелики або вода. */
     private static void lure(Prop p, Pix x, float pt) {
+        x.light = glowing(x.light, 13);
         double k = p.shown(pt);
         int n = p.now.n();
         if (n == 2) {
@@ -267,13 +276,16 @@ final class Mavka {
     /** Там, куди ступив олень, на п'ять секунд виростає трава. */
     private static void grass(Prop p, Pix x, float pt) {
         Vec3 o = p.at(pt);
-        int i = 0;
+        x.light = glowing(x.light, 9);
         for (double[] s : p.steps) {
             double age = p.life + pt - s[3], k = Math.min(1, age / 8) * cl((100 - age) / 25);
-            x.in((s[0] - o.x) * 16, (s[1] - o.y) * 16, (s[2] - o.z) * 16);
-            for (int j = 0; j < 5; j++) { int r = (int) s[3] * 7 + j; x.in((rnd(r, 1) - .5) * 18, 0, (rnd(r, 2) - .5) * 18).rz((rnd(r, 3) - .5) * .5); x.box(lit(j % 2 == 0 ? "#86d468" : "#5fae58"), 0, 0, 0, 1.3, (4 + 5 * rnd(r, 4)) * k, 1.3); if (j == 0 && i % 3 == 0) x.box(lit("#bff5ff"), 0, 8 * k, 0, 2.4 * k, 2.4 * k, 2.4 * k); x.out(); }
-            x.out();
-            i++;
+            if (k <= .01) continue;
+            int r = (int) s[3];
+            Moves.Pose q = new Moves.Pose();
+            if (rnd(r, 1) > .3) q.hide("stem");
+            for (int j = 0; j < 3; j++) q.r("blade" + j, x.sn(1.8, .1, r + j), 0, 0);
+            for (int j = 0; j < 3; j++) { x.in((s[0] - o.x) * 16 + (rnd(r, j + 2) - .5) * 14, (s[1] - o.y) * 16, (s[2] - o.z) * 16 + (rnd(r, j + 6) - .5) * 14).ry(r + j * 2).size((.55 + .35 * rnd(r, j)) * k); if (j == 1) q.hide("stem"); Rig.of("lure").still(x, q); x.out(); }
+            x.spark("#bff5ff", (s[0] - o.x) * 16, (s[1] - o.y) * 16 + 4 + age * .12, (s[2] - o.z) * 16, 1.4 * k);
         }
     }
 
@@ -318,7 +330,7 @@ final class Mavka {
             if (s == 2) {
                 for (int j = 0; j < 5; j++) flame(x, c.x + (rnd(j, i) - .5) * 26, c.y - 8 + j * 5, c.z + (rnd(j, i + 5) - .5) * 26, .95 + .6 * rnd(j, i + 2), i * 5 + j);
                 for (int j = 0; j < 10; j++) { double q = x.loop(i * 10 + j, .45); x.spark(j % 3 == 0 ? "#ffb03a" : "#3a322e", c.x + (rnd(j, i) - .5) * 30 + q * 10, c.y + 16 + q * 60, c.z + (rnd(j, i + 7) - .5) * 30, 5 * (1 - q)); }
-                x.glow("#ff7a1a", c.x, c.y + 8, c.z, 120, .55);
+                x.glow("#ff7a1a", c.x, c.y + 8, c.z, 70, .2);
             }
             if (s == 3) for (int j = 0; j < 3; j++) { double q = x.loop(i * 3 + j, .3); x.spark("#4a423c", c.x * .8 + (rnd(j, i) - .5) * 10, c.y + q * 40, c.z * .8, 3 * (1 - q)); }
         }
@@ -345,8 +357,8 @@ final class Mavka {
         int all = (int) Math.min(46, n / 5);
         for (int i = 0; i < all; i++) {
             double q = (i + rnd(i, 1)) / all, t = s - q * .22; if (t < 0 || t > .3) continue;
-            double w = 1 + 5 * q, k = 1 - t / .3, drop = -t * t * 60;
-            x.in(a * q + (rnd(i, 2) - .5) * w, y * q + drop + (rnd(i, 3) - .5) * w, b * q + (rnd(i, 4) - .5) * w).ry(i).rx(x.t * 6 + i); x.box(lit(i % 3 == 0 ? "#e8fbff" : i % 3 == 1 ? "#6ab8ff" : "#3a86e8").fade(.85), 0, 0, 0, 3.4 * k + .6, 3.4 * k + .6, 3.4 * k + .6); x.out();
+            double w = 1 + 5 * q, k = (1 - t / .3) * Math.min(1, .15 + q * 5), drop = -t * t * 60;
+            x.in(a * q + (rnd(i, 2) - .5) * w, y * q + drop + (rnd(i, 3) - .5) * w, b * q + (rnd(i, 4) - .5) * w).ry(i).rx(x.t * 6 + i); x.box(lit(i % 3 == 0 ? "#e8fbff" : i % 3 == 1 ? "#6ab8ff" : "#3a86e8").fade(.85), 0, 0, 0, 3.8 * k + .2, 3.8 * k + .2, 3.8 * k + .2); x.out();
         }
         if (s > .2) for (int i = 0; i < 24; i++) { double q = cl((s - .2) / .4), c = rnd(i, 1) * 6.283; x.spark(i % 2 == 0 ? "#c8efff" : "#6ab8ff", a + Math.cos(c) * 24 * q * rnd(i, 2), y + 14 * q - 20 * q * q + (rnd(i, 3) - .5) * 14, b + Math.sin(c) * 24 * q * rnd(i, 2), 3 * (1 - q)); }
     }
@@ -360,7 +372,7 @@ final class Mavka {
         }
         if (move == 2 && s > .95 && s < 3.4) {
             double on = cl((s - .95) * 5) * cl((3.4 - s) * 4);
-            for (int i = 0; i < 26; i++) { double q = (s * 1.7 + i / 26.0) % 1, z = 20 + q * 118 * on, w = 3 + q * 26; flame(x, 8 * (1 - q) + (rnd(i, 1) - .5) * w, 18 - 12 * q + (rnd(i, 2) - .5) * w * .5, z, (.35 + 1.15 * q) * on * cl((1 - q) * 4), i); }
+            for (int i = 0; i < 26; i++) { double q = (s * 1.7 + i / 26.0) % 1, z = 20 + q * 118 * on, w = 3 + q * 26; flame(x, 8 * (1 - q) + (rnd(i, 1) - .5) * w, 18 - 12 * q + (rnd(i, 2) - .5) * w * .5, z, (.3 + .75 * q) * on * cl((1 - q) * 4), i); }
             for (int i = 0; i < 24; i++) { double q = (s * 1.3 + rnd(i, 4)) % 1; x.spark(i % 3 == 0 ? "#ffd84a" : "#5a4a40", 8 * (1 - q) + (rnd(i, 1) - .5) * 34 * q, 18 + 18 * q * rnd(i, 2), 20 + q * 130 * on, 4 * (1 - q)); }
             x.glow("#ff8a2a", 0, 14, 70, 170, .4 * on);
         }
@@ -369,22 +381,26 @@ final class Mavka {
 
     private static final Map<Integer, List<Map.Entry<BlockPos, BlockState>>> PARTS = new HashMap<>();
 
-    /** Частина дерева росте: блоки вилазять із землі по спіралі й стають на місце. Справжні сервер ставить, коли все готове. */
+    /** Частина дерева росте: блоки вилазять із землі по спіралі й стають на місце. Справжні сервер ставить, коли все готове;
+     *  намальовані ще трохи їх прикривають, бо світло для нових блоків доходить із запізненням і листя секунду чорне. */
     private static void grow(int part, Vec3 at, Pix x, double q) {
-        if (q >= 1 || q <= 0) return;
+        if (q >= 1.4 || q <= 0) return;
         List<Map.Entry<BlockPos, BlockState>> all = PARTS.computeIfAbsent(part, n -> List.copyOf(Grove.part(n).entrySet()));
+        x.light = net.minecraft.client.renderer.LightTexture.pack(net.minecraft.client.renderer.LightTexture.block(x.light), 15);
         BlockPos base = BlockPos.containing(at.x, at.y + .1, at.z);
         var l = Minecraft.getInstance().level;
         for (var e : all) {
             BlockPos o = e.getKey();
-            if (l.getBlockState(base.offset(o)) == e.getValue()) continue;
+            boolean stands = l.getBlockState(base.offset(o)) == e.getValue();
+            if (stands && q < .7) continue;
             boolean wood = Grove.wood(e.getValue());
             double from = wood ? o.getY() / 18.0 * .5 : .42 + Math.sqrt(o.getX() * o.getX() + o.getZ() * o.getZ()) / 9 * .25 + rnd(o.hashCode(), 1) * .06, k = ez((q - from) / .22);
             if (k <= 0) continue;
             double a = (1 - k) * 2.2, c = Math.cos(a), s = Math.sin(a), X = o.getX() * 16 * k, Z = o.getZ() * 16 * k;
             double y = wood ? (o.getY() - (1 - k) * 1.4) * 16 : (o.getY() - (1 - k) * 5) * 16;
-            x.block(e.getValue(), X * c - Z * s, y, X * s + Z * c, wood ? .6 + .4 * k : Math.max(.05, k), a);
+            x.block(e.getValue(), X * c - Z * s, y, X * s + Z * c, (wood ? .6 + .4 * k : Math.max(.05, k)) * (stands ? 1.015 : 1), a);
         }
+        if (q >= 1) return;
         for (int i = 0; i < 50; i++) { double r = x.loop(i, .5), b = rnd(i, 1) * 6.283 + r * 5; x.spark(i % 4 == 0 ? "#79553a" : part == Grove.BLOSSOM ? "#ffb0dc" : SEASON[part - 1], Math.cos(b) * (10 + 30 * r), r * 90, Math.sin(b) * (10 + 30 * r), 2.6 * (1 - r)); }
     }
 

@@ -17,7 +17,7 @@ def fairy():
     """Фея вишневого гаю: сукня з пелюсток, чотири крила бабки."""
     r = Rig('fairy'); PINK, HAIR = '#e58ab8', '#c2477f'
     r.part('root'); r.part('body', 'root', (0, 9, 0)); r.part('head', 'body', (0, 7, 0))
-    def head(s): s.base('#f4cdb4', 'plain', shade=.5, spread=.3); s.band(0, 7, HAIR, 'fur', ['back']); s.band(0, 5, HAIR, 'fur', ['right', 'left'], ('bottom', 2)); s.art('front', 0, 0, ['hhhhhhh', 'hHhhHhh', 'h.....h', 'kk...kk', 'wv...vw', 'wv.d.vw', 'c.kkk.c'], {**EYE, 'k': '#5a2440', 'h': HAIR, 'H': '#e06a9e', 'c': '#f39a9a', 'v': '#a04ae8'}, 'v'); s.top[:] = s.side[0, 13:20][None]
+    def head(s): s.base('#f4cdb4', 'plain', shade=.5, spread=.3); s.band(0, 7, HAIR, 'fur', ['back']); s.band(0, 5, HAIR, 'fur', ['right', 'left'], ('bottom', 2)); s.art('front', 0, 0, ['hhhhhhh', 'hHhhHhh', 'h.....h', 'kk...kk', 'wv...vw', 'wv.d.vw', 'c..m..c'], {**EYE, 'k': '#8a3a62', 'm': '#c8405e', 'h': HAIR, 'H': '#e06a9e', 'c': '#f39a9a', 'v': '#a04ae8'}, 'v'); s.top[:] = s.side[0, 13:20][None]
     r.cube('head', 0, 0, 0, 7, 7, 6, head)
     r.part('blink', 'head'); r.cube('blink', 0, 1, 2.56, 7, 2, 1, lambda s: s.base('#f4cdb4', 'plain', spread=.3).art('front', 0, 1, ['kk...kk'], {'k': '#5a2440'}).clear('top', 'bottom', 'back'))
     r.part('sway_hair', 'head', (0, 6, -3), (.12, 0, 0)); r.cube('sway_hair', 0, -11, -.4, 7, 12, 2, lambda s: s.base(HAIR, 'fur', shade=1.6, spread=.75).ragged(5))
