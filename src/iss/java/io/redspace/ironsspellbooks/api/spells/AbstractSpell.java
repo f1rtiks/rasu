@@ -9,6 +9,8 @@ public abstract class AbstractSpell {
   public final int getLevelFor(int l,net.minecraft.world.entity.LivingEntity e){var v=new io.redspace.ironsspellbooks.api.events.ModifySpellLevelEvent(this,e,l,l+1); net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(v); return v.getLevel();}   // +1: ніби на гравцеві перстень, що підсилює закляття
   public net.minecraft.network.chat.MutableComponent getDisplayName(Player p){return net.minecraft.network.chat.Component.translatable("item."+getSpellId().replace(':','.'));}
   public abstract CastType getCastType();
+  public int getCastTime(int l){return getCastType()==CastType.INSTANT?0:100;} public int getEffectiveCastTime(int l,net.minecraft.world.entity.LivingEntity e){return getCastTime(l);} public int getSpellCooldown(){return 300;}
+  public java.util.List<net.minecraft.network.chat.MutableComponent> getUniqueInfo(int l,net.minecraft.world.entity.LivingEntity e){return java.util.stream.Stream.of(String.valueOf(3+l),String.valueOf(8+l*.5),(18+2*l)+"s").map(v->net.minecraft.network.chat.Component.translatable("ui.irons_spellbooks.damage",v)).toList();}
   public void castSpell(Level level,int l,ServerPlayer p,CastSource s,boolean c){}
   public boolean attemptInitiateCast(ItemStack st,int l,Level level,Player p,CastSource s,boolean c,String slot){
     if(net.neoforged.neoforge.common.NeoForge.EVENT_BUS.post(new SpellPreCastEvent(p,getSpellId(),l,new SchoolType(),s)).isCanceled())return false;
