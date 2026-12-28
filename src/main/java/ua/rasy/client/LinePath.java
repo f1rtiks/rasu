@@ -85,7 +85,7 @@ final class LinePath {
     private double climb(double px, double py, double pz, double left, int deep) {
         double need = -STEEPEST;
         for (double d = 2; d <= Math.min(AHEAD, left - 4); d += d < 40 ? 3 : 6) {
-            double top = roof(px + Math.cos(way) * d, py, pz + Math.sin(way) * d), gap = Math.min(CLEAR, 2 + left * .1);
+            double top = crest(px + Math.cos(way) * d, py, pz + Math.sin(way) * d, way), gap = Math.min(CLEAR, 2 + left * .1);
             if (top < -1e8) return Math.max(need, 0);              // далі не видно: не знижуємось, раптом там гора
             need = Math.max(need, (top + gap - py) / d);
         }
@@ -93,6 +93,22 @@ final class LinePath {
     }
 
     private double goal(int deep, double py) { double t = roof(goalX + .5, py, goalZ + .5); return t < -1e8 ? py - 2 : level.dimensionType().hasCeiling() && deep != RasyNet.Quest.FLAT ? deep : t; }
+
+    /** Найвище місце під лінією та обабіч неї: крона збоку теж її закриває. */
+    private double crest(double px, double py, double pz, double way) {
+        double sx = -Math.sin(way) * 1.5, sz = Math.cos(way) * 1.5;
+        return Math.max(roof(px, py, pz), Math.max(roof(px + sx, py, pz + sz), roof(px - sx, py, pz - sz)));
+    }
+
+    /** На якій відстані від s лінія, опущена на deep, має вже повернутися на свій шлях, щоб не зачепити крон і схилів; не більше за max. */
+    double rise(double s, double deep, double max) {
+        double best = max;
+        for (double d = 3; d < best; d += 2) {
+            double u = s + d, top = crest(x(u), y(u), z(u), Math.atan2(z(u + 1) - z(u - 1), x(u + 1) - x(u - 1))), room = Math.max(0, y(u) - top - 1.5);
+            if (top > -1e8 && room < deep) best = Math.min(best, d / (1 - room / deep));
+        }
+        return Math.max(4, best);
+    }
 
     /** Чи завантажено це місце; hasChunkAt на клієнті завжди каже «так». */
     private boolean known(double px, double pz) { return level.isLoaded(BlockPos.containing(px, level.getSeaLevel(), pz)); }

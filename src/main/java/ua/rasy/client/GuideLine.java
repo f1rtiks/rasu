@@ -56,9 +56,9 @@ public final class GuideLine {
         /** Де починається лінія: у польоті далі від обличчя. */
         double from() { return path.air ? 3 : FROM; }
 
-        /** Наскільки початок лінії в польоті опущено чи піднято, щоб він був під гравцем; до кінця лінії різниця рівно сходить на нуль, тож лінія лишається прямою. */
-        double shift;
-        double y(double u) { return path.y(u) + (path.air ? shift * c1(1 - (u - s) / Math.max(1, head - s)) : 0); }
+        /** Наскільки початок лінії в польоті опущено чи піднято, щоб він був під гравцем; за join блоків різниця рівно сходить на нуль: зазвичай аж на кінці, а перед деревом чи схилом раніше, щоб пройти над ними. */
+        double shift, join;
+        double y(double u) { return path.y(u) + (path.air ? shift * c1(1 - (u - s) / Math.max(1, Math.min(join, head - s))) : 0); }
 
         /** У польоті далека частина товща, щоб її було видно. */
         double wide(double u) { return path.air ? 1 + Math.max(0, u - s) / 110 : 1; }
@@ -310,6 +310,10 @@ public final class GuideLine {
         n.s += (s - n.s) * Math.min(1, dt * 15);
         if (n.path.air) n.shift += (Math.max(at.y - UNDER, n.path.roof(at.x, at.y, at.z) + 1.2) - n.path.y(n.s) - n.shift) * Math.min(1, dt * 4);
         double gap = n.head - n.s;
+        if (n.path.air) {
+            double to = n.shift < 0 ? n.path.rise(n.s, -n.shift, Math.max(4, gap)) : gap;
+            n.join = n.join == 0 ? to : n.join + (to - n.join) * Math.min(1, dt * (to < n.join ? 8 : 1.5));
+        }
         if (gap <= near) n.go = true;
         if (gap >= far - .35) n.go = false;
         // гравець зрізав кут і опинився біля кінця лінії: кінець тікає швидше
