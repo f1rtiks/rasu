@@ -148,7 +148,7 @@ public class Marks extends Stage {
     protected void wrong(Run r) {}
 
     /** Повертає мітку в темний стан. */
-    static void dim(Run r, CompoundTag c, BlockState cold) { c.putInt("lit", 0); r.place(at(c), cold); }
+    public static void dim(Run r, CompoundTag c, BlockState cold) { c.putInt("lit", 0); r.place(at(c), cold); }
 
     private CompoundTag mark(Run r, BlockPos at, double reach) {
         return all(r).stream().filter(c -> !lit(c) && at(c).distSqr(at) <= reach * reach).min(Comparator.comparingDouble(c -> at(c).distSqr(at))).orElse(null);
