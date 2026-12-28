@@ -123,7 +123,7 @@ public final class Moroznyk extends Folk {
                 p.level().scheduleTick(at.immutable(), Blocks.FROSTED_ICE, 60 + p.getRandom().nextInt(60));
             }
         }
-        if (Quests.level(p, TEMPER) > 0) p.setTicksFrozen(0);
+        if (Quests.level(p, TEMPER) > 0) { if (p.getTicksFrozen() > 0) charge(p, FROST); p.setTicksFrozen(0); }
         if (on(p, BLIZZARD) && p.tickCount % 20 == 0) {
             int l = Quests.level(p, BLIZZARD);
             p.serverLevel().sendParticles(ParticleTypes.SNOWFLAKE, p.getX(), p.getY(1), p.getZ(), 200, 3, 1.2, 3, .1);
@@ -144,7 +144,7 @@ public final class Moroznyk extends Folk {
 
     @Override
     public void harm(ServerPlayer p, int tier, LivingIncomingDamageEvent e) {
-        if (e.getSource().is(DamageTypeTags.IS_FREEZING) && Quests.level(p, TEMPER) > 0) { e.setCanceled(true); return; }
+        if (e.getSource().is(DamageTypeTags.IS_FREEZING) && Quests.level(p, TEMPER) > 0) { charge(p, FROST); e.setCanceled(true); return; }
         if (e.getSource().is(DamageTypeTags.IS_FIRE) && tier < MAX_TIER) e.setAmount(e.getAmount() * 2);
         int shell = Quests.level(p, SHELL);
         if (shell == 0 || cooling(p, SHELL) > 0 || p.getHealth() - e.getAmount() > p.getMaxHealth() * .3f || e.getSource().is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return;

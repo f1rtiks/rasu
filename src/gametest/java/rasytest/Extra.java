@@ -38,7 +38,7 @@ final class Extra {
     var l=p.serverLevel(); double hp=p.getMaxHealth();
     if(k==Chort.KIN&&s==Chort.KIN.GATE){ var at=p.blockPosition(); l.setBlockAndUpdate(at.east(),Blocks.CAMPFIRE.defaultBlockState()); l.setBlockAndUpdate(at.south(20),Blocks.CAMPFIRE.defaultBlockState()); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,at.south(20).getCenter()); k.use(p,s.name); ok(p.distanceToSqr(at.south(20).getCenter())<16,"крізь вогонь: "+p.position()); l.setBlockAndUpdate(at.east(),Blocks.AIR.defaultBlockState()); l.setBlockAndUpdate(at.south(20),Blocks.AIR.defaultBlockState()); FolkTest.home(p,l); return; }
     if(s.name.equals("MINE")&&k.id.equals("hremlin")) p.setXRot(90);
-    Sky.skill(p,k,s); Space.skill(p,k,s); k.use(p,s.name); ok(Folk.cooling(p,s)>0,k.id+": навичка "+s.name+" спрацювала");
+    Sky.skill(p,k,s); Space.skill(p,k,s); var foe=Craft.target(p,k,s); k.use(p,s.name); if(foe!=null) foe.discard(); ok(Folk.cooling(p,s)>0,k.id+": навичка "+s.name+" спрацювала");
     if(s==Chort.KIN.DEAL&&k==Chort.KIN){ ok(p.getMaxHealth()==hp-10,"угода забрала 5 сердець"); Quests.data(p).remove("on"); }
     if(s==Vovkulaka.KIN.HOWL&&k==Vovkulaka.KIN) ok(l.getEntitiesOfClass(net.minecraft.world.entity.animal.Wolf.class,p.getBoundingBox().inflate(10)).size()>=3,"вовки прийшли");
   }
@@ -49,7 +49,7 @@ final class Extra {
     if(k==Vovkulaka.KIN){ ok(hp==28,"шкура +4 серця: "+hp); }
     if(k==Chuhaister.KIN){ ok(hp==40,"здоров'я велетня: "+hp); ok(Math.abs(p.getScale()-1.5)<.01,"зріст 1,5: "+p.getScale()); ok(!k.uses(p,5,new ItemStack(Items.BOW)),"лук не для нього"); p.invulnerableTime=0; p.setHealth(40); p.hurt(p.damageSources().magic(),10); ok(Math.abs(p.getHealth()-33)<.01,"опір 30%: "+p.getHealth());
       var at=p.blockPosition().east(3); for(int y=0;y<5;y++) l.setBlockAndUpdate(at.above(y),Blocks.OAK_LOG.defaultBlockState()); for(var b:BlockPos.betweenClosed(at.offset(-1,4,-1),at.offset(1,5,1))) if(l.getBlockState(b).isAir()) l.setBlockAndUpdate(b,Blocks.OAK_LEAVES.defaultBlockState()); p.setItemInHand(InteractionHand.MAIN_HAND,new ItemStack(Items.IRON_AXE)); p.gameMode.destroyBlock(at); ok(l.getBlockState(at.above(4)).isAir(),"дерево впало ціле"); for(var b:BlockPos.betweenClosed(at.offset(-2,0,-2),at.offset(2,7,2))) l.setBlock(b,Blocks.AIR.defaultBlockState(),2); }
-    if(k==Moroznyk.KIN){ p.invulnerableTime=0; p.setHealth(20); p.hurt(p.damageSources().inFire(),4); ok(p.getHealth()==16,"V: вогонь як звичайно: "+p.getHealth()+" "+p.getAbsorptionAmount()+" "+p.getActiveEffects()); p.invulnerableTime=0; p.hurt(p.damageSources().magic(),12); ok(p.getHealth()==16&&p.getAbsorptionAmount()>0,"панцир: "+p.getHealth()+" "+p.getAbsorptionAmount()); }
-    if(k==Chort.KIN){ p.invulnerableTime=0; p.setHealth(20); p.hurt(p.damageSources().inFire(),4); ok(p.getHealth()==20,"вогонь не шкодить"); var z=mob(l,EntityType.PIGLIN,p,2,0); ((Mob)z).setTarget(p); ok(((Mob)z).getTarget()==null,"пігліни свої"); z.discard(); }
+    if(k==Moroznyk.KIN){ p.setTicksFrozen(20); FolkTest.ticks(p); ok(p.getTicksFrozen()==0,"не мерзне"); Craft.released(p,"мороз"); p.invulnerableTime=0; p.setHealth(20); p.hurt(p.damageSources().inFire(),4); ok(p.getHealth()==16,"V: вогонь як звичайно: "+p.getHealth()+" "+p.getAbsorptionAmount()+" "+p.getActiveEffects()); p.invulnerableTime=0; p.hurt(p.damageSources().magic(),12); ok(p.getHealth()==16&&p.getAbsorptionAmount()>0,"панцир: "+p.getHealth()+" "+p.getAbsorptionAmount()); }
+    if(k==Chort.KIN){ p.invulnerableTime=0; p.setHealth(20); p.hurt(p.damageSources().inFire(),4); ok(p.getHealth()==20,"вогонь не шкодить"); Craft.released(p,"вогонь"); var z=mob(l,EntityType.PIGLIN,p,2,0); ((Mob)z).setTarget(p); ok(((Mob)z).getTarget()==null,"пігліни свої"); z.discard(); }
   }
 }

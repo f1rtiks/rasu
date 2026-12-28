@@ -4,7 +4,7 @@ from PIL import Image
 R = 'src/main/resources/assets/rasy/'
 KNACKS = {'upyr': {'bat': 'bat_form'}, 'molfar': {'weather': 'weather'}, 'vovkulaka': {'form': 'form', 'howl': 'howl'},
           'chuhaister': {'thump': 'thump'}, 'moroznyk': {'blizzard': 'blizzard'}, 'chort': {'deal': 'deal', 'gate': 'gate'}, 'avtomat': {'slot': 'slot', 'slot2': 'slot2', 'overload': 'overload'}, 'hremlin': {'bomb': 'bomb', 'mine': 'mine', 'jam': 'jam'},
-          'domovyk': {'path': 'path', 'pantry': 'pantry'}, 'parovyk': {'steam': 'steam', 'jet': 'jet', 'boiler': 'boiler', 'blast': 'blast'}, 'korsar': {'hook': 'hook', 'aboard': 'aboard'}, 'hryfon': {'flap': 'flap', 'tail': 'tail', 'flight': 'flight', 'scream': 'scream'},
+          'domovyk': {'path': 'path', 'pantry': 'pantry'}, 'koval': {'sledge': 'sledge', 'vein': 'vein'}, 'parovyk': {'steam': 'steam', 'jet': 'jet', 'boiler': 'boiler', 'blast': 'blast'}, 'korsar': {'hook': 'hook', 'aboard': 'aboard'}, 'hryfon': {'flap': 'flap', 'tail': 'tail', 'flight': 'flight', 'scream': 'scream'},
           'hromovyk': {'friend': 'friend'}, 'levitan': {'hover': 'hover', 'shove': 'shove', 'own': 'own'},
           'selenit': {'form': 'form'}, 'porozhniak': {'jump': 'jump', 'ghost': 'ghost'}, 'magmar': {'volcano': 'volcano'}}
 INDEX = {'upyr': 0, 'molfar': 2, 'vovkulaka': 3}
