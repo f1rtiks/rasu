@@ -43,22 +43,25 @@ final class LinePath {
 
     // ── у повітрі ──────────────────────────────────────────────────────────
 
-    /** Лінія для польоту: не шукає дороги по землі, а плавно повертає до мети й піднімається над горами. */
+    /** Лінія для польоту: не шукає дороги по землі, а йде до мети прямо й на одній висоті; лише над горами рівно піднімається, а біля мети спускається. */
     boolean air;
     /** Напрям кінця, радіани, його нахил і чи відомо землю попереду. */
     private double way, tilt;
     /** Просвіт над землею, найкрутіший підйом чи спуск і на скільки блоків дивитися вперед. */
-    private static final double CLEAR = 8, STEEPEST = .8, AHEAD = 80;
+    private static final double CLEAR = 8, STEEPEST = .8, AHEAD = 200;
 
-    static LinePath sky(Level level, double px, double py, double pz, double way, double tilt, int goalX, int goalZ) {
+    /** Верх землі під цим місцем. */
+    static double floorAt(Level level, double px, double py, double pz) { return new LinePath(level, BlockPos.containing(px, py, pz), px, pz, 0, 0).roof(px, py, pz); }
+
+    static LinePath sky(Level level, double px, double py, double pz, int goalX, int goalZ) {
         LinePath w = new LinePath(level, BlockPos.containing(px, py, pz), px, pz, goalX, goalZ);
-        w.air = true; w.way = way; w.tilt = Math.max(-.4, Math.min(.4, tilt));
+        w.air = true; w.way = Math.atan2(goalZ + .5 - pz, goalX + .5 - px);
         w.x.add(px); w.y.add(py); w.z.add(pz);
         return w;
     }
 
-    /** Домальовує політ до місця to; glide — нахил, з яким летить гравець, deep — висота мети. */
-    void fly(double to, double glide, int gx, int gz, int deep) {
+    /** Домальовує політ до місця to; deep — висота мети. */
+    void fly(double to, int gx, int gz, int deep) {
         goalX = gx; goalZ = gz;
         double need = 0;
         for (int i = 0; end() < to && !closed; i++) {
@@ -69,12 +72,11 @@ final class LinePath {
             double off = Math.IEEEremainder(Math.atan2(gz + .5 - pz, gx + .5 - px) - way, Math.PI * 2), max = STEP * Math.max(.05, 3 / left);
             way += Math.max(-max, Math.min(max, off));
             if (i % 10 == 0) need = climb(px, py, pz, left, deep);
-            tilt += (Math.max(-STEEPEST, Math.min(STEEPEST, Math.max(need, glide))) - tilt) * .04;
             // спуск починається здалеку, щоб його можна було пролетіти
-            double low = goal(deep, py) + 2 - py;
-            if (left < Math.max(50, -low * 2.5)) tilt += (Math.max(need, Math.max(-1.2, low / left)) - tilt) * .06;
+            double low = goal(deep, py) + 2 - py, flat = left < Math.max(50, -low * 2.5) ? Math.max(-1.2, low / left) : 0;
+            tilt += (Math.min(STEEPEST, Math.max(need, flat)) - tilt) * .1;
             double nx = px + Math.cos(way) * STEP, nz = pz + Math.sin(way) * STEP, top = roof(nx, py, nz);
-            if (top < -1e8 && !level.hasChunkAt(BlockPos.containing(nx, py, nz))) return;          // далі світ ще не завантажено
+            if (top < -1e8 && !known(nx, nz)) return;          // далі світ ще не завантажено
             x.add(nx); y.add(Math.max(py + tilt * STEP, top + 1.5)); z.add(nz);
         }
     }
@@ -82,20 +84,23 @@ final class LinePath {
     /** Найменший нахил, з яким лінія пройде над усім, що попереду. */
     private double climb(double px, double py, double pz, double left, int deep) {
         double need = -STEEPEST;
-        for (double d = 2; d <= Math.min(AHEAD, left - 4); d += 4) {
+        for (double d = 2; d <= Math.min(AHEAD, left - 4); d += d < 40 ? 3 : 6) {
             double top = roof(px + Math.cos(way) * d, py, pz + Math.sin(way) * d), gap = Math.min(CLEAR, 2 + left * .1);
-            // землі ще не видно: не знижуємось, раптом там гора
-            need = Math.max(need, top > -1e8 ? (top + gap - py) / d : 0);
+            if (top < -1e8) return Math.max(need, 0);              // далі не видно: не знижуємось, раптом там гора
+            need = Math.max(need, (top + gap - py) / d);
         }
         return need;
     }
 
     private double goal(int deep, double py) { double t = roof(goalX + .5, py, goalZ + .5); return t < -1e8 ? py - 2 : level.dimensionType().hasCeiling() && deep != RasyNet.Quest.FLAT ? deep : t; }
 
+    /** Чи завантажено це місце; hasChunkAt на клієнті завжди каже «так». */
+    private boolean known(double px, double pz) { return level.isLoaded(BlockPos.containing(px, level.getSeaLevel(), pz)); }
+
     /** Верх землі або дерев; під стелею Незеру — підлога під лінією. -1e9, поки не завантажено. */
-    private double roof(double px, double py, double pz) {
+    double roof(double px, double py, double pz) {
         BlockPos at = BlockPos.containing(px, py, pz);
-        if (!level.hasChunkAt(at)) return -1e9;
+        if (!known(px, pz)) return -1e9;
         if (!level.dimensionType().hasCeiling()) return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
         BlockPos.MutableBlockPos q = at.mutable();
         boolean solid = !level.getBlockState(q).getCollisionShape(level, q).isEmpty();

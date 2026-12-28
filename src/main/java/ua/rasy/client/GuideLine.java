@@ -54,7 +54,14 @@ public final class GuideLine {
         }
 
         /** Де починається лінія: у польоті далі від обличчя. */
-        double from() { return path.air ? 5 : FROM; }
+        double from() { return path.air ? 3 : FROM; }
+
+        /** Наскільки початок лінії в польоті опущено чи піднято, щоб він був під гравцем; до кінця лінії різниця рівно сходить на нуль, тож лінія лишається прямою. */
+        double shift;
+        double y(double u) { return path.y(u) + (path.air ? shift * c1(1 - (u - s) / Math.max(1, head - s)) : 0); }
+
+        /** У польоті далека частина товща, щоб її було видно. */
+        double wide(double u) { return path.air ? 1 + Math.max(0, u - s) / 110 : 1; }
 
         /** Товщина в точці: розриви, тонший початок біля гравця й кінець. */
         double size(double u) {
@@ -85,8 +92,6 @@ public final class GuideLine {
     private static int gy = RasyNet.Quest.FLAT;
     private static int[] demo;
     private static Vec3 was;
-    /** Згладжена швидкість гравця, блоків за секунду. */
-    private static Vec3 pace = Vec3.ZERO;
     private static Level world;
     private static long last;
 
@@ -135,13 +140,13 @@ public final class GuideLine {
 
     /** Скільки тактів поспіль під ногами немає землі. */
     private static int aloft;
-    /** На скільки секунд польоту вперед видно лінію, найбільша її довжина й відхід, після якого вона росте заново. */
-    private static final double SOON = 1.8, LONG = 64, DRIFT = 24;
+    /** Довжина лінії в польоті й відхід убік та за висотою, після якого вона росте заново. */
+    private static final double LONG = 160, DRIFT = 24, SINK = 32, UNDER = 4;
 
     /** Елітри, літальні навички, корабель чи дракон; звичайний стрибок або падіння зі сходинки не рахується. */
     private static boolean flying(LocalPlayer p) {
         var ride = p.getRootVehicle();
-        if (p.isFallFlying() || p.getAbilities().flying && LinePath.start(p.level(), p.blockPosition()) == null) aloft = 25;
+        if (p.isFallFlying() || p.getAbilities().flying) aloft = LinePath.start(p.level(), p.blockPosition()) == null ? 25 : aloft + 2;      // підстрибнув над самою землею — ще не політ
         else if (ride.onGround() || ride.isInWater() || p.onClimbable() || LinePath.start(p.level(), p.blockPosition()) != null) aloft = 0;
         else aloft++;
         return aloft >= 25;
@@ -151,29 +156,24 @@ public final class GuideLine {
     private static void sky(LocalPlayer p) {
         search = null;
         if (now == null || !now.path.air || strayed(p)) {
-            Vec3 v = was == null || pace.horizontalDistance() < .5 ? p.getLookAngle() : pace;
-            double flat = Math.max(.01, v.horizontalDistance());
-            LinePath w = LinePath.sky(p.level(), p.getX(), p.getY() - .6, p.getZ(), Math.atan2(v.z, v.x), v.y / flat, gx, gz);
+            LinePath w = LinePath.sky(p.level(), p.getX(), Math.max(p.getY() - UNDER, low(p)), p.getZ(), gx, gz);
             melt();
             now = new Line(w);
             now.speed = speed;
-            w.fly(span() + HIDDEN, glide(), gx, gz, gy);
-            now.head = Math.min(w.end(), span() * .4);
+            w.fly(LONG + HIDDEN, gx, gz, gy);
+            now.head = Math.min(w.end(), LONG * .4);
             unseen = 0;
         }
-        now.path.fly(now.head + HIDDEN + speed * .3, glide(), gx, gz, gy);
+        now.path.fly(now.head + HIDDEN + speed * .3, gx, gz, gy);
     }
+
+    /** Найнижче місце для лінії під гравцем. */
+    private static double low(LocalPlayer p) { return LinePath.floorAt(p.level(), p.getX(), p.getY(), p.getZ()) + 1.2; }
 
     private static boolean strayed(LocalPlayer p) {
         LinePath w = now.path;
-        return Math.hypot(Math.hypot(p.getX() - w.x(now.s), p.getZ() - w.z(now.s)), p.getY() - w.y(now.s)) > DRIFT;
+        return Math.hypot(p.getX() - w.x(now.s), p.getZ() - w.z(now.s)) > DRIFT || Math.abs(p.getY() - UNDER - w.y(now.s)) > SINK;
     }
-
-    /** Нахил польоту гравця: лінія тримається його висоти, доки не заважають гори. */
-    private static double glide() { return speed < 2 ? 0 : Math.max(-.25, Math.min(0, pace.y / Math.max(1, pace.horizontalDistance()))); }
-
-    /** Довжина лінії попереду: у повітрі більша, бо летять швидко. */
-    private static double span() { return Math.max(30, Math.min(LONG, speed * SOON)); }
 
     /** Приземлився: повітряна лінія тане, щойно знайдено дорогу по землі. */
     private static void land(LocalPlayer p) { lost = true; seek(p); if (begin == null) search = null; }
@@ -207,7 +207,7 @@ public final class GuideLine {
         Vec3 eye = p.getEyePosition();
         double to = Math.min(l.head, l.path.end());
         for (double u = Math.min(to, l.s + FROM); u <= to; u += 1.5) {
-            Vec3 at = new Vec3(l.path.x(u), l.path.y(u) + .3, l.path.z(u));
+            Vec3 at = new Vec3(l.path.x(u), l.y(u) + .3, l.path.z(u));
             if (p.level().clip(new ClipContext(eye, at, ClipContext.Block.VISUAL, ClipContext.Fluid.NONE, p)).getType() == HitResult.Type.MISS) return true;
         }
         return false;
@@ -296,19 +296,19 @@ public final class GuideLine {
         if (was != null && dt > 0) {
             double v = Math.hypot(at.x - was.x, at.z - was.z) / dt;
             speed += (Math.min(v, 40) - speed) * Math.min(1, dt * 6);
-            pace = pace.lerp(at.subtract(was).scale(1 / dt), Math.min(1, dt * 3));
         }
         was = at;
         if (old != null && (old.k -= dt / MELT) <= 0) old = null;
         Line n = now;
         if (n == null) return;
-        double best = 1e9, s = n.s, far = n.path.air ? span() : FAR, near = n.path.air ? far * .75 : NEAR;
+        double best = 1e9, s = n.s, far = n.path.air ? LONG : FAR, near = n.path.air ? far - 6 : NEAR;
         // гравець може йти осторонь і зрізати кут, тож дивимось далеко вперед, але дальше місце має бути помітно ближчим
-        for (double u = Math.max(0, n.s - 3); u <= Math.min(n.path.end(), n.s + far + near); u += .1) {
+        for (double u = Math.max(0, n.s - 3); u <= Math.min(n.path.end(), n.s + (n.path.air ? 40 : far + near)); u += n.path.air ? .4 : .1) {
             double d = Math.hypot(n.path.x(u) - at.x, n.path.z(u) - at.z) + .3 * Math.max(0, Math.abs(u - n.s) - 1);
             if (d < best) { best = d; s = u; }
         }
         n.s += (s - n.s) * Math.min(1, dt * 15);
+        if (n.path.air) n.shift += (Math.max(at.y - UNDER, n.path.roof(at.x, at.y, at.z) + 1.2) - n.path.y(n.s) - n.shift) * Math.min(1, dt * 4);
         double gap = n.head - n.s;
         if (gap <= near) n.go = true;
         if (gap >= far - .35) n.go = false;
@@ -435,18 +435,18 @@ public final class GuideLine {
 
     private static void draw(BufferBuilder b, Line l, Vec3 c) {
         int look = OverlayConfig.LINE_VARIANT.get() - 1, color = Races.ALL[Math.max(0, InventoryButton.race())].color;
-        double big = OverlayConfig.LINE_SIZE.get() / 100.0 * (l.path.air ? 3.5 : 1), from = l.s + l.from(), to = Math.min(l.head, l.path.end());
+        double big = OverlayConfig.LINE_SIZE.get() / 100.0 * (l.path.air ? 3.5 : 1), grid = l.path.air ? 2 : 8, from = l.s + l.from(), to = Math.min(l.head, l.path.end());
         if (to <= from) return;
         if (look == 2) { cubes(b, l, c, color, big, from, to); return; }
         double wide = big * (look == 1 ? .055 : .115), tall = big * (look == 1 ? .1 : .15);
         int cells = look == 1 ? 2 : 4;
         double[][] prev = null;
         double pu = 0;
-        for (double u = from; ; u = Math.min(to, (Math.floor(u * 8 + 1e-6) + 1) / 8)) {
-            double k = l.size(u);
+        for (double u = from; ; u = Math.min(to, (Math.floor(u * grid + 1e-6) + 1) / grid)) {
+            double k = l.size(u) * l.wide(u);
             double[][] cut = null;
             if (k > .02) {
-                double a = l.path.turn(u), w = wide * k, h = tall * k, x = l.path.x(u) - c.x, z = l.path.z(u) - c.z, y = l.path.y(u) - c.y + LIFT + (tall - h) * .3, nx = -Math.sin(a) * w, nz = Math.cos(a) * w;
+                double a = l.path.turn(u), w = wide * k, h = tall * k, x = l.path.x(u) - c.x, z = l.path.z(u) - c.z, y = l.y(u) - c.y + LIFT + (tall - h) * .3, nx = -Math.sin(a) * w, nz = Math.cos(a) * w;
                 cut = new double[][]{{x - nx, y, z - nz}, {x - nx, y + h, z - nz}, {x + nx, y + h, z + nz}, {x + nx, y, z + nz}};
             }
             if (prev != null && cut != null) {
@@ -472,11 +472,12 @@ public final class GuideLine {
     /** Кубики різного розміру, що ледь гойдаються. */
     private static void cubes(BufferBuilder b, Line l, Vec3 c, int color, double big, double from, double to) {
         // на урвищі кубиків більше, щоб між ними не було дірок
-        for (int i = (int) Math.ceil(from * 4); i < to * 4; i++) for (int more = (int) Math.max(1, Math.min(16, Math.abs(l.path.y((i + 1) / 4.0) - l.path.y(i / 4.0)) / .3)), part = 0; part < more; part++) {
-            double u = (i + part / (double) more) / 4, k = l.size(u) * ease((to - u) / .9) * ease((u - from) / .5);
+        double per = l.path.air ? 1 : 4;
+        for (int i = (int) Math.ceil(from * per); i < to * per; i++) for (int more = (int) Math.max(1, Math.min(16, Math.abs(l.y((i + 1) / per) - l.y(i / per)) / (l.path.air ? 1 : .3))), part = 0; part < more; part++) {
+            double u = (i + part / (double) more) / per, k = l.size(u) * ease((to - u) / .9) * ease((u - from) / .5);
             if (k < .12) continue;
-            double a = l.path.turn(u), cos = Math.cos(a), sin = Math.sin(a), s = big * (.085 + .035 * hash(i % 97, 2)) * (.35 + .65 * k), off = .09 * (hash(i % 89, 5) - .5);
-            double x = l.path.x(u) - c.x, z = l.path.z(u) - c.z, y = l.path.y(u) - c.y + LIFT + .025 + .02 * Math.sin(time * 2.2 + i * .7);
+            double a = l.path.turn(u), cos = Math.cos(a), sin = Math.sin(a), s = big * (.085 + .035 * hash(i % 97, 2)) * (.35 + .65 * k) * l.wide(u), off = .09 * (hash(i % 89, 5) - .5);
+            double x = l.path.x(u) - c.x, z = l.path.z(u) - c.z, y = l.y(u) - c.y + LIFT + .025 + .02 * Math.sin(time * 2.2 + i * .7);
             for (int[] f : BOX) {
                 double[][] v = new double[4][];
                 for (int q = 0; q < 4; q++) { double dx = (f[q * 3] * 2 - 1) * s, dz = (f[q * 3 + 2] * 2 - 1) * s + off; v[q] = new double[]{x + dx * cos - dz * sin, y + f[q * 3 + 1] * s * 2, z + dx * sin + dz * cos}; }
