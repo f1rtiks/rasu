@@ -98,7 +98,7 @@ def brigand(name, bow):
     for n in ('leg_r', 'leg_l'): r.limb(n, 'shin' + n[3:], 0, -12, 0, 4, 12, 4, lambda s: s.base('#8a2a26' if not bow else '#4a4438', 'cloth').band(6, 10, '#d8ccb0', 'cloth').band(10, 12, '#5b3b24', 'leather'), 6); r.cube('shin' + n[3:], 0, -6, 2.6, 3, 1, 2, lambda s: s.base('#5b3b24', 'leather'))
     P = {'i': '#8e949c', 'w': '#e8eef6', 'b': '#7a5230', 'g': GOLD, 's': '#d8d0b8', 'd': '#4a3020'}
     if bow:
-        r.sprite('fore_r', ['.....ww.', '...bb...', '.sb.....', '.s.b....', '.s.bb...', '.s..b...', '.s..bi..', '.s..b...', '.s.bb...', '.s.b....', '.sb.....', '...bb...', '.....ww.'], P, (0, -15.4, -3), (1.57, 0, 0), name='bow')
+        r.sprite('fore_r', ['.....ww.', '...bb...', '.sb.....', '.s.b....', '.s.bb...', '.s..b...', '.s..bi..', '.s..b...', '.s.bb...', '.s.b....', '.sb.....', '...bb...', '.....ww.'], P, (0, 1, -6.5), (1.57, 0, 0), name='bow')
         r.part('quiver', 'body', (0, 5, -3.6), (0, 0, .5)); r.cube('quiver', 0, -5, 0, 4, 10, 3, lambda s: s.base('#6a3a24', 'leather').band(1, 2, GOLD)); [r.cube('quiver', x, 5, 0, 1, 3, 1, lambda s: s.base('#e8e0cc', 'fur')) for x in (-1, 0, 1)]
     else: r.sprite('fore_r', BARTKA, P, (0, -8.6, -4), (.4, 0, 0), name='axe')
     r.save()

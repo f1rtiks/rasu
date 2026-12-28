@@ -186,11 +186,11 @@ final class Chuhaister extends Act {
             case 0 -> { q.r("side1", 0, 0, x.sn(1.3, .02)).r("side-1", 0, 0, x.sn(1.3, -.02, 1)).r("flag", 0, .2 + x.sn(3.1, .35), 0).s("flag", 1 - .1 * Math.abs(x.sn(3.1, 1)), 1, 1); Rig.of("tent").still(x, q); }
             case 1 -> {
                 Rig.of("hearth").still(x, q);
-                if (x.melt == null) x.fire(0, 4, 0, 1.15);
-                x.glow("#ff9a3a", 0, 10, 0, 120, .5 + x.sn(7, .06) + x.sn(11, .05));
+                x.fire(0, 3, 0, 1.3);
+                x.glow("#ff9a3a", 0, 24, 0, 52, .3 + x.sn(7, .05) + x.sn(11, .04));
                 for (int i = 0; i < 12; i++) { double u = x.loop(i, .5); x.spark("#ffb43a", (rnd(i, 1) - .5) * 14 + x.sn(2, 3, i), 10 + u * 56, (rnd(i, 2) - .5) * 14, 2 * (1 - u)); }
             }
-            default -> { double a = x.sn(1.4, .05); q.r("bell", 0, 0, a).r("clapper", 0, 0, -a * 2); Rig.of("bellrack").still(x, q); x.glow("#ffd84a", 0, 14, 0, 70, .22 + x.sn(2, .06)); for (int i = 0; i < 6; i++) { double u = x.loop(i, .4); x.spark("#ffe9a0", (rnd(i, 1) - .5) * 20, 8 + u * 22, (rnd(i, 2) - .5) * 20, 1.8 * Math.sin(u * 3.14)); } }
+            default -> { double a = x.sn(1.4, .05); q.r("bell", 0, 0, a).r("clapper", 0, 0, -a * 2); Rig.of("bellrack").still(x, q); x.glow("#ffd84a", 0, 16, 0, 34, .2 + x.sn(2, .06)); for (int i = 0; i < 6; i++) { double u = x.loop(i, .4); x.spark("#ffe9a0", (rnd(i, 1) - .5) * 20, 8 + u * 22, (rnd(i, 2) - .5) * 20, 1.8 * Math.sin(u * 3.14)); } }
         }
         x.out();
     }
@@ -248,7 +248,7 @@ final class Chuhaister extends Act {
         } else if (p.now.kind() == BELT) {                          // камінь сестри: чим вище, тим ширше розплющені очі
             double open = new double[]{.2, .45, .7, 1}[Math.min(3, p.now.n())] * (Math.sin(x(b).t * 1.3) > .97 ? .1 : 1);
             Pix x = b.torso();
-            x.in(0, -3, -7).ry(Math.PI).size(Math.max(.01, p.shown(pt)));
+            x.in(0, 2, 7.5).size(Math.max(.01, p.shown(pt)) * .76);
             Rig.of("sisterstone").still(x, new Moves.Pose().s("lid1", 1, Math.max(.02, 1 - open), 1).s("lid-1", 1, Math.max(.02, 1 - open), 1));
             x.glow("#d8ff7a", 0, 9, 8, 30, .35 * open);
             x.out(); x.out();
@@ -263,8 +263,10 @@ final class Chuhaister extends Act {
             m.leftArm.xRot += (-2.5f - m.leftArm.xRot) * k; m.rightArm.xRot += (-2.5f - m.rightArm.xRot) * k; m.leftArm.zRot += (-.5f + a * .1f) * k; m.rightArm.zRot += (.5f + a * .1f) * k;
             if (!m.crouching) { Poses.bent(m); m.body.zRot += a * .07f * k; }
         } else if (p.now.kind() == BELT) {
-            m.leftArm.xRot -= .7f; m.rightArm.xRot -= .7f;
-            if (p.now.n() == 2 && p.a > .3) m.leftArm.xRot = -1.8f;   // затуляється від вітру
+            float k = (float) p.shown(pt);                         // обидві руки тримають камінь перед собою
+            m.leftArm.xRot += (-1 - m.leftArm.xRot) * k; m.rightArm.xRot += (-1 - m.rightArm.xRot) * k;
+            m.leftArm.yRot += (.08f - m.leftArm.yRot) * k; m.rightArm.yRot += (-.08f - m.rightArm.yRot) * k;
+            if (p.now.n() == 2 && p.a > .3) { m.leftArm.xRot = -1.9f; m.leftArm.yRot = .55f; }   // затуляється від вітру
         }
     }
 
@@ -328,7 +330,7 @@ final class Chuhaister extends Act {
         double u = a == null ? 0 : a.s(pt), k = Math.max(.05, p.shown(pt));
         Moves.State o = Rig.state(m);
         o.n = p.now.n();
-        x.hurt = m.hurtTime > 0;
+        x.hurt = m.hurtTime > 0 && m.isAlive();
         x.light = LightTexture.pack(Math.max(7, LightTexture.block(x.light)), LightTexture.sky(x.light));
         x.ry(Kit.body(m, pt));
         x.in(0, 0, 0).size(1.12 * k); Rig.of("rival").draw(m, x, pt, move, u); x.out();

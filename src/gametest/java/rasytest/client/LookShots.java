@@ -221,7 +221,7 @@ public class LookShots {
       add(1,()->{ mc.options.hideGui=false; mc.options.gamma().set(.5); mc.options.fov().set(70); });
     }
     // ── показ: Вовкулака, справжні квести ──
-    if(only.contains("vovk1")||only.contains("vovk2")||only.contains("vovk3")||only.contains("vovk4")){
+    if(only.contains("vovk1")||only.contains("vovk2")||only.contains("vovk3")||only.contains("vovk4")||only.stream().anyMatch(z->z.startsWith("chuh"))){
       java.util.function.BiConsumer<Integer,String> film=(n,name)->{ for(int i=0;i<n;i++){ int q=i; add(1,()->shot("look_"+name+(1000+q))); } };
       java.util.function.BiConsumer<ServerPlayer,String> cmd=(p,c)->p.server.getCommands().performPrefixedCommand(p.server.createCommandSourceStack().withSuppressedOutput(),c);
       var EYES=net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES; java.util.function.Function<ServerPlayer,ua.rasy.folk.Run> R=ua.rasy.folk.Trail::of;
@@ -233,9 +233,9 @@ public class LookShots {
       // стрибок через пеньок уздовж z
       java.util.function.IntConsumer hop=q->{ if(q<26) srv(p->{ double u=q/25.0; p.connection.teleport(O.getX()+.5,O.getY()+Math.max(0,Math.sin(Math.min(1,Math.max(0,(u-.2)/.65))*Math.PI)*1.75),O.getZ()+.5-3.2+6.4*u,0,0); }); };
       java.util.function.Function<ServerPlayer,List<Mob>> foes=p->R.apply(p)==null?List.of():R.apply(p).mine(64);
-      add(40,()->{ mc.options.hideGui=true; mc.options.fov().set(62); mc.options.gamma().set(1.0); srv(p->{ for(String g:List.of("doMobSpawning","doDaylightCycle","doWeatherCycle","doMobLoot")) cmd.accept(p,"gamerule "+g+" false"); cmd.accept(p,"kill @e[type=slime]"); p.setInvulnerable(true); p.getInventory().clearContent(); time(p,13350);
+      add(40,()->{ mc.options.hideGui=true; mc.options.fov().set(62); mc.options.gamma().set(1.0); srv(p->{ for(String g:List.of("doMobSpawning","doDaylightCycle","doWeatherCycle","doMobLoot")) cmd.accept(p,"gamerule "+g+" false"); cmd.accept(p,"kill @e[type=slime]"); p.setInvulnerable(true); p.getInventory().clearContent(); time(p,only.contains("chuh3")?13900:only.stream().anyMatch(z->z.startsWith("chuh"))?6500:13350);
         for(int i=0;i<34;i++){ double q=i*.185; int d=21+i*7%6; cmd.accept(p,"place feature minecraft:"+(i%3==0?"pine":"spruce")+" "+(O.getX()+(int)(Math.sin(q)*d))+" "+O.getY()+" "+(O.getZ()+(int)(Math.cos(q)*d))); }
-        for(int x=-30;x<=30;x++) for(int z=-30;z<=30;z++){ var b=o(x,z); if(p.level().getBlockState(b).isAir()&&p.level().getBlockState(b.below()).is(Blocks.GRASS_BLOCK)&&(x*7+z*13&7)!=3) p.serverLevel().setBlock(b,Blocks.SNOW.defaultBlockState(),2); } }); });
+        if(!only.stream().anyMatch(z->z.startsWith("chuh"))) for(int x=-30;x<=30;x++) for(int z=-30;z<=30;z++){ var b=o(x,z); if(p.level().getBlockState(b).isAir()&&p.level().getBlockState(b.below()).is(Blocks.GRASS_BLOCK)&&(x*7+z*13&7)!=3) p.serverLevel().setBlock(b,Blocks.SNOW.defaultBlockState(),2); } }); });
       if(only.contains("vovk1")){
         java.util.function.IntConsumer ghost=n->srv(p->{ var r=R.apply(p); foes.apply(p).forEach(Entity::discard); r.s().remove("w"); r.s().putInt("n",n); r.s().remove("over"); });
         add(100,()->srv(p->race(p,"vovkulaka",1))); add(170,()->srv(p->{ System.out.println("[UI] I "+Quests.quest(p)+Quests.start(p)); var r=R.apply(p); r.m.putLong("stump",O.asLong()); for(int x=-3;x<4;x++) for(int z=-3;z<4;z++) p.serverLevel().setBlock(o(x,z),Blocks.AIR.defaultBlockState(),2); r.next(); System.out.println("[UI] сходинка "+r.stage()); }));
@@ -282,6 +282,47 @@ public class LookShots {
         add(40,()->boss.accept(new double[]{0,3.6,34,0,0})); film.accept(64,"ye0"); add(1,()->boss.accept(new double[]{0,8,38,0,0})); film.accept(60,"ye1"); add(1,()->boss.accept(new double[]{0,9,38,1,0})); film.accept(70,"ye2"); add(1,()->{ boss.accept(new double[]{2,8,36,1,1}); }); film.accept(100,"ye3");
         // серце
         add(1,()->side.accept(new double[]{-6.5,2,1.5,0,1.5,3})); add(1,()->srv(p->{ foes.apply(p).forEach(Entity::discard); Quests.cancel(p); eye.accept(new double[]{0,0,0,0,1.2,6}); })); add(70,()->srv(p->Look.show(p,Look.from(Look.HEARTED,O.getBottomCenter().add(0,1.2,6),p.position().add(0,1.2,0)).n(1)))); film.accept(60,"yf"); add(1,camOff);
+      }
+      java.util.function.BiConsumer<ServerPlayer,String> to=(p,n)->{ var r=R.apply(p); for(int i=0;i<12&&r!=null&&!r.stage().getClass().getSimpleName().equals(n);i++){ r.next(); r=R.apply(p); } System.out.println("[UI] сходинка "+(r==null?null:r.stage())); };
+      Runnable quit=()->srv(p->{ Quests.cancel(p); foes.apply(p).forEach(Entity::discard); p.removeAllEffects(); p.getInventory().clearContent(); });
+      if(only.contains("chuh1")){
+        add(100,()->srv(p->race(p,"chuhaister",1))); add(120,()->{});
+        // слід, тупіт, сестра
+        add(1,()->{ hold(p->Look.show(p,Look.at(Look.TRACK,o(0,3)).yaw(20).v(0,1),Look.at(Look.TRACK,o(-2,11)).yaw(20).v(0,1))); side.accept(new double[]{-4.6,3.4,-3.6,.4,.3,4.5}); eye.accept(new double[]{4,0,-1,0,.6,4}); }); add(30,camOn); film.accept(40,"ea0"); add(1,()->{ hold(p->Look.show(p,Look.at(Look.TRACK,o(0,3)).yaw(20).v(1,1),Look.at(Look.TRACK,o(-2,11)).yaw(20).v(0,1))); srv(p->Look.show(p,Look.at(Look.STOMPED,o(0,3)))); }); film.accept(90,"ea1");
+        add(1,()->{ hold(p->{}); side.accept(new double[]{-3.5,2.2,-7.5,0,2.6,4}); eye.accept(new double[]{1.6,0,-2,0,3,4}); }); add(70,()->{}); for(int i=0;i<150;i++){ int q=i; add(1,()->{ if(q%20==0) srv(p->Look.show(p,Look.at(Look.SISTER,o(0,4)).n(0).yaw(180).age(q))); shot("look_eb"+(1000+q)); }); }
+        add(1,()->side.accept(new double[]{-7.5,3.4,-9,0,3.8,4})); add(90,()->{}); for(int i=0;i<220;i++){ int q=i; add(1,()->{ if(q%20==0) srv(p->Look.show(p,Look.at(Look.SISTER,o(0,4)).n(1).yaw(180).age(q))); shot("look_ec"+(1000+q)); }); }
+        // брили, пояси, навички
+        add(1,()->side.accept(new double[]{-6,3,-7,0,1.6,2})); add(80,()->srv(p->Look.show(p,Look.at(Look.ROCK,o(0,2)),Look.at(Look.ROCK,o(3,4))))); film.accept(50,"ed0"); add(20,()->srv(p->{ Look.show(p,Look.at(Look.THUMPED,O.getBottomCenter().add(0,0,2))); })); film.accept(30,"ed1");
+        add(20,()->srv(p->Look.show(p,Look.at(Look.TIMBER,o(-1,5)).n(net.minecraft.world.level.block.Block.getId(Blocks.SPRUCE_LOG.defaultBlockState())).v(8,net.minecraft.world.level.block.Block.getId(Blocks.SPRUCE_LEAVES.defaultBlockState())).yaw(-90)))); film.accept(50,"ed2");
+        add(1,()->{ camOff.run(); cam(CameraType.THIRD_PERSON_FRONT); eye.accept(new double[]{0,0,-4,0,1.6,20}); }); for(int n=0;n<4;n++){ int k=n; add(1,()->hold(p->Look.show(p,Look.on(Look.BELT,p).n(k).v(k>1?1:.1,0).yaw(60)))); add(40,()->{}); film.accept(20,"ee"+k); } add(1,()->{ cam(CameraType.THIRD_PERSON_BACK); hold(p->Look.show(p,Look.on(Look.BELT,p).n(3).v(.1,0).yaw(60))); }); add(20,()->{}); film.accept(30,"ef"); {} add(1,()->{ hold(p->{}); cam(CameraType.FIRST_PERSON); });
+      }
+      if(only.contains("chuh2")){
+        add(100,()->srv(p->race(p,"chuhaister",1))); add(120,()->srv(p->{ Quests.data(p).putBoolean("first",true); eye.accept(new double[]{0,0,0,0,1.6,9}); System.out.println("[UI] II "+Quests.quest(p)+Quests.start(p)+" "+R.apply(p)); }));
+        add(20,()->srv(p->{ var r=R.apply(p); r.m.putLong("belfry",o(0,24).asLong()); to.accept(p,"Camp"); }));
+        java.util.function.IntConsumer place=n->srv(p->{ var r=R.apply(p); var c=r.s(); if(!c.contains("bell")){ System.out.println("[UI] не табір "+r.stage()); return; } p.serverLevel().setBlock(BlockPos.of(c.getLong("bell")),Blocks.AIR.defaultBlockState(),2); c.putLong("bell",o(2,9).asLong()); r.place(o(2,9),Rasy.MARK.get().defaultBlockState()); c.putLong("tent",o(-4,12).asLong()); c.putLong("fire",o(-1,9).asLong()); c.putDouble("turn",180); int i=0; for(Mob m:foes.apply(p)){ m.setNoAi(true); m.moveTo(O.getX()+.5+(i-1.5)*2.4,O.getY(),O.getZ()+6.5+i%2,170+i*8,0); m.setYBodyRot(170+i*8); m.setYHeadRot(170+i*8); i++; } System.out.println("[UI] опришків "+i); });
+        add(1,()->{ place.accept(0); side.accept(new double[]{0,2,-.4,0,1.3,7}); eye.accept(new double[]{0,0,-3,0,1.6,9}); }); add(60,camOn); film.accept(70,"fa0"); add(1,()->srv(p->foes.apply(p).forEach(m->{ m.setNoAi(false); m.setAggressive(true); }))); film.accept(60,"fa1");
+        // другий табір: отаман
+        add(1,()->srv(p->{ foes.apply(p).forEach(Entity::discard); var r=R.apply(p); r.next(); r=R.apply(p); to.accept(p,"Camp"); })); add(20,()->place.accept(1));
+        Consumer<double[]> boss=v->srv(p->{ var r=R.apply(p); for(Mob m:foes.apply(p)) if(m!=r.entity("boss")) m.discard(); if(!(r.entity("boss") instanceof Mob m)){ System.out.println("[UI] нема отамана"); return; } m.setNoAi(false); m.teleportTo(O.getX()+.5+v[0],O.getY(),O.getZ()+.5+v[1]); m.setHealth((float)(m.getMaxHealth()*v[2])); r.s().putInt("move",0); r.s().putInt("t",(int)v[3]); eye.accept(new double[]{0,0,0,v[0],1.4,v[1]}); });
+        add(1,()->{ side.accept(new double[]{-6.4,1.9,2.4,0,1.2,4}); boss.accept(new double[]{0,8,1,50}); }); film.accept(70,"fb0"); add(1,()->{ side.accept(new double[]{-3,1.8,1.6,0,1.3,5}); boss.accept(new double[]{0,5.5,.4,56}); }); film.accept(60,"fb1"); add(1,()->boss.accept(new double[]{0,2.6,.9,0})); film.accept(60,"fb2");
+        // дзвін на плечах
+        add(1,()->{ camOff.run(); srv(p->{ foes.apply(p).forEach(Entity::discard); var r=R.apply(p); to.accept(p,"Haul"); eye.accept(new double[]{0,0,-4,0,1.6,20}); }); cam(CameraType.THIRD_PERSON_BACK); }); add(40,()->mc.options.keyUp.setDown(true)); for(int i=0;i<110;i++){ int q=i; add(1,()->{ if(q<80) mc.player.setYRot((float)(Math.sin(q*.2)*28)); if(q==80){ still.run(); cam(CameraType.THIRD_PERSON_FRONT); } shot("look_fc"+(1000+q)); }); }
+        add(1,()->{ still.run(); side.accept(new double[]{-6,3,14,0,2.6,23}); srv(p->{ var r=R.apply(p); r.m.putInt("hung",1); eye.accept(new double[]{0,0,20.5,0,2,24}); }); }); add(30,camOn); for(int i=0;i<200;i++){ int q=i; add(1,()->{ if(q==20) srv(p->{ var r=R.apply(p); System.out.println("[UI] дзвін "+r.stage()+" "+r.m.getInt("hung")); if(!r.stage().getClass().getSimpleName().equals("Peal")) r.next(); }); shot("look_fd"+(1000+q)); }); } add(1,camOff);
+      }
+      if(only.contains("chuh3")){
+        add(100,()->srv(p->race(p,"chuhaister",2))); add(120,()->srv(p->{ eye.accept(new double[]{0,0,0,0,1.6,9}); System.out.println("[UI] III "+Quests.quest(p)+Quests.start(p)); }));
+        add(10,()->srv(p->to.accept(p,"Dance"))); add(1,()->side.accept(new double[]{-9,5.2,-10.5,0,.8,0})); add(40,camOn); film.accept(80,"ga");
+        add(1,()->srv(p->{ R.apply(p).next(); to.accept(p,"Dance"); eye.accept(new double[]{0,0,0,0,1.6,9}); })); add(20,()->{}); film.accept(100,"gb"); add(1,()->srv(p->{ R.apply(p).next(); to.accept(p,"Dance"); eye.accept(new double[]{0,0,0,0,1.6,9}); })); add(20,()->side.accept(new double[]{-6.4,4.2,-7,0,.4,0})); film.accept(130,"gc");
+        add(1,()->srv(p->{ var r=R.apply(p); var c=r.s(); c.putInt("clock",c.getInt("clock")/2+1+1); while(c.getInt("clock")*2<1) break; System.out.println("[UI] годинник "+c.getInt("clock")); })); add(60,()->{ camOff.run(); cam(CameraType.FIRST_PERSON); srv(p->{ int i=0; for(Mob m:foes.apply(p)){ m.setNoAi(i>1); m.teleportTo(O.getX()+.5+(i-1.5)*2.2,O.getY(),O.getZ()+5.5+i%2); i++; } System.out.println("[UI] масок "+i); eye.accept(new double[]{0,0,0,0,1.4,6}); }); }); film.accept(70,"gd");
+      }
+      if(only.contains("chuh4")){
+        add(100,()->srv(p->race(p,"chuhaister",3))); add(120,()->srv(p->{ eye.accept(new double[]{0,0,0,0,1.6,9}); System.out.println("[UI] IV "+Quests.quest(p)+Quests.start(p)); to.accept(p,"Rival"); }));
+        Consumer<double[]> riv=v->srv(p->{ var r=R.apply(p); if(r==null||!(r.entity("foe") instanceof Mob m)){ System.out.println("[UI] нема суперника"); return; } m.setNoAi(false); m.setHealth(m.getMaxHealth()); m.teleportTo(O.getX()+.5+v[0],O.getY(),O.getZ()+.5+v[1]); r.s().putInt("move",0); r.s().putInt("held",0); r.s().putInt("t",36); r.s().putInt("count",(int)v[2]); r.s().putInt("plates",(int)v[3]); eye.accept(new double[]{v[4],0,v[5],v[0],1.6,v[1]}); });
+        add(60,()->{ side.accept(new double[]{-8.5,2.8,-3.5,0,1.7,3}); riv.accept(new double[]{0,10,0,3,0,-2}); srv(p->{ var r=R.apply(p); if(r!=null) r.s().putInt("t",-200); }); }); add(10,camOn); film.accept(110,"ha");
+        add(1,()->riv.accept(new double[]{0,4.6,1,3,0,-.4})); film.accept(60,"hb0"); add(1,()->riv.accept(new double[]{0,2.6,0,3,0,-.4})); film.accept(44,"hb1"); add(1,()->riv.accept(new double[]{0,8.5,1,3,0,-1})); film.accept(66,"hb2");
+        // кидок у менгір
+        for(int k=0;k<3;k++){ int n=k; add(1,()->srv(p->{ var r=R.apply(p); if(r==null) return; for(int y=0;y<3;y++) r.place(o(1,-4).above(y),Rasy.MARK.get().defaultBlockState()); r.s().putLong("m0",o(1,-4).asLong()); r.s().putBoolean("x0",false); side.accept(new double[]{-11.5,3.6,-3.4,0,1.5,-.6}); })); add(3,()->riv.accept(new double[]{.5,7,2,3-n,.5,-1.5})); add(20,()->{}); for(int i=0;i<(n==0?150:70);i++){ int q=i; add(1,()->{ if(q==4) srv(p->p.connection.teleport(O.getX()-3.5,O.getY(),O.getZ()-3,0,0)); shot("look_hc"+n+(1000+q)); }); } }
+        add(1,()->{ side.accept(new double[]{-7.5,2.4,-1.5,0,1.7,4}); riv.accept(new double[]{0,4.6,1,0,0,-.4}); }); film.accept(70,"hd"); add(1,()->srv(p->{ var r=R.apply(p); if(r!=null&&r.entity("foe") instanceof Mob m){ m.invulnerableTime=0; m.hurt(p.damageSources().playerAttack(p),1e5f); } })); film.accept(70,"he"); add(1,camOff);
       }
       add(1,()->{ still.run(); mc.options.hideGui=false; mc.options.gamma().set(.5); mc.options.fov().set(70); });
     }

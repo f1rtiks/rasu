@@ -187,11 +187,7 @@ final class Pix {
 
     /** Полум'я як у макеті: дві коробки, що дихають. */
     void fire(double x, double y, double z, double s) {
-        in(x, y, z).ry(t * 2);
-        box(lit("#ff7a1a"), 0, 0, 0, 9 * s, 10 * s * (1 + sn(9, .25, x)), 9 * s);
-        box(lit("#ffd84a"), 0, 0, 0, 5 * s, 13 * s * (1 + sn(13, .3, z)), 5 * s);
-        out();
-        glow("#ff7a1a", x, y + 7 * s, z, 46 * s, .8);
+        if (melt == null) Mavka.flame(this, x, y, z, s * .85, (int) (x * 3 + z * 7) & 15);
     }
 
     /** Коробка від точки до точки: стрічка, промінь, мотузка. */

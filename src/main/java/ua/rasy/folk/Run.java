@@ -114,7 +114,7 @@ public final class Run {
             BlockPos at = BlockPos.of(c.getLong("p"));
             if (!c.getString("d").equals(here) || !at.closerThan(p.blockPosition(), 48) || !l().isLoaded(at)) continue;
             BlockState b = l().getBlockState(at);
-            if (!b.isAir() && b.getFluidState().isEmpty() && !b.equals(NbtUtils.readBlockState(l().holderLookup(Registries.BLOCK), c.getCompound("b")))) gone.add(Look.at(Look.LIFTED, at).n(Block.getId(b)).v(won ? 1 : 0, kin.index));
+            if (!b.isAir() && !b.is(Rasy.MARK.get()) && b.getFluidState().isEmpty() && !b.equals(NbtUtils.readBlockState(l().holderLookup(Registries.BLOCK), c.getCompound("b")))) gone.add(Look.at(Look.LIFTED, at).n(Block.getId(b)).v(won ? 1 : 0, kin.index));
         }
         Collections.shuffle(gone);
         Look.show(p, gone.subList(0, Math.min(CRUMBLE, gone.size())));
