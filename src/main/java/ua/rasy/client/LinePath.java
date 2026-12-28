@@ -9,6 +9,7 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.shapes.VoxelShape;
+import ua.rasy.RasyNet;
 
 /**
  * Шлях лінії в завантаженій частині світу. Пошук кроками обходить стіни й провалля, а знайдене стає плавною кривою:
@@ -38,6 +39,74 @@ final class LinePath {
     LinePath(Level level, BlockPos from, double px, double pz, int goalX, int goalZ) {
         this.level = level; this.goalX = goalX; this.goalZ = goalZ; last = from;
         rx.add(px); ry.add(ground(level, from)); rz.add(pz);
+    }
+
+    // ── у повітрі ──────────────────────────────────────────────────────────
+
+    /** Лінія для польоту: не шукає дороги по землі, а плавно повертає до мети й піднімається над горами. */
+    boolean air;
+    /** Напрям кінця, радіани, його нахил і чи відомо землю попереду. */
+    private double way, tilt;
+    /** Просвіт над землею, найкрутіший підйом чи спуск і на скільки блоків дивитися вперед. */
+    private static final double CLEAR = 8, STEEPEST = .8, AHEAD = 80;
+
+    static LinePath sky(Level level, double px, double py, double pz, double way, double tilt, int goalX, int goalZ) {
+        LinePath w = new LinePath(level, BlockPos.containing(px, py, pz), px, pz, goalX, goalZ);
+        w.air = true; w.way = way; w.tilt = Math.max(-.4, Math.min(.4, tilt));
+        w.x.add(px); w.y.add(py); w.z.add(pz);
+        return w;
+    }
+
+    /** Домальовує політ до місця to; glide — нахил, з яким летить гравець, deep — висота мети. */
+    void fly(double to, double glide, int gx, int gz, int deep) {
+        goalX = gx; goalZ = gz;
+        double need = 0;
+        for (int i = 0; end() < to && !closed; i++) {
+            int n = y.size() - 1;
+            double px = x.getDouble(n), py = y.getDouble(n), pz = z.getDouble(n), left = Math.hypot(gx + .5 - px, gz + .5 - pz);
+            if (left < 1.5) { closed = there = true; return; }
+            // біля мети повертаємо крутіше, щоб не кружляти довкола неї
+            double off = Math.IEEEremainder(Math.atan2(gz + .5 - pz, gx + .5 - px) - way, Math.PI * 2), max = STEP * Math.max(.05, 3 / left);
+            way += Math.max(-max, Math.min(max, off));
+            if (i % 10 == 0) need = climb(px, py, pz, left, deep);
+            tilt += (Math.max(-STEEPEST, Math.min(STEEPEST, Math.max(need, glide))) - tilt) * .04;
+            // спуск починається здалеку, щоб його можна було пролетіти
+            double low = goal(deep, py) + 2 - py;
+            if (left < Math.max(50, -low * 2.5)) tilt += (Math.max(need, Math.max(-1.2, low / left)) - tilt) * .06;
+            double nx = px + Math.cos(way) * STEP, nz = pz + Math.sin(way) * STEP, top = roof(nx, py, nz);
+            if (top < -1e8 && !level.hasChunkAt(BlockPos.containing(nx, py, nz))) return;          // далі світ ще не завантажено
+            x.add(nx); y.add(Math.max(py + tilt * STEP, top + 1.5)); z.add(nz);
+        }
+    }
+
+    /** Найменший нахил, з яким лінія пройде над усім, що попереду. */
+    private double climb(double px, double py, double pz, double left, int deep) {
+        double need = -STEEPEST;
+        for (double d = 2; d <= Math.min(AHEAD, left - 4); d += 4) {
+            double top = roof(px + Math.cos(way) * d, py, pz + Math.sin(way) * d), gap = Math.min(CLEAR, 2 + left * .1);
+            // землі ще не видно: не знижуємось, раптом там гора
+            need = Math.max(need, top > -1e8 ? (top + gap - py) / d : 0);
+        }
+        return need;
+    }
+
+    private double goal(int deep, double py) { double t = roof(goalX + .5, py, goalZ + .5); return t < -1e8 ? py - 2 : level.dimensionType().hasCeiling() && deep != RasyNet.Quest.FLAT ? deep : t; }
+
+    /** Верх землі або дерев; під стелею Незеру — підлога під лінією. -1e9, поки не завантажено. */
+    private double roof(double px, double py, double pz) {
+        BlockPos at = BlockPos.containing(px, py, pz);
+        if (!level.hasChunkAt(at)) return -1e9;
+        if (!level.dimensionType().hasCeiling()) return level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, at.getX(), at.getZ());
+        BlockPos.MutableBlockPos q = at.mutable();
+        boolean solid = !level.getBlockState(q).getCollisionShape(level, q).isEmpty();
+        // у скелі шукаємо вихід угору, у повітрі — підлогу
+        for (int i = 0; i < 40; i++) {
+            q.move(solid ? Direction.UP : Direction.DOWN);
+            if (level.isOutsideBuildHeight(q)) return -1e9;
+            boolean full = !level.getBlockState(q).getCollisionShape(level, q).isEmpty() || !level.getFluidState(q).isEmpty();
+            if (full != solid) return solid ? q.getY() : q.getY() + 1;
+        }
+        return -1e9;
     }
 
     BlockPos last() { return last; }
@@ -142,6 +211,7 @@ final class LinePath {
 
     /** Чи змінилася земля на відтинку: хтось поставив або зламав блок. */
     boolean stale(double from, double to) {
+        if (air) return false;
         for (int i = Math.max(0, (int) (from / STEP)); i < Math.min(h.size(), to / STEP); i += 2) {
             if (!level.isLoaded(BlockPos.containing(x.getDouble(i), ry.getDouble(i), z.getDouble(i)))) continue;
             if (Math.abs(probe(i) - h.getDouble(i)) > .3) return true;

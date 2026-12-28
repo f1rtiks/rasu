@@ -53,10 +53,13 @@ public final class GuideLine {
             return false;
         }
 
+        /** Де починається лінія: у польоті далі від обличчя. */
+        double from() { return path.air ? 5 : FROM; }
+
         /** Товщина в точці: розриви, тонший початок біля гравця й кінець. */
         double size(double u) {
-            if (u < s + FROM - 1e-6 || u > head + 1e-6 || !solid(u)) return 0;
-            return ease(k) * (.5 + .5 * ease((u - s - FROM) / 1.5)) * (.5 + .5 * ease((head - u) / 1.8));
+            if (u < s + from() - 1e-6 || u > head + 1e-6 || !solid(u)) return 0;
+            return ease(k) * (.5 + .5 * ease((u - s - from()) / (path.air ? 8 : 1.5))) * (.5 + .5 * ease((head - u) / 1.8));
         }
     }
 
@@ -82,6 +85,8 @@ public final class GuideLine {
     private static int gy = RasyNet.Quest.FLAT;
     private static int[] demo;
     private static Vec3 was;
+    /** Згладжена швидкість гравця, блоків за секунду. */
+    private static Vec3 pace = Vec3.ZERO;
     private static Level world;
     private static long last;
 
@@ -107,12 +112,14 @@ public final class GuideLine {
         if (mc.isPaused()) return;
         hold(mc, p);
         aim(p);
-        if (!aimed) { if (now != null) melt(); search = null; rest = 0; return; }
+        if (!aimed) { if (now != null) melt(); search = null; rest = 0; aloft = 0; return; }
+        if (flying(p)) { sky(p); return; }
         if (rest > 0) rest--;
         if (search != null && search.run(CELLS)) found();
         if (search != null) return;
         if (now == null) { if (rest == 0) seek(p); return; }
         LinePath w = now.path;
+        if (w.air) { if (rest == 0) land(p); return; }
         double me = Math.hypot(p.getX() - w.x(now.s), p.getZ() - w.z(now.s)), high = p.onGround() ? w.off(now.s, p.getY()) : 0;
         double shift = Math.hypot(gx - w.goalX, gz - w.goalZ), left = Math.hypot(gx - p.getX(), gz - p.getZ());
         boolean moved = shift > Math.max(4, left * .25);
@@ -125,6 +132,51 @@ public final class GuideLine {
         if (lost || stuck) seek(p);
         else if (moved || !w.closed && w.end() - now.head < AHEAD) more(p);
     }
+
+    /** Скільки тактів поспіль під ногами немає землі. */
+    private static int aloft;
+    /** На скільки секунд польоту вперед видно лінію, найбільша її довжина й відхід, після якого вона росте заново. */
+    private static final double SOON = 1.8, LONG = 64, DRIFT = 24;
+
+    /** Елітри, літальні навички, корабель чи дракон; звичайний стрибок або падіння зі сходинки не рахується. */
+    private static boolean flying(LocalPlayer p) {
+        var ride = p.getRootVehicle();
+        if (p.isFallFlying() || p.getAbilities().flying && LinePath.start(p.level(), p.blockPosition()) == null) aloft = 25;
+        else if (ride.onGround() || ride.isInWater() || p.onClimbable() || LinePath.start(p.level(), p.blockPosition()) != null) aloft = 0;
+        else aloft++;
+        return aloft >= 25;
+    }
+
+    /** Лінія в польоті: тягнеться від гравця повітрям, а намальоване лишається на місці. */
+    private static void sky(LocalPlayer p) {
+        search = null;
+        if (now == null || !now.path.air || strayed(p)) {
+            Vec3 v = was == null || pace.horizontalDistance() < .5 ? p.getLookAngle() : pace;
+            double flat = Math.max(.01, v.horizontalDistance());
+            LinePath w = LinePath.sky(p.level(), p.getX(), p.getY() - .6, p.getZ(), Math.atan2(v.z, v.x), v.y / flat, gx, gz);
+            melt();
+            now = new Line(w);
+            now.speed = speed;
+            w.fly(span() + HIDDEN, glide(), gx, gz, gy);
+            now.head = Math.min(w.end(), span() * .4);
+            unseen = 0;
+        }
+        now.path.fly(now.head + HIDDEN + speed * .3, glide(), gx, gz, gy);
+    }
+
+    private static boolean strayed(LocalPlayer p) {
+        LinePath w = now.path;
+        return Math.hypot(Math.hypot(p.getX() - w.x(now.s), p.getZ() - w.z(now.s)), p.getY() - w.y(now.s)) > DRIFT;
+    }
+
+    /** Нахил польоту гравця: лінія тримається його висоти, доки не заважають гори. */
+    private static double glide() { return speed < 2 ? 0 : Math.max(-.25, Math.min(0, pace.y / Math.max(1, pace.horizontalDistance()))); }
+
+    /** Довжина лінії попереду: у повітрі більша, бо летять швидко. */
+    private static double span() { return Math.max(30, Math.min(LONG, speed * SOON)); }
+
+    /** Приземлився: повітряна лінія тане, щойно знайдено дорогу по землі. */
+    private static void land(LocalPlayer p) { lost = true; seek(p); if (begin == null) search = null; }
 
     /** Перераховує хвіст шляху, якого ще не видно, щоб лінія дивилася далеко вперед. */
     private static void more(LocalPlayer p) {
@@ -244,23 +296,24 @@ public final class GuideLine {
         if (was != null && dt > 0) {
             double v = Math.hypot(at.x - was.x, at.z - was.z) / dt;
             speed += (Math.min(v, 40) - speed) * Math.min(1, dt * 6);
+            pace = pace.lerp(at.subtract(was).scale(1 / dt), Math.min(1, dt * 3));
         }
         was = at;
         if (old != null && (old.k -= dt / MELT) <= 0) old = null;
         Line n = now;
         if (n == null) return;
-        double best = 1e9, s = n.s;
+        double best = 1e9, s = n.s, far = n.path.air ? span() : FAR, near = n.path.air ? far * .75 : NEAR;
         // гравець може йти осторонь і зрізати кут, тож дивимось далеко вперед, але дальше місце має бути помітно ближчим
-        for (double u = Math.max(0, n.s - 3); u <= Math.min(n.path.end(), n.s + FAR + NEAR); u += .1) {
+        for (double u = Math.max(0, n.s - 3); u <= Math.min(n.path.end(), n.s + far + near); u += .1) {
             double d = Math.hypot(n.path.x(u) - at.x, n.path.z(u) - at.z) + .3 * Math.max(0, Math.abs(u - n.s) - 1);
             if (d < best) { best = d; s = u; }
         }
         n.s += (s - n.s) * Math.min(1, dt * 15);
         double gap = n.head - n.s;
-        if (gap <= NEAR) n.go = true;
-        if (gap >= FAR - .35) n.go = false;
+        if (gap <= near) n.go = true;
+        if (gap >= far - .35) n.go = false;
         // гравець зрізав кут і опинився біля кінця лінії: кінець тікає швидше
-        double want = n.go ? speed + Math.min(8 + 4 * Math.max(0, NEAR - 1 - gap), (FAR - gap) * 1.5 + .6) : 0;
+        double want = n.go ? speed + Math.min(8 + 4 * Math.max(0, near - 1 - gap), (far - gap) * 1.5 + .6) : 0;
         n.speed += (want - n.speed) * (1 - Math.exp(-dt * (n.go ? 3.6 : 5)));
         if (n.speed < .005) n.speed = 0;
         n.head = Math.max(n.head, Math.min(n.path.end(), n.head + n.speed * dt));
@@ -382,7 +435,7 @@ public final class GuideLine {
 
     private static void draw(BufferBuilder b, Line l, Vec3 c) {
         int look = OverlayConfig.LINE_VARIANT.get() - 1, color = Races.ALL[Math.max(0, InventoryButton.race())].color;
-        double big = OverlayConfig.LINE_SIZE.get() / 100.0, from = l.s + FROM, to = Math.min(l.head, l.path.end());
+        double big = OverlayConfig.LINE_SIZE.get() / 100.0 * (l.path.air ? 3.5 : 1), from = l.s + l.from(), to = Math.min(l.head, l.path.end());
         if (to <= from) return;
         if (look == 2) { cubes(b, l, c, color, big, from, to); return; }
         double wide = big * (look == 1 ? .055 : .115), tall = big * (look == 1 ? .1 : .15);
