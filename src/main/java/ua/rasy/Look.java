@@ -116,6 +116,12 @@ public record Look(int kind, int entity, Vec3 at, float yaw, float a, float b, i
     /** Разові вівтарів. HOP від at на a, yaw, b — вогонь перестрибнув, n такти. GUST a, b — куди дме, n — за скільки тактів. NOTED n — нота кристала. TURNS — дзеркало повернулося. */
     public static final int HOP = 1230, GUST = 1231, NOTED = 1232, TURNS = 1233;
 
+    /** CHARGED на гравцеві: стихія зарядила його удар, n 0 вогонь, 1 мороз, 2 отрута, 3 пара. */
+    public static final int CHARGED = 310;
+    /** Разові навичок. HAMMER падає сюди за n тактів. ORE шип руди: n — за скільки тактів, з восьмого біта яка руда, a зріст. STUNNED і RELEASED на істоті, a її зріст, n такти чи стихія. DUSTED хмара пилу, a радіус.
+     *  KITCHEN летить від at на a, yaw, b за n тактів, з восьмого біта що саме. UNSCREWED на істоті, a її зріст, n щабель. DOORWAY двері серед поля, yaw куди. */
+    public static final int HAMMER = 1300, ORE = 1301, STUNNED = 1302, RELEASED = 1303, DUSTED = 1304, KITCHEN = 1305, UNSCREWED = 1306, DOORWAY = 1307;
+
     private static final double RANGE = 96;
 
     public static Look at(int kind, Vec3 at) { return new Look(kind, -1, at, 0, 0, 0, 0, 0); }

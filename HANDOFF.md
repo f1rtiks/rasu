@@ -500,6 +500,14 @@
 - Лабіринт (z 29000) і ріка лави (z 30000) теж у `Trials.VOID`.
 - Відступ від документа квестів: Unbound не знайдено (ні на Modrinth, ні пошуком), тож майстри, планети й сфінкс власні.
 
+## Чернетка 0.17: навички замість зайвих
+Сім навичок робили те саме, що Create, Unbound чи Iron's Spells, тож тепер вони бойові; ключі у збереженні (`VEIN`, `SLEDGE`, `SWING`, `DUST`, `BREAKER`, `PATH`, `PANTRY`) ті самі, рівні гравців лишаються.
+- Спільне лежить у `Folk`: `foes`, `hit`, `stun`, `blind` (ціль губиться через `Folks.aim`), `loosen` (ефект `rasy:loose_armor`: −2 броні за щабель і +5% отриманої шкоди), `after` (дія за кілька тактів), `charge` і `release` (стихія, що не шкодить расі, дає наступному удару +6 шкоди; заряд живе 10 с, пауза 5 с).
+- `SLEDGE` більше не закляття Iron's Spells, тож `spectral_hammer` знову доступне всім. Речі зі старої Комори (`pantry` у прогресі) гравцеві вертає `Domovyk.empty`.
+- «Другий дім» бере друзів за 12 блоків без присідання: звичайна стежка вже бере тих, хто присів за 5.
+- Механізми для «Ламача»: тег `rasy:machines` (`tags/entity_type`). Значок ефекту: `tools/effects.py`.
+- Сцени: `client/scene/Skills`, знімки `-Plook=skills`.
+
 ## Моди на оптимізацію (перевірено 2026-12-27 з модом 0.7.0 і NeoOrigins 3.0.2)
 - Сервер і гравці: Lithium, FerriteCore, ModernFix, Noisium (Forked), Clumps, Chunky, spark. Їх ставить і `ci/smoke.py`, тож кожна нова версія мода запускається разом із ними.
 - Лише гравці: Sodium 0.8.15, Sodium Extra, Reese's Sodium Options, ImmediatelyFast, Entity Culling, More Culling (з Cloth Config), BadOptimizations, Dynamic FPS.

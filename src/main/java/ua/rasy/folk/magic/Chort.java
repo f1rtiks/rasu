@@ -74,14 +74,14 @@ public final class Chort extends Folk {
         int tongue = Quests.level(p, TONGUE);
         if (tongue > 0 && !p.level().getEntitiesOfClass(AbstractVillager.class, p.getBoundingBox().inflate(8)).isEmpty())
             p.addEffect(new MobEffectInstance(MobEffects.HERO_OF_THE_VILLAGE, 100, tongue - 1, false, false, true));
-        if (Quests.level(p, PROOF) > 0 && p.isOnFire()) p.clearFire();
+        if (Quests.level(p, PROOF) > 0 && p.isOnFire()) { charge(p, FIRE); p.clearFire(); }
         if (on(p, DEAL)) Look.show(p, Look.on(Look.DEALT, p));
     }
 
     @Override
     public void harm(ServerPlayer p, int tier, LivingIncomingDamageEvent e) {
         boolean water = e.getSource().is(net.minecraft.world.damagesource.DamageTypes.HOT_FLOOR) && p.isInWaterRainOrBubble();
-        if (e.getSource().is(DamageTypeTags.IS_FIRE) && !water && Quests.level(p, PROOF) > 0) e.setCanceled(true);
+        if (e.getSource().is(DamageTypeTags.IS_FIRE) && !water && Quests.level(p, PROOF) > 0) { charge(p, FIRE); e.setCanceled(true); }
         else if (Rule.school(e.getSource(), "holy")) e.setAmount(e.getAmount() * 2);
     }
 

@@ -1,5 +1,12 @@
 {
-  "type": "neoorigins:simple",
+  "type": "neoorigins:active_ability",
+  "cooldown_ticks": 10,
+  "cooldown_icon": "minecraft:raw_iron",
+  "cooldown_countdown": false,
+  "entity_action": {
+    "type": "rasy:use",
+    "skill": "vein"
+  },
   "name": "power.rasy.koval.vein.name",
   "description": "power.rasy.koval.vein.description"
 }

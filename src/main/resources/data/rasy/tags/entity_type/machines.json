@@ -1,0 +1,74 @@
+{
+  "values": [
+    "minecraft:iron_golem",
+    "minecraft:snow_golem",
+    {
+      "id": "cataclysm:the_harbinger",
+      "required": false
+    },
+    {
+      "id": "cataclysm:the_prowler",
+      "required": false
+    },
+    {
+      "id": "cataclysm:the_watcher",
+      "required": false
+    },
+    {
+      "id": "cataclysm:ender_golem",
+      "required": false
+    },
+    {
+      "id": "cataclysm:coral_golem",
+      "required": false
+    },
+    {
+      "id": "cataclysm:coralssus",
+      "required": false
+    },
+    {
+      "id": "cataclysm:netherite_monstrosity",
+      "required": false
+    },
+    {
+      "id": "cataclysm:old_netherite_monstrosity",
+      "required": false
+    },
+    {
+      "id": "cataclysm:netherite_ministrosity",
+      "required": false
+    },
+    {
+      "id": "mowziesmobs:ferrous_wroughtnaut",
+      "required": false
+    },
+    {
+      "id": "twilightforest:carminite_golem",
+      "required": false
+    },
+    {
+      "id": "unbound:facet_golem",
+      "required": false
+    },
+    {
+      "id": "unbound:terminator_warden",
+      "required": false
+    },
+    {
+      "id": "unbound:mercurian",
+      "required": false
+    },
+    {
+      "id": "unbound:runaway_drone",
+      "required": false
+    },
+    {
+      "id": "unbound:convoy_drone",
+      "required": false
+    },
+    {
+      "id": "unbound:selenite_colossus",
+      "required": false
+    }
+  ]
+}

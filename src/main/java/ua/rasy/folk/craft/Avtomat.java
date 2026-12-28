@@ -114,7 +114,7 @@ public final class Avtomat extends Folk {
     @Override
     public void live(ServerPlayer p, int tier) {
         if (!p.isAlive()) return;
-        if (Quests.level(p, SEALED) > 0) { p.setAirSupply(p.getMaxAirSupply()); p.removeEffect(MobEffects.POISON); }
+        if (Quests.level(p, SEALED) > 0) { p.setAirSupply(p.getMaxAirSupply()); if (p.removeEffect(MobEffects.POISON)) charge(p, POISON); }
         int c = Quests.level(p, CHARGE);
         if (c > 0 && p.tickCount / 20 % 3 == 0 && p.getHealth() < p.getMaxHealth() && machine(p)) { p.heal(c); p.serverLevel().sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY(1), p.getZ(), 6, .3, .5, .3, .1); }
     }

@@ -85,13 +85,34 @@ final class Craft {
     p.zza=0; p.xxa=0; if(!act(p)) return true; if(Trail.of(p).stage()!=s) ok(p.getVehicle()==null,"зійшов з потяга");
     return true; }
 
+  /** Навичкам, що б'ють ворогів, потрібен ворог просто перед гравцем. */
+  static Mob target(ServerPlayer p,Folk k,Skill s){ if(k!=Koval.KIN&&!(k==Domovyk.KIN&&s.name.equals("PANTRY"))) return null; var z=dummy(p,3); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,z.getBoundingBox().getCenter()); return z; }
+  /** Зомбі без розуму й броні на 100 здоров'я. */
+  static Mob dummy(ServerPlayer p,double far){ var z=(Mob)RasyTest.mob(p.serverLevel(),EntityType.HUSK,p,far,0); z.setNoAi(true); z.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100); z.setHealth(100); return z; }
+  /** Удар рукою на 4 шкоди; повертає, скільки справді зняв. */
+  static float punch(ServerPlayer p,LivingEntity z,float a){ for(int i=0;i<20;i++) p.tickCount++; Quests.data(p).remove("swing_at"); float was=z.getHealth(); z.invulnerableTime=0; z.hurt(p.damageSources().playerAttack(p),a); return was-z.getHealth(); }
+  static void released(ServerPlayer p,String n){ ok(Folk.charged(p),n+" зарядив удар"); var z=dummy(p,2); float one=punch(p,z,4); ok(!Folk.charged(p),n+": заряд витрачено"); float two=punch(p,z,4); ok(one-two>3,n+": заряджений удар сильніший: "+one+" і "+two); z.discard(); Quests.data(p).remove("hot_wait"); }
+
+  static void koval(ServerPlayer p){
+    var k=Koval.KIN; for(int i=0;i<30;i++) ticks(p); Quests.data(p).remove("cd"); Quests.data(p).remove("swing"); var z=dummy(p,3); p.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES,z.getBoundingBox().getCenter());
+    float a=punch(p,z,4),b=punch(p,z,4),c=punch(p,z,4); ok(a==b&&c>b*1.3,"третій удар сильніший: "+a+" "+b+" "+c); ok(z.getEffect(net.minecraft.world.effect.MobEffects.MOVEMENT_SLOWDOWN).getAmplifier()==6,"третій удар оглушує"); z.removeAllEffects(); z.setHealth(100);
+    k.use(p,"SLEDGE"); ok(z.getHealth()==100,"кувалда ще летить"); for(int i=0;i<14;i++) ticks(p); ok(z.getHealth()<=87,"кувалда б'є: "+z.getHealth()); ok(z.getEffect(Rasy.LOOSE).getAmplifier()==1,"броня тріснула"); ok(Folk.cooling(p,k.SLEDGE)>0,"кувалда перезаряджається"); z.removeAllEffects(); z.setHealth(100);
+    k.use(p,"VEIN"); for(int i=0;i<20;i++) ticks(p); ok(z.getHealth()<=83,"шип руди б'є: "+z.getHealth()); ok(z.getDeltaMovement().y>.2,"шип підкидає"); z.discard();
+    Quests.data(p).remove("cd"); k.use(p,"VEIN"); ok(Folk.cooling(p,k.VEIN)==0,"без ворогів навичка не витрачається");
+  }
+  static void domovyk(ServerPlayer p){
+    var k=Domovyk.KIN; for(int i=0;i<60;i++) ticks(p); Quests.data(p).remove("cd"); var z=dummy(p,4); k.use(p,"PANTRY"); for(int i=0;i<60;i++) ticks(p); ok(z.getHealth()==68,"вісім речей по 2 серця: "+z.getHealth()); z.discard();
+    var box=net.minecraft.core.NonNullList.withSize(27,ItemStack.EMPTY); box.set(3,new ItemStack(Items.DIAMOND,5)); var t=new CompoundTag(); net.minecraft.world.ContainerHelper.saveAllItems(t,box,p.registryAccess()); Quests.data(p).put("pantry",t); k.live(p,5); ok(p.getInventory().countItem(Items.DIAMOND)==5&&!Quests.data(p).contains("pantry"),"старі речі з комори повернуто"); k.live(p,5); ok(p.getInventory().countItem(Items.DIAMOND)==5,"повернуто один раз");
+    p.getInventory().clearContent();
+  }
+
   static void after(ServerPlayer p,Folk k){
     var l=p.serverLevel(); double hp=p.getMaxHealth();
-    if(k==Avtomat.KIN){ ok(hp==32,"корпус: "+hp); Quests.data(p).remove("cd"); p.setHealth(1); p.invulnerableTime=0; p.hurt(p.damageSources().magic(),50); ok(p.isAlive()&&p.getHealth()==16,"перезібрався: "+p.getHealth()); var i=net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION,net.minecraft.world.item.alchemy.Potions.HEALING); ok(!k.uses(p,5,i),"зілля лікування не для нього"); p.removeAllEffects(); }
-    if(k==Hremlin.KIN){ ok(hp==10,"малий: "+hp); ok(Math.abs(p.getScale()-.6)<.01,"зріст: "+p.getScale()); p.invulnerableTime=0; p.setHealth(10); p.hurt(p.damageSources().explosion(null,null),9); ok(p.getHealth()==10,"вибух не шкодить"); }
-    if(k==Domovyk.KIN){ ok(hp==20,"удома здоров'я повне: "+hp); Quests.data(p).remove("cd"); p.moveTo(X+300.5,120,Z+.5); k.use(p,"PATH"); ok(p.blockPosition().closerThan(p.getRespawnPosition(),8),"стежка додому"); }
+    if(k==Avtomat.KIN){ ok(hp==32,"корпус: "+hp); Quests.data(p).remove("cd"); p.setHealth(1); p.invulnerableTime=0; p.hurt(p.damageSources().magic(),50); ok(p.isAlive()&&p.getHealth()==16,"перезібрався: "+p.getHealth()); var i=net.minecraft.world.item.alchemy.PotionContents.createItemStack(Items.POTION,net.minecraft.world.item.alchemy.Potions.HEALING); ok(!k.uses(p,5,i),"зілля лікування не для нього"); p.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.POISON,200)); k.live(p,5); ok(!p.hasEffect(net.minecraft.world.effect.MobEffects.POISON),"отрута не діє"); released(p,"отрута"); p.removeAllEffects(); }
+    if(k==Hremlin.KIN){ ok(hp==10,"малий: "+hp); ok(Math.abs(p.getScale()-.6)<.01,"зріст: "+p.getScale()); p.invulnerableTime=0; p.setHealth(10); p.hurt(p.damageSources().explosion(null,null),9); ok(p.getHealth()==10,"вибух не шкодить"); var z=dummy(p,2); float a=punch(p,z,8),b=0; for(int i=0;i<7;i++) b=punch(p,z,8); ok(z.getEffect(Rasy.LOOSE).getAmplifier()==4,"броня розкручена на 5"); ok(b>a*1.15,"по розкрученій сильніше: "+a+" "+b); z.discard(); var g=(LivingEntity)RasyTest.mob(l,EntityType.IRON_GOLEM,p,2,0); float c=punch(p,g,8); ok(c>15,"механізмам удвічі: "+c); g.discard(); }
+    if(k==Domovyk.KIN){ ok(hp==20,"удома здоров'я повне: "+hp); Quests.data(p).remove("cd"); var z=dummy(p,3); ((Mob)z).setTarget(p); k.use(p,"PATH"); ok(z.hasEffect(net.minecraft.world.effect.MobEffects.BLINDNESS)&&z.getTarget()==null,"ворог загубив утікача"); z.setTarget(p); ok(z.getTarget()==null,"засліплений не бачить"); z.discard(); ok(Folk.cooling(p,Domovyk.KIN.PATH)==2400,"стежка раз на 2 хвилини"); Quests.data(p).remove("cd"); p.moveTo(X+300.5,120,Z+.5); k.use(p,"PATH"); ok(p.blockPosition().closerThan(p.getRespawnPosition(),8),"стежка додому"); domovyk(p); }
     if(k==Koval.KIN){ ok(p.getArmorValue()==6,"пластини: "+p.getArmorValue()); var i=new ItemStack(Items.IRON_SWORD); int was=i.getMaxDamage(); k.made(p,5,i); ok(Koval.own(i)&&i.getMaxDamage()>was*1.7,"своя робота міцніша: "+i.getMaxDamage());
-      var at=p.blockPosition().east(2); for(int x=0;x<5;x++) l.setBlockAndUpdate(at.offset(x,0,0),Blocks.IRON_ORE.defaultBlockState()); p.setShiftKeyDown(false); hold(p,Items.IRON_PICKAXE); p.gameMode.destroyBlock(at); ok(l.getBlockState(at.offset(4,0,0)).isAir(),"жила знята цілою"); }
-    if(k==Parovyk.KIN){ ok(hp==20,"здоров'я: "+hp); Quests.data(p).putLong("fuel",0); p.getFoodData().setFoodLevel(5); use(p,Items.COAL); ok(Quests.data(p).getLong("fuel")==240&&p.getFoodData().getFoodLevel()==9,"вугілля гріє й годує: "+Quests.data(p).getLong("fuel")+" "+p.getFoodData().getFoodLevel()); }
+      koval(p); }
+    if(k==Parovyk.KIN){ ok(hp==20,"здоров'я: "+hp); Quests.data(p).putLong("fuel",0); p.getFoodData().setFoodLevel(5); use(p,Items.COAL); ok(Quests.data(p).getLong("fuel")==240&&p.getFoodData().getFoodLevel()==9,"вугілля гріє й годує: "+Quests.data(p).getLong("fuel")+" "+p.getFoodData().getFoodLevel()); Quests.data(p).remove("on"); p.removeAllEffects(); p.invulnerableTime=0; p.hurt(p.damageSources().hotFloor(),1); released(p,"жар"); }
   }
 }

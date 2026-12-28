@@ -7,10 +7,18 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.*;
+import net.minecraft.tags.TagKey;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
 import net.minecraft.world.entity.ai.attributes.*;
+import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.*;
+import net.neoforged.neoforge.common.Tags;
 import net.neoforged.neoforge.event.entity.living.*;
 import net.neoforged.neoforge.network.PacketDistributor;
 import ua.rasy.*;
@@ -122,6 +130,84 @@ public abstract class Folk extends Kin {
     public void ate(ServerPlayer p, int tier, net.minecraft.world.item.ItemStack s) {}
     /** ПКМ предметом у повітрі чи по блоку; true — подію з'їдено. */
     public boolean item(ServerPlayer p, int tier, net.minecraft.world.item.ItemStack s) { return false; }
+
+    // ── спільні прийоми навичок ────────────────────────────────────────────
+
+    /** Удар рукою чи зброєю, а не закляттям і не навичкою. */
+    protected static boolean melee(LivingIncomingDamageEvent e) { return e.getSource().is(DamageTypes.PLAYER_ATTACK); }
+
+    /** Кого бачить навичка, що б'є по площі: ворогів і тих, хто саме полює на гравця. */
+    protected static List<LivingEntity> foes(ServerPlayer p, Vec3 at, double range) {
+        return p.serverLevel().getEntitiesOfClass(LivingEntity.class, AABB.ofSize(at, range * 2, range * 2, range * 2), e -> e != p && e.isAlive() && e.distanceToSqr(at) <= range * range && (e instanceof Enemy || e instanceof Mob m && m.getTarget() == p));
+    }
+
+    /** Шкода від навички; кілька ударів поспіль проходять усі. */
+    protected static boolean hit(ServerPlayer p, LivingEntity e, float amount) { e.invulnerableTime = 0; return e.hurt(p.damageSources().indirectMagic(p, p), amount); }
+
+    /** Оглушений майже не рухається й ледве б'є. */
+    protected static void stun(ServerPlayer p, LivingEntity e, int ticks) {
+        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 6), p);
+        e.addEffect(new MobEffectInstance(MobEffects.WEAKNESS, ticks, 2), p);
+        Look.show(p, Look.on(Look.STUNNED, e).n(ticks).v(e.getBbHeight(), 0));
+    }
+
+    private static final String BLIND = "rasy_blind";
+    private static final TagKey<EntityType<?>> BOSSES = Tags.EntityTypes.BOSSES;
+
+    /** Засліплений губить ціль і не знаходить нової; боси лише сповільнюються. */
+    protected static void blind(ServerPlayer p, LivingEntity e, int ticks) {
+        e.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, ticks, 1), p);
+        if (e.getType().is(BOSSES)) return;
+        e.addEffect(new MobEffectInstance(MobEffects.BLINDNESS, ticks, 0), p);
+        if (e instanceof Mob m) { m.getPersistentData().putLong(BLIND, m.level().getGameTime() + ticks); m.setTarget(null); }
+    }
+    static boolean blinded(LivingEntity e) { return e.getPersistentData().getLong(BLIND) > e.level().getGameTime(); }
+
+    /** Розхитує броню на один щабель, але не вище за most. */
+    protected static void loosen(ServerPlayer p, LivingEntity e, int most, int ticks) {
+        MobEffectInstance was = e.getEffect(Rasy.LOOSE);
+        e.addEffect(new MobEffectInstance(Rasy.LOOSE, ticks, Math.min(most - 1, was == null ? 0 : was.getAmplifier() + 1)), p);
+    }
+
+    /** Те, що станеться за кілька тактів, якщо гравець ще живий і в тому самому світі. */
+    private static final class Later { final UUID who; final Level where; int left; final Runnable what; Later(ServerPlayer p, int left, Runnable what) { who = p.getUUID(); where = p.level(); this.left = left; this.what = what; } }
+    private static final List<Later> LATER = new ArrayList<>();
+    protected static void after(ServerPlayer p, int ticks, Runnable what) { LATER.add(new Later(p, ticks, what)); }
+    static void due(ServerPlayer p) {
+        if (LATER.isEmpty()) return;
+        List<Later> now = new ArrayList<>();
+        LATER.removeIf(l -> { if (!l.who.equals(p.getUUID())) return false; if (l.where != p.level()) return true; if (--l.left > 0) return false; now.add(l); return true; });
+        now.forEach(l -> l.what.run());
+    }
+    static void forget(ServerPlayer p) { LATER.removeIf(l -> l.who.equals(p.getUUID())); }
+
+    /** Стихія, яка не шкодить расі, заряджає її наступний удар: 0 вогонь, 1 мороз, 2 отрута, 3 пара. */
+    protected static final int FIRE = 0, FROST = 1, POISON = 2, STEAM = 3;
+    private static final float CHARGED = 6;
+    protected static void charge(ServerPlayer p, int kind) {
+        CompoundTag d = Quests.data(p);
+        if (now(p) < d.getLong("hot_wait")) return;
+        if (d.getLong("hot") <= now(p)) p.serverLevel().playSound(null, p.blockPosition(), SoundEvents.TRIDENT_RETURN, SoundSource.PLAYERS, .8f, 1.3f);
+        d.putLong("hot", now(p) + 200);
+        d.putInt("hot_kind", kind);
+        glow(p);
+    }
+    public static boolean charged(ServerPlayer p) { return Quests.data(p).getLong("hot") > now(p); }
+    static void glow(ServerPlayer p) { if (charged(p)) Look.show(p, Look.on(Look.CHARGED, p).n(Quests.data(p).getInt("hot_kind"))); }
+    static void release(ServerPlayer p, LivingEntity to, LivingIncomingDamageEvent e) {
+        if (!melee(e) || !charged(p)) return;
+        CompoundTag d = Quests.data(p);
+        d.remove("hot");
+        d.putLong("hot_wait", now(p) + 100);
+        e.setAmount(e.getAmount() + CHARGED);
+        int kind = d.getInt("hot_kind");
+        switch (kind) {
+            case FROST -> { to.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 2), p); to.setTicksFrozen(to.getTicksRequiredToFreeze() + 80); }
+            case POISON -> to.addEffect(new MobEffectInstance(MobEffects.POISON, 100, 1), p);
+            default -> to.igniteForSeconds(4);
+        }
+        Look.show(p, Look.on(Look.RELEASED, to).n(kind).v(to.getBbHeight(), 0));
+    }
 
     // ── активні навички без закляття ───────────────────────────────────────
 
